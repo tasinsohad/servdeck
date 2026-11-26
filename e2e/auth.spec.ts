@@ -5,7 +5,7 @@ test('manager signs up and lands in the staff app', async ({ page }) => {
   await signUpManager(page, 'Dhaka Diner')
   await expect(page.getByRole('banner').getByText('Dhaka Diner')).toBeVisible()
   await expect(page.getByRole('banner').getByText('Maya Manager · manager')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Tables' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tables', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Getting started' })).toBeVisible()
 })
 
@@ -28,7 +28,7 @@ test('signup rejects a short password', async ({ page }) => {
   await page.getByLabel('Email').fill('sam@example.com')
   await page.getByLabel('Password').fill('short')
   await page.getByRole('button', { name: 'Create restaurant' }).click()
-  await expect(page.getByRole('alert')).toHaveText('Password must be at least 8 characters')
+  await expect(page.locator('form').getByRole('alert')).toHaveText('Password must be at least 8 characters')
 })
 
 test('login rejects a wrong password', async ({ page }) => {
@@ -37,5 +37,5 @@ test('login rejects a wrong password', async ({ page }) => {
   await page.getByLabel('Email or mobile number').fill(email)
   await page.getByLabel('Password').fill('wrong-password')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByRole('alert')).toHaveText('Wrong email or password')
+  await expect(page.locator('form').getByRole('alert')).toHaveText('Wrong email or password')
 })

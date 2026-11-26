@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { makeRestaurantSlug } from '@/lib/slug'
+import { signUpSchema } from '@/lib/validation'
 import type { Database } from '@/lib/supabase/database.types'
 
 export type StaffRole = Database['public']['Enums']['staff_role']
@@ -41,14 +42,20 @@ export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
   // A manager who signed up with email confirmation on has no restaurant yet:
   // finish creating it on their first authenticated visit.
   if (!row) {
-    const pendingRestaurant = user.user_metadata?.restaurant_name as string | undefined
-    if (!pendingRestaurant) return null
-    const { error } = await supabase.rpc('create_restaurant_with_manager', {
-      p_restaurant_name: pendingRestaurant,
-      p_slug: makeRestaurantSlug(pendingRestaurant),
-      p_manager_name: (user.user_metadata?.full_name as string | undefined) ?? 'Manager',
+    const pending = signUpSchema.pick({ restaurantName: true, managerName: true }).safeParse({
+      restaurantName: user.user_metadata?.restaurant_name,
+      managerName: user.user_metadata?.full_name,
     })
-    if (error) throw error
+    if (!pending.success) return null
+    const { error } = await supabase.rpc('create_restaurant_with_manager', {
+      p_restaurant_name: pending.data.restaurantName,
+      p_slug: makeRestaurantSlug(pending.data.restaurantName),
+      p_manager_name: pending.data.managerName,
+    })
+    if (error) {
+      console.error('create_restaurant_with_manager failed', error.code, error.message)
+      return null
+    }
     row = await loadStaffRow(supabase, user.id)
     if (!row) return null
   }

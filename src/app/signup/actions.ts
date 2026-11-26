@@ -17,7 +17,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     password,
     options: { data: { full_name: managerName, restaurant_name: restaurantName } },
   })
-  if (error) return { error: error.message }
+  if (error) {
+    console.error('signUp failed', error.code, error.message)
+    if (error.code === 'user_already_exists' || error.code === 'email_exists') {
+      return { error: 'That email is already registered. Log in instead.' }
+    }
+    return { error: 'Could not create your account. Please try again.' }
+  }
   if (!data.session) {
     return { message: 'Check your email to confirm your account, then log in.' }
   }
@@ -27,6 +33,9 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     p_slug: makeRestaurantSlug(restaurantName),
     p_manager_name: managerName,
   })
-  if (rpcError) return { error: rpcError.message }
+  if (rpcError) {
+    console.error('create_restaurant_with_manager failed', rpcError.code, rpcError.message)
+    return { error: 'Could not create your restaurant. Please try again.' }
+  }
   redirect('/app')
 }
