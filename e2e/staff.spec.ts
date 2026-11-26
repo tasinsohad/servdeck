@@ -12,7 +12,7 @@ async function createStaff(page: Page, name: string, role: 'waiter' | 'kitchen' 
   await page.getByRole('button', { name: 'Create account' }).click()
   const tempPassword = await page.getByLabel('Temporary password', { exact: true }).inputValue()
   expect(tempPassword).toMatch(/^[A-Za-z0-9]{10}$/)
-  await expect(page.getByRole('cell', { name })).toBeVisible()
+  await expect(page.getByRole('cell', { name, exact: true })).toBeVisible()
   return { mobile, tempPassword }
 }
 
