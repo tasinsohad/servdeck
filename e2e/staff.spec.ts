@@ -19,7 +19,7 @@ test('manager creates a waiter; the waiter logs in by mobile number and sets a p
   await waiter.getByLabel('Confirm new password').fill(NEW_PASSWORD)
   await waiter.getByRole('button', { name: 'Save password' }).click()
   await expect(waiter.getByRole('banner').getByText('Wasi Waiter · waiter')).toBeVisible()
-  await expect(waiter.getByRole('link', { name: 'Tables' })).toHaveCount(0)
+  await expect(waiter.getByRole('link', { name: 'Tables', exact: true })).toHaveCount(0)
   await waiter.goto('/app/tables')
   await expect(waiter).toHaveURL(/\/app$/)
 

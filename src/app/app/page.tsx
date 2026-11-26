@@ -18,13 +18,14 @@ export default async function StaffHome() {
       </section>
     )
   }
-  if (staff.role !== 'manager') {
+  if (staff.role === 'waiter') {
     return (
-      <section>
+      <section className="space-y-3">
         <h1 className="text-xl font-semibold">Welcome, {staff.name}</h1>
-        <p className="mt-2 text-neutral-600">
-          Help calls and ready orders will appear here once your restaurant starts taking QR orders.
-        </p>
+        <p className="text-neutral-600">Confirm new tables, serve ready orders and close paid tables from live tables.</p>
+        <Link href="/app/live" className="btn">
+          Open live tables
+        </Link>
       </section>
     )
   }
