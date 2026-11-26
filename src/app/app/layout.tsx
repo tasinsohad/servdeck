@@ -31,6 +31,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           {isManager && (
             <>
               <Link href="/app/tables">Tables</Link>
+              <Link href="/app/menu">Menu</Link>
               <Link href="/app/staff">Staff</Link>
               <Link href="/app/settings">Settings</Link>
             </>

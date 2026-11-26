@@ -21,13 +21,15 @@ export default async function StaffHome() {
   }
 
   const supabase = await createClient()
-  const [tables, team] = await Promise.all([
+  const [tables, dishes, team] = await Promise.all([
     supabase.from('tables').select('id', { count: 'exact', head: true }).eq('restaurant_id', staff.restaurantId),
+    supabase.from('menu_items').select('id', { count: 'exact', head: true }).eq('restaurant_id', staff.restaurantId),
     supabase.from('staff').select('id', { count: 'exact', head: true }).eq('restaurant_id', staff.restaurantId),
   ])
   const steps = [
     { label: 'Check your settings (default wait time)', href: '/app/settings', done: false },
     { label: 'Add your tables', href: '/app/tables', done: (tables.count ?? 0) > 0 },
+    { label: 'Add your menu', href: '/app/menu', done: (dishes.count ?? 0) > 0 },
     { label: 'Print QR codes', href: '/app/tables/print', done: false },
     { label: 'Add kitchen and waiter accounts', href: '/app/staff', done: (team.count ?? 0) > 1 },
   ]

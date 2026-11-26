@@ -1,0 +1,57 @@
+import { requireStaff } from '@/lib/auth/staff'
+import { createClient } from '@/lib/supabase/server'
+import { AddCategoryForm } from './add-category-form'
+import { AddDishForm } from './add-dish-form'
+import { CategorySection } from './category-section'
+
+export default async function MenuPage() {
+  const staff = await requireStaff(['manager'])
+  const supabase = await createClient()
+  const [categories, dishes] = await Promise.all([
+    supabase
+      .from('menu_categories')
+      .select('id, name_en, name_bn')
+      .eq('restaurant_id', staff.restaurantId)
+      .order('sort')
+      .order('created_at')
+      .order('id'),
+    supabase
+      .from('menu_items')
+      .select('id, category_id, name_en, price, available')
+      .eq('restaurant_id', staff.restaurantId)
+      .order('sort')
+      .order('created_at')
+      .order('id'),
+  ])
+  if (categories.error) throw categories.error
+  if (dishes.error) throw dishes.error
+
+  return (
+    <section className="max-w-4xl space-y-8">
+      <div>
+        <h1 className="text-xl font-semibold">Menu</h1>
+        <p className="mt-1 text-sm text-neutral-600">
+          Customers see categories and dishes in this order. Add a Bangla name to show it when a customer switches
+          to বাংলা.
+        </p>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <AddCategoryForm />
+        {categories.data.length > 0 ? (
+          <AddDishForm categories={categories.data} />
+        ) : (
+          <p className="text-neutral-600">Add a category first, then add dishes to it.</p>
+        )}
+      </div>
+      {categories.data.map((category, index) => (
+        <CategorySection
+          key={category.id}
+          category={category}
+          dishes={dishes.data.filter((dish) => dish.category_id === category.id)}
+          isFirst={index === 0}
+          isLast={index === categories.data.length - 1}
+        />
+      ))}
+    </section>
+  )
+}
