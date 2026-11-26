@@ -19,6 +19,11 @@ describe('parseId', () => {
     expect(parseId('5f0c7a3e-8a4b-4c1d-9e2f-3a4b5c6d7e8f')).toBe('5f0c7a3e-8a4b-4c1d-9e2f-3a4b5c6d7e8f')
   })
 
+  it('lowercases an uppercase or mixed-case UUID', () => {
+    expect(parseId('5F0C7A3E-8A4B-4C1D-9E2F-3A4B5C6D7E8F')).toBe('5f0c7a3e-8a4b-4c1d-9e2f-3a4b5c6d7e8f')
+    expect(parseId('5f0C7a3E-8A4b-4c1D-9e2F-3A4b5C6d7E8f')).toBe(parseId('5f0c7a3e-8a4b-4c1d-9e2f-3a4b5c6d7e8f'))
+  })
+
   it.each(['', 'abc', '5f0c7a3e', 42, null, undefined])('rejects %s', (value) => {
     expect(parseId(value)).toBeNull()
   })

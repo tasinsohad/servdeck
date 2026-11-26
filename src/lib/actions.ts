@@ -10,8 +10,8 @@ export function fail(context: string, error: { code?: string; message: string })
 
 const uuid = z.uuid()
 
-/** Ids reach actions as bound arguments or URL segments, so they are untrusted: UUID or null. */
+/** Ids reach actions as bound arguments or URL segments, so they are untrusted: lowercase UUID or null (Postgres compares uuids case-insensitively, so guards must too). */
 export function parseId(value: unknown): string | null {
   const parsed = uuid.safeParse(value)
-  return parsed.success ? parsed.data : null
+  return parsed.success ? parsed.data.toLowerCase() : null
 }

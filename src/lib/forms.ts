@@ -9,7 +9,10 @@ export function firstIssue(error: ZodError): string {
   return error.issues[0]?.message ?? 'Invalid input'
 }
 
-/** The submitted text fields (files and React's internal $ACTION_* fields are skipped). */
+/**
+ * The submitted text fields (files and React's internal $ACTION_* fields are skipped).
+ * Warning: this echoes every text field back to the client; never use it on forms with secrets (password/token fields).
+ */
 export function formValues(form: FormData): FormValues {
   const values: FormValues = {}
   for (const [key, value] of form.entries()) {
