@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A restaurant can sign up, configure its settings, add tables, print QR codes that open a customer table page, and invite kitchen/waiter staff who log in to a role-aware staff app.
+**Goal:** A restaurant can sign up, configure its settings, add tables, print QR codes that open a customer table page, and create kitchen/waiter staff accounts (like Google Admin) whose holders log in by mobile number to a role-aware staff app.
 
-**Architecture:** One Next.js App Router app (TypeScript) backed by a local Supabase stack (Postgres + Auth). All data access goes through the user's own Supabase session; Row Level Security confines staff to their restaurant, and the few cross-cutting operations (create restaurant, look up a table by QR code, accept an invite) are `security definer` Postgres functions. No service-role key is used in this plan.
+**Architecture:** One Next.js App Router app (TypeScript) backed by a local Supabase stack (Postgres + Auth). All data access goes through the user's own Supabase session; Row Level Security confines staff to their restaurant, and the few cross-cutting operations (create restaurant, look up a table by QR code, clear the first-login flag) are `security definer` Postgres functions. The Supabase service-role key is used in exactly one server-only module, to create staff auth users and set temporary passwords after the caller has been verified as a manager.
 
-**Tech Stack:** Next.js (latest, App Router, `src/` dir), React 19, TypeScript, Tailwind CSS v4, `@supabase/ssr` + `@supabase/supabase-js`, Supabase CLI (local Docker stack), zod v4, `qrcode`, Vitest (unit), pgTAP via `supabase test db` (database/RLS), Playwright (end-to-end).
+**Tech Stack:** Next.js (latest, App Router, `src/` dir), React 19, TypeScript, Tailwind CSS v4, `@supabase/ssr` + `@supabase/supabase-js`, Supabase CLI (local Docker stack), `server-only`, zod v4, `qrcode`, Vitest (unit), pgTAP via `supabase test db` (database/RLS), Playwright (end-to-end).
 
 Spec: `docs/superpowers/specs/2026-11-26-servdeck-design.md` · Roadmap: `docs/superpowers/plans/2026-11-26-servdeck-roadmap.md`
 
@@ -20,10 +20,13 @@ Spec: `docs/superpowers/specs/2026-11-26-servdeck-design.md` · Roadmap: `docs/s
 - Roles: `manager`, `kitchen`, `waiter`. Settings, tables and staff pages are manager-only.
 - `restaurants.default_wait_minutes`: default **20**, allowed **1–180**.
 - Staff cannot change `restaurants.status` (reserved for the platform admin, Plan 6).
-- QR codes: 32-char lowercase hex, random (not the table number). Invite tokens: 32-char base64url, single-use, expire after **7 days**.
-- Customer URL format: `{NEXT_PUBLIC_SITE_URL}/t/{qrCode}`. Invite URL format: `{NEXT_PUBLIC_SITE_URL}/invite/{token}`.
+- QR codes: 32-char lowercase hex, random (not the table number).
+- Customer URL format: `{NEXT_PUBLIC_SITE_URL}/t/{qrCode}`.
 - QR card copy: restaurant name, table label, "Scan to order", "অর্ডার করতে স্ক্যান করুন".
-- Staff login: email + password (spec §3).
+- **Staff accounts are created only by a manager** (like Google Admin). There is no staff self-signup and no invite link. The restaurant owner is the only account that signs up (email + password).
+- Manager-created accounts log in with a **Bangladeshi mobile number** (`01[3-9]XXXXXXXX`, stored as E.164 `+8801XXXXXXXXX`) + password. Internally each is a Supabase Auth user with email `<8801XXXXXXXXX>@{STAFF_LOGIN_EMAIL_DOMAIN}` (default `staff.servdeck.app`), created with `email_confirm: true` — no SMS or email is ever sent.
+- New and reset accounts get a server-generated 10-character temporary password and `must_change_password = true`; the staff app shows only "Set your password" until it is changed.
+- `SUPABASE_SECRET_KEY` is read only in `src/lib/supabase/admin.ts`, which imports `server-only`.
 - **Spec deviations (intentional):** (a) the "printable PDF" of QR codes is a print-optimised page saved with the browser's *Print → Save as PDF*, because PDF libraries cannot shape Bangla script correctly but browsers can; (b) restaurant logo upload moves to Plan 2, which introduces Storage; (c) the onboarding "wizard" is a *Getting started* checklist on the manager home page linking to each setup screen — Plan 2 adds the menu step.
 
 ## File Structure
@@ -43,11 +46,13 @@ src/
   lib/
     slug.ts                          slugify, makeRestaurantSlug
     tables.ts                        nextTableLabels, sortByLabel
-    codes.ts                         newQrCode, newInviteToken
-    site.ts                          siteUrl, tableUrl, inviteUrl
+    codes.ts                         newQrCode, newTempPassword
+    site.ts                          siteUrl, tableUrl
+    phone.ts                         normalizeBdMobile, staffLoginEmail, loginEmailFor, formatBdMobile
     forms.ts                         FormState, firstIssue
     validation.ts                    zod schemas for every form
     supabase/server.ts               createClient() for server code
+    supabase/admin.ts                createAdminClient() — service role, server-only
     supabase/database.types.ts       generated
     auth/staff.ts                    getCurrentStaff, requireStaff
   components/
@@ -59,17 +64,16 @@ src/
     layout.tsx, globals.css, page.tsx
     signup/page.tsx, signup/actions.ts
     login/page.tsx, login/login-form.tsx, login/actions.ts
-    app/layout.tsx, app/page.tsx, app/actions.ts
+    app/layout.tsx, app/page.tsx, app/actions.ts, app/change-password-form.tsx
     app/settings/page.tsx, settings-form.tsx, actions.ts
     app/tables/page.tsx, add-tables-form.tsx, table-row.tsx, actions.ts
     app/tables/print/page.tsx, print-button.tsx
-    app/staff/page.tsx, invite-form.tsx, actions.ts
-    invite/[token]/page.tsx, join-form.tsx, actions.ts
+    app/staff/page.tsx, create-staff-form.tsx, staff-row.tsx, actions.ts
     t/[qrCode]/page.tsx
 tests/unit/
-  slug.test.ts, tables.test.ts, codes.test.ts, site.test.ts, validation.test.ts
+  slug.test.ts, tables.test.ts, codes.test.ts, site.test.ts, phone.test.ts, validation.test.ts
 e2e/
-  helpers.ts, auth.spec.ts, settings.spec.ts, tables.spec.ts, qr-print.spec.ts, invites.spec.ts
+  helpers.ts, auth.spec.ts, settings.spec.ts, tables.spec.ts, qr-print.spec.ts, staff.spec.ts
 ```
 
 ---
@@ -81,7 +85,7 @@ e2e/
 - Modify: `.gitignore`, `package.json` (scripts)
 
 **Interfaces:**
-- Produces: npm scripts `test`, `test:db`, `test:e2e`, `db:start`, `db:reset`, `db:types`; env vars `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`; path alias `@/*` → `src/*`.
+- Produces: npm scripts `test`, `test:db`, `test:e2e`, `db:start`, `db:reset`, `db:types`; env vars `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `SUPABASE_SECRET_KEY`, `STAFF_LOGIN_EMAIL_DOMAIN`; path alias `@/*` → `src/*`.
 
 - [ ] **Step 1: Make sure Docker is running**
 
@@ -104,7 +108,7 @@ Expected: prints the version. If it is below 16, remember the Global Constraints
 - [ ] **Step 3: Install dependencies**
 
 ```bash
-npm install @supabase/supabase-js @supabase/ssr zod qrcode
+npm install @supabase/supabase-js @supabase/ssr zod qrcode server-only
 npm install -D supabase vitest @types/qrcode @playwright/test
 npx playwright install chromium
 ```
@@ -156,7 +160,7 @@ Expected: the block contains `enable_confirmations = false` (local signups log i
 npx supabase start
 ```
 
-Expected (first run downloads images, several minutes): a status table including `API URL: http://127.0.0.1:54321` and a **Publishable key** (older CLIs label it **anon key**).
+Expected (first run downloads images, several minutes): a status table including `API URL: http://127.0.0.1:54321`, a **Publishable key** and a **Secret key** (older CLIs label them **anon key** and **service_role key**).
 
 - [ ] **Step 7: Environment files**
 
@@ -166,6 +170,9 @@ Create `.env.example`:
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
+# Server-only. Never prefix with NEXT_PUBLIC_.
+SUPABASE_SECRET_KEY=
+STAFF_LOGIN_EMAIL_DOMAIN=staff.servdeck.app
 ```
 
 Create `.env.local` with the values from `npx supabase status`:
@@ -174,6 +181,8 @@ Create `.env.local` with the values from `npx supabase status`:
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<Publishable key (or anon key) from `npx supabase status`>
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
+SUPABASE_SECRET_KEY=<Secret key (or service_role key) from `npx supabase status`>
+STAFF_LOGIN_EMAIL_DOMAIN=staff.servdeck.app
 ```
 
 The generated `.gitignore` ignores `.env*`. Append an exception so the example is committed:
@@ -193,7 +202,7 @@ QR table ordering for restaurants. Design: `docs/superpowers/specs/2026-11-26-se
 
 1. Install Node 20+ and Docker (Docker must be running).
 2. `npm install`
-3. `npm run db:start` — starts local Supabase; note the API URL and Publishable key.
+3. `npm run db:start` — starts local Supabase; note the API URL, Publishable key and Secret key.
 4. `cp .env.example .env.local` and fill in the values.
 5. `npm run db:reset` — applies migrations.
 6. `npm run dev` — http://localhost:3000
@@ -227,17 +236,18 @@ git commit -m "chore: scaffold Next.js app with local Supabase, Vitest and Playw
 ### Task 2: Pure helpers and form validation
 
 **Files:**
-- Create: `src/lib/slug.ts`, `src/lib/tables.ts`, `src/lib/codes.ts`, `src/lib/site.ts`, `src/lib/forms.ts`, `src/lib/validation.ts`
-- Test: `tests/unit/slug.test.ts`, `tests/unit/tables.test.ts`, `tests/unit/codes.test.ts`, `tests/unit/site.test.ts`, `tests/unit/validation.test.ts`
+- Create: `src/lib/slug.ts`, `src/lib/tables.ts`, `src/lib/codes.ts`, `src/lib/site.ts`, `src/lib/phone.ts`, `src/lib/forms.ts`, `src/lib/validation.ts`
+- Test: `tests/unit/slug.test.ts`, `tests/unit/tables.test.ts`, `tests/unit/codes.test.ts`, `tests/unit/site.test.ts`, `tests/unit/phone.test.ts`, `tests/unit/validation.test.ts`
 
 **Interfaces:**
 - Produces:
   - `slugify(name: string): string`, `makeRestaurantSlug(name: string, suffix?: string): string`
   - `MAX_TABLES_PER_BATCH = 100`, `nextTableLabels(existing: string[], count: number): string[]` (throws `RangeError`), `sortByLabel<T extends { label: string }>(rows: T[]): T[]`
-  - `newQrCode(): string` (32 hex), `newInviteToken(): string` (32 base64url)
-  - `siteUrl(): string`, `tableUrl(qrCode: string, base?: string): string`, `inviteUrl(token: string, base?: string): string`
+  - `newQrCode(): string` (32 hex), `newTempPassword(length?: number): string` (default 10 chars, no look-alike characters)
+  - `siteUrl(): string`, `tableUrl(qrCode: string, base?: string): string`
+  - `normalizeBdMobile(input: string): string | null` (→ `+8801XXXXXXXXX`), `staffEmailDomain(): string`, `staffLoginEmail(e164: string, domain?: string): string`, `loginEmailFor(identifier: string, domain?: string): string | null`, `formatBdMobile(e164: string): string` (→ `01712-345678`)
   - `type FormState = { error?: string; message?: string }`, `firstIssue(error: ZodError): string`
-  - `signUpSchema`, `loginSchema`, `joinSchema`, `settingsSchema`, `tableLabelSchema`, `inviteRoleSchema`, `type Settings`, `parseSettingsForm(form: FormData)`
+  - `signUpSchema`, `loginSchema` (`{ identifier, password }`), `settingsSchema`, `type Settings`, `parseSettingsForm(form: FormData)`, `tableLabelSchema`, `staffRoleSchema`, `staffAccountSchema` (`{ name, phone (normalised E.164), role }`), `changePasswordSchema` (`{ password, confirm }`)
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -312,7 +322,7 @@ describe('sortByLabel', () => {
 
 ```ts
 import { describe, it, expect } from 'vitest'
-import { newQrCode, newInviteToken } from '@/lib/codes'
+import { newQrCode, newTempPassword } from '@/lib/codes'
 
 describe('newQrCode', () => {
   it('is 32 lowercase hex chars', () => {
@@ -323,12 +333,15 @@ describe('newQrCode', () => {
   })
 })
 
-describe('newInviteToken', () => {
-  it('is 32 url-safe chars', () => {
-    expect(newInviteToken()).toMatch(/^[A-Za-z0-9_-]{32}$/)
+describe('newTempPassword', () => {
+  it('is 10 chars with no look-alike characters (I, O, l, o, 0, 1)', () => {
+    for (let i = 0; i < 50; i++) expect(newTempPassword()).toMatch(/^[A-HJ-NP-Za-km-np-z2-9]{10}$/)
+  })
+  it('honours a custom length', () => {
+    expect(newTempPassword(14)).toHaveLength(14)
   })
   it('is unique', () => {
-    expect(new Set(Array.from({ length: 100 }, newInviteToken)).size).toBe(100)
+    expect(new Set(Array.from({ length: 100 }, () => newTempPassword())).size).toBe(100)
   })
 })
 ```
@@ -337,14 +350,57 @@ describe('newInviteToken', () => {
 
 ```ts
 import { describe, it, expect } from 'vitest'
-import { tableUrl, inviteUrl } from '@/lib/site'
+import { tableUrl } from '@/lib/site'
 
-describe('site urls', () => {
+describe('tableUrl', () => {
   it('builds a table url and trims trailing slashes', () => {
     expect(tableUrl('abc', 'https://servdeck.app/')).toBe('https://servdeck.app/t/abc')
   })
-  it('builds an invite url', () => {
-    expect(inviteUrl('tok', 'http://localhost:3000')).toBe('http://localhost:3000/invite/tok')
+})
+```
+
+`tests/unit/phone.test.ts`:
+
+```ts
+import { describe, it, expect } from 'vitest'
+import { normalizeBdMobile, staffLoginEmail, loginEmailFor, formatBdMobile } from '@/lib/phone'
+
+describe('normalizeBdMobile', () => {
+  it.each([
+    ['01712345678', '+8801712345678'],
+    ['01712-345678', '+8801712345678'],
+    ['+880 1712 345678', '+8801712345678'],
+    ['8801912345678', '+8801912345678'],
+    ['1312345678', '+8801312345678'],
+  ])('normalises %s', (input, expected) => {
+    expect(normalizeBdMobile(input)).toBe(expected)
+  })
+  it.each(['12345', '01212345678', '0171234567', '017123456789', 'abc', ''])('rejects %s', (input) => {
+    expect(normalizeBdMobile(input)).toBeNull()
+  })
+})
+
+describe('staffLoginEmail', () => {
+  it('derives the hidden login email from the number', () => {
+    expect(staffLoginEmail('+8801712345678', 'staff.example.com')).toBe('8801712345678@staff.example.com')
+  })
+})
+
+describe('loginEmailFor', () => {
+  it('passes emails through, trimmed and lowercased', () => {
+    expect(loginEmailFor(' Maya@Example.com ', 'staff.example.com')).toBe('maya@example.com')
+  })
+  it('converts a mobile number to its login email', () => {
+    expect(loginEmailFor('01712-345678', 'staff.example.com')).toBe('8801712345678@staff.example.com')
+  })
+  it('returns null for anything else', () => {
+    expect(loginEmailFor('maya', 'staff.example.com')).toBeNull()
+  })
+})
+
+describe('formatBdMobile', () => {
+  it('formats E.164 for display', () => {
+    expect(formatBdMobile('+8801712345678')).toBe('01712-345678')
   })
 })
 ```
@@ -353,7 +409,14 @@ describe('site urls', () => {
 
 ```ts
 import { describe, it, expect } from 'vitest'
-import { signUpSchema, parseSettingsForm, tableLabelSchema, inviteRoleSchema } from '@/lib/validation'
+import {
+  signUpSchema,
+  loginSchema,
+  parseSettingsForm,
+  tableLabelSchema,
+  staffAccountSchema,
+  changePasswordSchema,
+} from '@/lib/validation'
 
 function form(entries: Record<string, string>) {
   const f = new FormData()
@@ -402,10 +465,38 @@ describe('tableLabelSchema', () => {
   })
 })
 
-describe('inviteRoleSchema', () => {
-  it('accepts the three roles only', () => {
-    expect(inviteRoleSchema.safeParse('waiter').success).toBe(true)
-    expect(inviteRoleSchema.safeParse('owner').success).toBe(false)
+describe('loginSchema', () => {
+  it('requires an identifier and a password', () => {
+    expect(loginSchema.safeParse({ identifier: '01712345678', password: 'x' }).success).toBe(true)
+    expect(loginSchema.safeParse({ identifier: ' ', password: 'x' }).success).toBe(false)
+  })
+})
+
+describe('staffAccountSchema', () => {
+  it('normalises the mobile number', () => {
+    const r = staffAccountSchema.safeParse({ name: ' Rahim ', phone: '01712-345678', role: 'waiter' })
+    expect(r.success && r.data).toEqual({ name: 'Rahim', phone: '+8801712345678', role: 'waiter' })
+  })
+  it('rejects a non-Bangladeshi number with a helpful message', () => {
+    const r = staffAccountSchema.safeParse({ name: 'Rahim', phone: '12345', role: 'waiter' })
+    expect(!r.success && r.error.issues[0].message).toBe('Enter a Bangladeshi mobile number like 01712-345678')
+  })
+  it('rejects an unknown role', () => {
+    const r = staffAccountSchema.safeParse({ name: 'Rahim', phone: '01712345678', role: 'owner' })
+    expect(!r.success && r.error.issues[0].message).toBe('Pick a role')
+  })
+})
+
+describe('changePasswordSchema', () => {
+  it('accepts matching passwords of 8+ chars', () => {
+    expect(changePasswordSchema.safeParse({ password: 'newpass123', confirm: 'newpass123' }).success).toBe(true)
+  })
+  it('rejects a mismatch', () => {
+    const r = changePasswordSchema.safeParse({ password: 'newpass123', confirm: 'newpass124' })
+    expect(!r.success && r.error.issues[0].message).toBe('Passwords do not match')
+  })
+  it('rejects a short password', () => {
+    expect(changePasswordSchema.safeParse({ password: 'short', confirm: 'short' }).success).toBe(false)
   })
 })
 ```
@@ -465,9 +556,18 @@ export function newQrCode(): string {
   return crypto.randomUUID().replaceAll('-', '')
 }
 
-export function newInviteToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(24))
-  return Buffer.from(bytes).toString('base64url')
+// No look-alike characters (I, O, l, o, 0, 1): staff read these off a screen.
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789' // 56 chars
+
+export function newTempPassword(length = 10): string {
+  let out = ''
+  while (out.length < length) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(length))) {
+      // 224 = 4 × 56: discarding bytes ≥ 224 removes modulo bias
+      if (byte < 224 && out.length < length) out += ALPHABET[byte % ALPHABET.length]
+    }
+  }
+  return out
 }
 ```
 
@@ -478,16 +578,46 @@ export function siteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 }
 
-function join(base: string, path: string): string {
-  return `${base.replace(/\/+$/, '')}${path}`
-}
-
 export function tableUrl(qrCode: string, base: string = siteUrl()): string {
-  return join(base, `/t/${qrCode}`)
+  return `${base.replace(/\/+$/, '')}/t/${qrCode}`
+}
+```
+
+`src/lib/phone.ts`:
+
+```ts
+const BD_MOBILE = /^01[3-9]\d{8}$/
+
+/** Normalises a Bangladeshi mobile number to E.164 (+8801XXXXXXXXX), or returns null. */
+export function normalizeBdMobile(input: string): string | null {
+  let digits = input.replace(/[\s\-().]/g, '')
+  if (digits.startsWith('+')) digits = digits.slice(1)
+  if (!/^\d+$/.test(digits)) return null
+  if (digits.startsWith('880')) digits = digits.slice(2)
+  else if (/^1[3-9]\d{8}$/.test(digits)) digits = `0${digits}`
+  return BD_MOBILE.test(digits) ? `+88${digits}` : null
 }
 
-export function inviteUrl(token: string, base: string = siteUrl()): string {
-  return join(base, `/invite/${token}`)
+export function staffEmailDomain(): string {
+  return process.env.STAFF_LOGIN_EMAIL_DOMAIN ?? 'staff.servdeck.app'
+}
+
+/** The hidden Supabase Auth email for a manager-created staff account. */
+export function staffLoginEmail(e164: string, domain: string = staffEmailDomain()): string {
+  return `${e164.replace(/^\+/, '')}@${domain}`
+}
+
+/** What the login form typed (email or mobile number) → the email Supabase Auth knows. */
+export function loginEmailFor(identifier: string, domain: string = staffEmailDomain()): string | null {
+  const value = identifier.trim()
+  if (value.includes('@')) return value.toLowerCase()
+  const phone = normalizeBdMobile(value)
+  return phone ? staffLoginEmail(phone, domain) : null
+}
+
+export function formatBdMobile(e164: string): string {
+  const local = e164.replace(/^\+88/, '')
+  return `${local.slice(0, 5)}-${local.slice(5)}`
 }
 ```
 
@@ -507,6 +637,7 @@ export function firstIssue(error: ZodError): string {
 
 ```ts
 import { z } from 'zod'
+import { normalizeBdMobile } from './phone'
 
 const name = (label: string, max: number) =>
   z.string().trim().min(1, `${label} is required`).max(max, `${label} is too long`)
@@ -521,14 +652,8 @@ export const signUpSchema = z.object({
 })
 
 export const loginSchema = z.object({
-  email,
+  identifier: z.string().trim().min(1, 'Enter your email or mobile number'),
   password: z.string().min(1, 'Enter your password'),
-})
-
-export const joinSchema = z.object({
-  name: name('Your name', 80),
-  email,
-  password: newPassword,
 })
 
 const waitMessage = 'Wait time must be 1–180 whole minutes'
@@ -553,19 +678,38 @@ export function parseSettingsForm(form: FormData) {
 
 export const tableLabelSchema = name('Table label', 30)
 
-export const inviteRoleSchema = z.enum(['manager', 'kitchen', 'waiter'])
+export const staffRoleSchema = z.enum(['manager', 'kitchen', 'waiter'], { error: 'Pick a role' })
+
+const bdMobile = z.string().transform((value, ctx) => {
+  const phone = normalizeBdMobile(value)
+  if (!phone) {
+    ctx.addIssue({ code: 'custom', message: 'Enter a Bangladeshi mobile number like 01712-345678' })
+    return z.NEVER
+  }
+  return phone
+})
+
+export const staffAccountSchema = z.object({
+  name: name('Name', 80),
+  phone: bdMobile,
+  role: staffRoleSchema,
+})
+
+export const changePasswordSchema = z
+  .object({ password: newPassword, confirm: z.string() })
+  .refine((d) => d.password === d.confirm, { message: 'Passwords do not match', path: ['confirm'] })
 ```
 
 - [ ] **Step 4: Run tests to verify they pass**
 
 Run: `npm test`
-Expected: PASS — all 5 files green.
+Expected: PASS — all 6 files green.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add src/lib tests/unit
-git commit -m "feat: add slug, table label, code, url and validation helpers"
+git commit -m "feat: add slug, table label, code, url, phone and validation helpers"
 ```
 
 ---
@@ -580,11 +724,10 @@ git commit -m "feat: add slug, table label, code, url and validation helpers"
 **Interfaces:**
 - Produces (Postgres, schema `public`):
   - Enums `staff_role ('manager','kitchen','waiter')`, `restaurant_status ('active','suspended')`
-  - Tables `restaurants`, `staff`, `staff_invites`, `tables`, `platform_admins` (columns per migration below)
+  - Tables `restaurants`, `staff` (incl. `phone text unique` E.164 and `must_change_password boolean`), `tables`, `platform_admins` (columns per migration below). Staff rows are never inserted by browsers: only `create_restaurant_with_manager` and the server-only admin client (Task 8) create them
   - `create_restaurant_with_manager(p_restaurant_name text, p_slug text, p_manager_name text) returns uuid` — authenticated only
   - `get_table_by_qr(p_code text) returns table(table_id uuid, table_label text, restaurant_id uuid, restaurant_name text, restaurant_status restaurant_status, ordering_paused boolean)` — anon + authenticated; inactive tables return no rows
-  - `get_invite(p_token text) returns table(restaurant_name text, role staff_role, expired boolean, accepted boolean)` — anon + authenticated
-  - `accept_staff_invite(p_token text, p_name text) returns uuid` — authenticated only; errors `'invite not found'`, `'invite already used'`, `'invite expired'`, `'user already belongs to a restaurant'`
+  - `clear_must_change_password() returns void` — authenticated; clears the flag on the caller's own staff row
   - TypeScript `Database` type in `src/lib/supabase/database.types.ts`
 
 - [ ] **Step 1: Write the failing pgTAP test**
@@ -594,7 +737,7 @@ git commit -m "feat: add slug, table label, code, url and validation helpers"
 ```sql
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(21);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -608,10 +751,10 @@ insert into public.restaurants (id, name, slug) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'Alpha', 'alpha'),
   ('bbbbbbbb-0000-0000-0000-000000000002', 'Beta', 'beta');
 
-insert into public.staff (restaurant_id, user_id, name, role) values
-  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Ann', 'manager'),
-  ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000b1', 'Bob', 'manager'),
-  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'Will', 'waiter');
+insert into public.staff (restaurant_id, user_id, name, role, phone, must_change_password) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Ann', 'manager', null, false),
+  ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000b1', 'Bob', 'manager', null, false),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'Will', 'waiter', '+8801700000002', true);
 
 insert into public.tables (restaurant_id, label, qr_code, active) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'A1', 'alphacode1', true),
@@ -683,29 +826,28 @@ select is_empty(
   $$ select * from public.get_table_by_qr('alphacode2') $$,
   'inactive table QR code returns nothing');
 
--- Invites
+-- Staff accounts are never created from the browser
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-select lives_ok(
-  $$ insert into public.staff_invites (restaurant_id, role, token)
-     values ('aaaaaaaa-0000-0000-0000-000000000001', 'waiter', 'tok-test-1') $$,
-  'manager can create an invite');
-
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select is_empty($$ select id from public.staff_invites $$, 'other restaurant cannot see invites');
-
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
-select lives_ok(
-  $$ select public.accept_staff_invite('tok-test-1', 'Ivy') $$,
-  'invitee can accept the invite');
-select is(
-  (select role::text from public.staff where user_id = '00000000-0000-0000-0000-0000000000c2'),
-  'waiter', 'invitee joined with the invited role');
 select throws_ok(
-  $$ select public.accept_staff_invite('tok-test-1', 'Ivy') $$,
-  'P0001', 'invite already used',
-  'an invite works only once');
+  $$ insert into public.staff (restaurant_id, user_id, name, role)
+     values ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c2', 'Ivy', 'manager') $$,
+  '42501', null,
+  'a manager cannot insert staff rows directly');
 
+-- First-login password flag
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select throws_ok(
+  $$ update public.staff set must_change_password = false where user_id = auth.uid() $$,
+  '42501', null,
+  'staff cannot write the flag column directly');
+select lives_ok($$ select public.clear_must_change_password() $$, 'staff can clear their own flag');
+reset role;
+select is(
+  (select must_change_password from public.staff where user_id = '00000000-0000-0000-0000-0000000000a2'),
+  false, 'flag cleared');
+
+set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select throws_ok(
   $$ select user_id from public.platform_admins $$,
@@ -726,7 +868,7 @@ Expected: FAIL — `relation "public.restaurants" does not exist`.
 `supabase/migrations/20261126000100_foundation.sql`:
 
 ```sql
--- Servdeck Plan 1: restaurants, staff, invites, tables, platform admins
+-- Servdeck Plan 1: restaurants, staff, tables, platform admins
 
 create type public.staff_role as enum ('manager', 'kitchen', 'waiter');
 create type public.restaurant_status as enum ('active', 'suspended');
@@ -750,22 +892,13 @@ create table public.staff (
   user_id uuid not null unique references auth.users(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 80),
   role public.staff_role not null,
+  phone text unique check (phone ~ '^\+8801[3-9][0-9]{8}$'),  -- null for the email-signup owner
+  must_change_password boolean not null default false,
   active boolean not null default true,
   on_shift boolean not null default false,
   created_at timestamptz not null default now()
 );
 create index staff_restaurant_id_idx on public.staff (restaurant_id);
-
-create table public.staff_invites (
-  id uuid primary key default gen_random_uuid(),
-  restaurant_id uuid not null references public.restaurants(id) on delete cascade,
-  role public.staff_role not null,
-  token text not null unique,
-  expires_at timestamptz not null default now() + interval '7 days',
-  accepted_at timestamptz,
-  created_at timestamptz not null default now()
-);
-create index staff_invites_restaurant_id_idx on public.staff_invites (restaurant_id);
 
 create table public.tables (
   id uuid primary key default gen_random_uuid(),
@@ -801,7 +934,6 @@ $$;
 -- Row Level Security
 alter table public.restaurants enable row level security;
 alter table public.staff enable row level security;
-alter table public.staff_invites enable row level security;
 alter table public.tables enable row level security;
 alter table public.platform_admins enable row level security;
 
@@ -816,9 +948,6 @@ create policy "user reads own staff row" on public.staff
   for select to authenticated using (user_id = auth.uid());
 create policy "manager updates staff" on public.staff
   for update to authenticated using (public.is_manager_of(restaurant_id)) with check (public.is_manager_of(restaurant_id));
-
-create policy "manager manages invites" on public.staff_invites
-  for all to authenticated using (public.is_manager_of(restaurant_id)) with check (public.is_manager_of(restaurant_id));
 
 create policy "staff read tables" on public.tables
   for select to authenticated using (public.is_staff_of(restaurant_id));
@@ -874,53 +1003,20 @@ language sql stable security definer set search_path = '' as $$
 $$;
 grant execute on function public.get_table_by_qr(text) to anon, authenticated;
 
--- Invite page: show what the invite is for
-create function public.get_invite(p_token text)
-returns table (restaurant_name text, role public.staff_role, expired boolean, accepted boolean)
-language sql stable security definer set search_path = '' as $$
-  select r.name, i.role, i.expires_at < now(), i.accepted_at is not null
-  from public.staff_invites i
-  join public.restaurants r on r.id = i.restaurant_id
-  where i.token = p_token
+-- First login: staff clear their own "must change password" flag after setting a new password.
+-- (Calling it without changing the password only skips a UX gate; the temporary password still works.)
+create function public.clear_must_change_password() returns void
+language sql security definer set search_path = '' as $$
+  update public.staff set must_change_password = false where user_id = auth.uid()
 $$;
-grant execute on function public.get_invite(text) to anon, authenticated;
-
--- Invitee joins the restaurant
-create function public.accept_staff_invite(p_token text, p_name text) returns uuid
-language plpgsql security definer set search_path = '' as $$
-declare
-  v_invite public.staff_invites;
-begin
-  if auth.uid() is null then
-    raise exception 'not authenticated';
-  end if;
-  select * into v_invite from public.staff_invites where token = p_token for update;
-  if not found then
-    raise exception 'invite not found';
-  end if;
-  if v_invite.accepted_at is not null then
-    raise exception 'invite already used';
-  end if;
-  if v_invite.expires_at < now() then
-    raise exception 'invite expired';
-  end if;
-  if exists (select 1 from public.staff where user_id = auth.uid()) then
-    raise exception 'user already belongs to a restaurant';
-  end if;
-  insert into public.staff (restaurant_id, user_id, name, role)
-    values (v_invite.restaurant_id, auth.uid(), p_name, v_invite.role);
-  update public.staff_invites set accepted_at = now() where id = v_invite.id;
-  return v_invite.restaurant_id;
-end
-$$;
-revoke execute on function public.accept_staff_invite(text, text) from public, anon;
-grant execute on function public.accept_staff_invite(text, text) to authenticated;
+revoke execute on function public.clear_must_change_password() from public, anon;
+grant execute on function public.clear_must_change_password() to authenticated;
 ```
 
 - [ ] **Step 4: Apply and run the tests**
 
 Run: `npm run db:reset && npm run test:db`
-Expected: `foundation_rls.test.sql .. ok` — all 22 tests pass.
+Expected: `foundation_rls.test.sql .. ok` — all 21 tests pass.
 
 - [ ] **Step 5: Generate TypeScript types**
 
@@ -931,7 +1027,7 @@ Expected: `src/lib/supabase/database.types.ts` exists and contains `staff_role: 
 
 ```bash
 git add supabase src/lib/supabase/database.types.ts
-git commit -m "feat: add foundation schema with RLS, signup, QR lookup and invite functions"
+git commit -m "feat: add foundation schema with RLS, signup and QR lookup functions"
 ```
 
 ---
@@ -949,11 +1045,11 @@ git commit -m "feat: add foundation schema with RLS, signup, QR lookup and invit
 - Test: `e2e/auth.spec.ts`
 
 **Interfaces:**
-- Consumes: `signUpSchema`, `loginSchema`, `firstIssue`, `FormState`, `makeRestaurantSlug` (Task 2); `create_restaurant_with_manager`, `Database` (Task 3)
+- Consumes: `signUpSchema`, `loginSchema`, `loginEmailFor`, `firstIssue`, `FormState`, `makeRestaurantSlug` (Task 2); `create_restaurant_with_manager`, `Database` (Task 3)
 - Produces:
   - `createClient(): Promise<SupabaseClient<Database>>` (server components, actions, route handlers)
   - `type StaffRole = 'manager' | 'kitchen' | 'waiter'`
-  - `type CurrentStaff = { userId: string; email: string; staffId: string; name: string; role: StaffRole; restaurantId: string; restaurantName: string }`
+  - `type CurrentStaff = { userId: string; email: string; staffId: string; name: string; role: StaffRole; restaurantId: string; restaurantName: string; mustChangePassword: boolean }`
   - `getCurrentStaff(): Promise<CurrentStaff | null>` (request-cached), `requireStaff(roles?: StaffRole[]): Promise<CurrentStaff>` — redirects to `/login`, `/login?error=no-access`, or `/app`
   - Components: `Field`, `Checkbox`, `FormMessage`, `Notice`; CSS classes `.btn`, `.btn-secondary`
   - E2E helpers: `PASSWORD`, `uniqueEmail(prefix?)`, `signUpManager(page, restaurantName?)`
@@ -1025,7 +1121,7 @@ test('logs out, is kept out of the staff app, and logs back in', async ({ page }
   await expect(page).toHaveURL(/\/login$/)
   await page.goto('/app')
   await expect(page).toHaveURL(/\/login$/)
-  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Email or mobile number').fill(email)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page).toHaveURL(/\/app$/)
@@ -1044,7 +1140,7 @@ test('signup rejects a short password', async ({ page }) => {
 test('login rejects a wrong password', async ({ page }) => {
   const { email } = await signUpManager(page)
   await page.getByRole('button', { name: 'Log out' }).click()
-  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Email or mobile number').fill(email)
   await page.getByLabel('Password').fill('wrong-password')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('alert')).toHaveText('Wrong email or password')
@@ -1117,7 +1213,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/app/:path*', '/invite/:path*', '/login', '/signup'],
+  matcher: ['/app/:path*', '/login', '/signup'],
 }
 ```
 
@@ -1142,6 +1238,7 @@ export type CurrentStaff = {
   role: StaffRole
   restaurantId: string
   restaurantName: string
+  mustChangePassword: boolean
 }
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -1149,7 +1246,7 @@ type Client = Awaited<ReturnType<typeof createClient>>
 async function loadStaffRow(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('staff')
-    .select('id, name, role, active, restaurant_id, restaurants(name)')
+    .select('id, name, role, active, must_change_password, restaurant_id, restaurants(name)')
     .eq('user_id', userId)
     .maybeSingle()
   if (error) throw error
@@ -1190,6 +1287,7 @@ export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
     role: row.role,
     restaurantId: row.restaurant_id,
     restaurantName: row.restaurants?.name ?? '',
+    mustChangePassword: row.must_change_password,
   }
 })
 
@@ -1412,13 +1510,16 @@ export default function SignUpPage() {
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { loginSchema } from '@/lib/validation'
+import { loginEmailFor } from '@/lib/phone'
 import { firstIssue, type FormState } from '@/lib/forms'
 
 export async function logIn(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = loginSchema.safeParse(Object.fromEntries(form))
   if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const email = loginEmailFor(parsed.data.identifier)
+  if (!email) return { error: 'Enter your email or a Bangladeshi mobile number' }
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword(parsed.data)
+  const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password })
   if (error) return { error: 'Wrong email or password' }
   redirect('/app')
 }
@@ -1439,7 +1540,7 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState<FormState, FormData>(logIn, {})
   return (
     <form action={formAction} className="space-y-4">
-      <Field label="Email" name="email" type="email" autoComplete="email" required />
+      <Field label="Email or mobile number" name="identifier" autoComplete="username" required />
       <Field label="Password" name="password" type="password" autoComplete="current-password" required />
       <FormMessage state={state} />
       <button disabled={pending} className="btn w-full justify-center">Log in</button>
@@ -1461,7 +1562,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <h1 className="mb-6 text-2xl font-semibold">Log in</h1>
       {error === 'no-access' && (
         <p role="alert" className="mb-4 text-sm text-red-600">
-          This account doesn&apos;t have access to a restaurant. Ask your manager for an invite.
+          This account doesn&apos;t have access to a restaurant. Ask your manager to check your staff account.
         </p>
       )}
       <LoginForm />
@@ -1557,7 +1658,7 @@ export default async function StaffHome() {
     { label: 'Check your settings (default wait time)', href: '/app/settings', done: false },
     { label: 'Add your tables', href: '/app/tables', done: (tables.count ?? 0) > 0 },
     { label: 'Print QR codes', href: '/app/tables/print', done: false },
-    { label: 'Invite your kitchen and waiters', href: '/app/staff', done: (team.count ?? 0) > 1 },
+    { label: 'Add kitchen and waiter accounts', href: '/app/staff', done: (team.count ?? 0) > 1 },
   ]
 
   return (
@@ -2350,93 +2451,167 @@ git commit -m "feat: add printable QR code sheet"
 
 ---
 
-### Task 8: Staff invites, joining, and deactivation
+### Task 8: Staff accounts created by the manager (Google Admin style)
 
 **Files:**
-- Create: `src/app/app/staff/page.tsx`, `src/app/app/staff/invite-form.tsx`, `src/app/app/staff/actions.ts`
-- Create: `src/app/invite/[token]/page.tsx`, `src/app/invite/[token]/join-form.tsx`, `src/app/invite/[token]/actions.ts`
-- Test: `e2e/invites.spec.ts`
+- Create: `src/lib/supabase/admin.ts`
+- Create: `src/app/app/staff/page.tsx`, `src/app/app/staff/create-staff-form.tsx`, `src/app/app/staff/staff-row.tsx`, `src/app/app/staff/actions.ts`
+- Create: `src/app/app/change-password-form.tsx`
+- Modify: `src/app/app/actions.ts` (add `changeOwnPassword`), `src/app/app/layout.tsx` (first-login gate), `e2e/helpers.ts` (add `uniqueBdMobile`)
+- Test: `e2e/staff.spec.ts`
 
 **Interfaces:**
-- Consumes: `requireStaff`, `createClient`, `Field`, `FormMessage`, `Notice`, `ConfirmSubmit` (Tasks 4, 6); `newInviteToken`, `inviteUrl`, `inviteRoleSchema`, `joinSchema`, `firstIssue`, `FormState` (Task 2); `get_invite`, `accept_staff_invite` (Task 3)
+- Consumes: `requireStaff`, `getCurrentStaff`, `CurrentStaff.mustChangePassword`, `StaffRole`, `createClient`, `Field`, `FormMessage`, `signOut` (Task 4); `ConfirmSubmit` (Task 6); `staffAccountSchema`, `changePasswordSchema`, `newTempPassword`, `staffLoginEmail`, `formatBdMobile`, `firstIssue`, `FormState` (Task 2); `clear_must_change_password`, `staff.phone`, `staff.must_change_password` (Task 3)
 - Produces:
-  - `type InviteState = FormState & { link?: string }`
-  - Actions `createInvite(prev: InviteState, form: FormData): Promise<InviteState>`, `revokeInvite(inviteId: string): Promise<void>`, `setStaffActive(staffId: string, active: boolean): Promise<void>`, `joinRestaurant(token: string, prev: FormState, form: FormData): Promise<FormState>`
-  - Pages `/app/staff` (manager only), `/invite/{token}` (public)
+  - `createAdminClient(): SupabaseClient<Database>` (service role; server-only)
+  - `type CreateStaffState = FormState & { tempPassword?: string }`, `type ResetState = FormState & { tempPassword?: string }`
+  - Actions `createStaffAccount(prev: CreateStaffState, form: FormData): Promise<CreateStaffState>`, `resetStaffPassword(staffId: string, prev: ResetState, form: FormData): Promise<ResetState>`, `setStaffActive(staffId: string, active: boolean): Promise<void>`, `changeOwnPassword(prev: FormState, form: FormData): Promise<FormState>`
+  - Page `/app/staff` (manager only). Accessible names: fields `Name`, `Mobile number`, `Role`; button `Create account`; read-only field `Temporary password`; per row buttons `Reset password for {name}`, `Deactivate {name}` / `Reactivate {name}`, read-only field `New temporary password for {name}`
+  - First-login screen inside the staff app: heading `Set your password`, fields `New password`, `Confirm new password`, button `Save password`
 
-- [ ] **Step 1: Write the failing E2E test**
+- [ ] **Step 1: Add the mobile-number helper to `e2e/helpers.ts`**
 
-`e2e/invites.spec.ts`:
+Append:
 
 ```ts
-import { test, expect } from '@playwright/test'
-import { PASSWORD, signUpManager, uniqueEmail } from './helpers'
+/** A random valid Bangladeshi mobile number in local format, e.g. 01712345678. */
+export function uniqueBdMobile(): string {
+  const operator = 3 + Math.floor(Math.random() * 7) // 3–9
+  const rest = String(Math.floor(Math.random() * 1e8)).padStart(8, '0')
+  return `01${operator}${rest}`
+}
+```
 
-test('manager invites a waiter, who joins and gets the waiter view', async ({ page, browser }) => {
-  await signUpManager(page, 'Invite Cafe')
-  await page.getByRole('link', { name: 'Staff' }).click()
-  await page.getByLabel('Role').selectOption('waiter')
-  await page.getByRole('button', { name: 'Create invite link' }).click()
-  const link = await page.getByLabel('Invite link').inputValue()
-  expect(link).toMatch(/^http:\/\/localhost:3000\/invite\/[A-Za-z0-9_-]{32}$/)
+- [ ] **Step 2: Write the failing E2E test**
 
-  const waiterContext = await browser.newContext()
-  const waiter = await waiterContext.newPage()
-  await waiter.goto(link)
-  await expect(waiter.getByRole('heading', { name: 'Join Invite Cafe' })).toBeVisible()
-  await expect(waiter.getByText('You have been invited as a waiter.')).toBeVisible()
-  await waiter.getByLabel('Your name').fill('Wasi Waiter')
-  await waiter.getByLabel('Email').fill(uniqueEmail('waiter'))
-  await waiter.getByLabel('Password').fill(PASSWORD)
-  await waiter.getByRole('button', { name: 'Join restaurant' }).click()
-  await expect(waiter).toHaveURL(/\/app$/)
+`e2e/staff.spec.ts`:
+
+```ts
+import { test, expect, type Page } from '@playwright/test'
+import { signUpManager, uniqueBdMobile } from './helpers'
+
+const NEW_PASSWORD = 'my-own-password-1'
+
+async function createStaff(page: Page, name: string, role: 'waiter' | 'kitchen' | 'manager') {
+  const mobile = uniqueBdMobile()
+  await page.goto('/app/staff')
+  await page.getByLabel('Name', { exact: true }).fill(name)
+  await page.getByLabel('Mobile number').fill(mobile)
+  await page.getByLabel('Role').selectOption(role)
+  await page.getByRole('button', { name: 'Create account' }).click()
+  const tempPassword = await page.getByLabel('Temporary password', { exact: true }).inputValue()
+  expect(tempPassword).toMatch(/^[A-Za-z0-9]{10}$/)
+  await expect(page.getByRole('cell', { name })).toBeVisible()
+  return { mobile, tempPassword }
+}
+
+async function logIn(page: Page, identifier: string, password: string) {
+  await page.goto('/login')
+  await page.getByLabel('Email or mobile number').fill(identifier)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Log in' }).click()
+}
+
+test('manager creates a waiter; the waiter logs in by mobile number and sets a password', async ({ page, browser }) => {
+  await signUpManager(page, 'Staff Cafe')
+  const { mobile, tempPassword } = await createStaff(page, 'Wasi Waiter', 'waiter')
+  await expect(page.getByRole('row', { name: /Wasi Waiter/ })).toContainText('Waiting for first login')
+
+  const context = await browser.newContext()
+  const waiter = await context.newPage()
+  // Typed in international format with spaces/dashes: must still match
+  await logIn(waiter, `+88 ${mobile.slice(0, 5)}-${mobile.slice(5)}`, tempPassword)
+  await expect(waiter.getByRole('heading', { name: 'Set your password' })).toBeVisible()
+  await expect(waiter.getByRole('link', { name: 'Home' })).toHaveCount(0)
+
+  await waiter.getByLabel('New password', { exact: true }).fill(NEW_PASSWORD)
+  await waiter.getByLabel('Confirm new password').fill(NEW_PASSWORD)
+  await waiter.getByRole('button', { name: 'Save password' }).click()
   await expect(waiter.getByRole('banner').getByText('Wasi Waiter · waiter')).toBeVisible()
   await expect(waiter.getByRole('link', { name: 'Tables' })).toHaveCount(0)
   await waiter.goto('/app/tables')
   await expect(waiter).toHaveURL(/\/app$/)
 
-  const strangerContext = await browser.newContext()
-  const stranger = await strangerContext.newPage()
-  await stranger.goto(link)
-  await expect(stranger.getByRole('heading', { name: 'This invite has already been used' })).toBeVisible()
+  await waiter.getByRole('button', { name: 'Log out' }).click()
+  await logIn(waiter, mobile, NEW_PASSWORD)
+  await expect(waiter).toHaveURL(/\/app$/)
+  await expect(waiter.getByRole('banner').getByText('Wasi Waiter · waiter')).toBeVisible()
 
   await page.reload()
-  await expect(page.getByRole('cell', { name: 'Wasi Waiter' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Wasi Waiter/ })).toContainText('Active')
   await page.getByRole('button', { name: 'Deactivate Wasi Waiter' }).click()
   await expect(page.getByRole('button', { name: 'Reactivate Wasi Waiter' })).toBeVisible()
-
   await waiter.goto('/app')
   await expect(waiter).toHaveURL(/\/login\?error=no-access$/)
 
-  await waiterContext.close()
-  await strangerContext.close()
+  await context.close()
 })
 
-test('manager revokes a pending invite', async ({ page, browser }) => {
+test('rejects an invalid or already-registered mobile number', async ({ page }) => {
   await signUpManager(page)
   await page.goto('/app/staff')
+  await page.getByLabel('Name', { exact: true }).fill('Bad Number')
+  await page.getByLabel('Mobile number').fill('12345')
   await page.getByLabel('Role').selectOption('kitchen')
-  await page.getByRole('button', { name: 'Create invite link' }).click()
-  const link = await page.getByLabel('Invite link').inputValue()
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Enter a Bangladeshi mobile number like 01712-345678')
+
+  const { mobile } = await createStaff(page, 'Kamal Cook', 'kitchen')
+  await page.getByLabel('Name', { exact: true }).fill('Kamal Twin')
+  await page.getByLabel('Mobile number').fill(mobile)
+  await page.getByLabel('Role').selectOption('kitchen')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('alert')).toHaveText('This number already has a Servdeck account')
+})
+
+test('manager resets a password; only the new temporary password works', async ({ page, browser }) => {
+  await signUpManager(page)
+  const { mobile, tempPassword: first } = await createStaff(page, 'Kona Kitchen', 'kitchen')
 
   page.once('dialog', (dialog) => dialog.accept())
-  await page.getByRole('button', { name: 'Revoke kitchen invite' }).click()
-  await expect(page.getByRole('button', { name: 'Revoke kitchen invite' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reset password for Kona Kitchen' }).click()
+  const second = await page.getByLabel('New temporary password for Kona Kitchen').inputValue()
+  expect(second).toMatch(/^[A-Za-z0-9]{10}$/)
+  expect(second).not.toBe(first)
 
   const context = await browser.newContext()
-  const visitor = await context.newPage()
-  await visitor.goto(link)
-  await expect(visitor.getByRole('heading', { name: 'Invite not found' })).toBeVisible()
+  const cook = await context.newPage()
+  await logIn(cook, mobile, first)
+  await expect(cook.getByRole('alert')).toHaveText('Wrong email or password')
+  await logIn(cook, mobile, second)
+  await expect(cook.getByRole('heading', { name: 'Set your password' })).toBeVisible()
   await context.close()
 })
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [ ] **Step 3: Run it to verify it fails**
 
-Run: `npm run test:e2e -- e2e/invites.spec.ts`
+Run: `npm run test:e2e -- e2e/staff.spec.ts`
 Expected: FAIL — `/app/staff` is a 404.
 
-- [ ] **Step 3: Staff actions**
+- [ ] **Step 4: Server-only admin client**
+
+`src/lib/supabase/admin.ts`:
+
+```ts
+import 'server-only'
+import { createClient } from '@supabase/supabase-js'
+import type { Database } from './database.types'
+
+/**
+ * Service-role client: bypasses RLS. Use ONLY after verifying the caller
+ * (e.g. requireStaff(['manager'])) and only for what the user's own session cannot do.
+ */
+export function createAdminClient() {
+  return createClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SECRET_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  )
+}
+```
+
+- [ ] **Step 5: Staff actions**
 
 `src/app/app/staff/actions.ts`:
 
@@ -2446,95 +2621,215 @@ Expected: FAIL — `/app/staff` is a 404.
 import { revalidatePath } from 'next/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
-import { newInviteToken } from '@/lib/codes'
-import { inviteUrl } from '@/lib/site'
-import { inviteRoleSchema } from '@/lib/validation'
-import type { FormState } from '@/lib/forms'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { newTempPassword } from '@/lib/codes'
+import { staffLoginEmail } from '@/lib/phone'
+import { staffAccountSchema } from '@/lib/validation'
+import { firstIssue, type FormState } from '@/lib/forms'
 
-export type InviteState = FormState & { link?: string }
+export type CreateStaffState = FormState & { tempPassword?: string }
+export type ResetState = FormState & { tempPassword?: string }
 
-export async function createInvite(_prev: InviteState, form: FormData): Promise<InviteState> {
-  const staff = await requireStaff(['manager'])
-  const role = inviteRoleSchema.safeParse(form.get('role'))
-  if (!role.success) return { error: 'Pick a role' }
+const NUMBER_TAKEN = 'This number already has a Servdeck account'
 
-  const token = newInviteToken()
-  const supabase = await createClient()
-  const { error } = await supabase
-    .from('staff_invites')
-    .insert({ restaurant_id: staff.restaurantId, role: role.data, token })
-  if (error) return { error: error.message }
+export async function createStaffAccount(_prev: CreateStaffState, form: FormData): Promise<CreateStaffState> {
+  const manager = await requireStaff(['manager'])
+  const parsed = staffAccountSchema.safeParse(Object.fromEntries(form))
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const { name, phone, role } = parsed.data
+
+  const tempPassword = newTempPassword()
+  const admin = createAdminClient()
+  const { data: created, error: authError } = await admin.auth.admin.createUser({
+    email: staffLoginEmail(phone),
+    password: tempPassword,
+    email_confirm: true, // no email or SMS is ever sent for staff accounts
+    user_metadata: { full_name: name },
+  })
+  if (authError) {
+    const taken = authError.code === 'email_exists' || authError.code === 'user_already_exists'
+    return { error: taken ? NUMBER_TAKEN : authError.message }
+  }
+
+  const { error: staffError } = await admin.from('staff').insert({
+    restaurant_id: manager.restaurantId,
+    user_id: created.user.id,
+    name,
+    role,
+    phone,
+    must_change_password: true,
+  })
+  if (staffError) {
+    await admin.auth.admin.deleteUser(created.user.id) // don't leave an orphan login behind
+    return { error: staffError.code === '23505' ? NUMBER_TAKEN : staffError.message }
+  }
 
   revalidatePath('/app/staff')
   return {
-    message: 'Invite link created. Send it to your staff member: it works once and expires in 7 days.',
-    link: inviteUrl(token),
+    message: `Account created for ${name}. Give them their mobile number and this temporary password; they will choose their own password when they first log in.`,
+    tempPassword,
   }
 }
 
-export async function revokeInvite(inviteId: string): Promise<void> {
-  const staff = await requireStaff(['manager'])
+export async function resetStaffPassword(staffId: string, _prev: ResetState, _form: FormData): Promise<ResetState> {
+  const manager = await requireStaff(['manager'])
+  if (staffId === manager.staffId) return { error: 'You cannot reset your own password here' }
+
+  // Read through the manager's own session: RLS proves this person is on their team.
   const supabase = await createClient()
-  const { error } = await supabase
-    .from('staff_invites')
-    .delete()
-    .eq('id', inviteId)
-    .eq('restaurant_id', staff.restaurantId)
-  if (error) throw error
+  const { data: member, error } = await supabase
+    .from('staff')
+    .select('user_id, phone')
+    .eq('id', staffId)
+    .eq('restaurant_id', manager.restaurantId)
+    .maybeSingle()
+  if (error) return { error: error.message }
+  if (!member) return { error: 'Staff member not found' }
+  if (!member.phone) return { error: 'This account signs in with email and manages its own password' }
+
+  const tempPassword = newTempPassword()
+  const admin = createAdminClient()
+  const { error: authError } = await admin.auth.admin.updateUserById(member.user_id, { password: tempPassword })
+  if (authError) return { error: authError.message }
+  const { error: flagError } = await admin.from('staff').update({ must_change_password: true }).eq('id', staffId)
+  if (flagError) return { error: flagError.message }
+
   revalidatePath('/app/staff')
+  return { message: 'Password reset. New temporary password:', tempPassword }
 }
 
 export async function setStaffActive(staffId: string, active: boolean): Promise<void> {
-  const me = await requireStaff(['manager'])
-  if (staffId === me.staffId) return // managers cannot lock themselves out
+  const manager = await requireStaff(['manager'])
+  if (staffId === manager.staffId) return // managers cannot lock themselves out
   const supabase = await createClient()
   const { error } = await supabase
     .from('staff')
     .update({ active })
     .eq('id', staffId)
-    .eq('restaurant_id', me.restaurantId)
+    .eq('restaurant_id', manager.restaurantId)
   if (error) throw error
   revalidatePath('/app/staff')
 }
 ```
 
-- [ ] **Step 4: Staff page and invite form**
+- [ ] **Step 6: Staff page components**
 
-`src/app/app/staff/invite-form.tsx`:
+`src/app/app/staff/create-staff-form.tsx`:
 
 ```tsx
 'use client'
 
 import { useActionState } from 'react'
-import { createInvite, type InviteState } from './actions'
+import { createStaffAccount, type CreateStaffState } from './actions'
+import { Field } from '@/components/field'
 import { FormMessage } from '@/components/form-message'
 
-export function InviteForm() {
-  const [state, formAction, pending] = useActionState<InviteState, FormData>(createInvite, {})
+export function CreateStaffForm() {
+  const [state, formAction, pending] = useActionState<CreateStaffState, FormData>(createStaffAccount, {})
   return (
     <div className="space-y-3">
-      <form action={formAction} className="flex flex-wrap items-end gap-3">
+      <form action={formAction} className="grid gap-3 sm:grid-cols-4 sm:items-end">
+        <Field label="Name" name="name" autoComplete="off" required />
+        <Field label="Mobile number" name="phone" type="tel" inputMode="tel" placeholder="01712-345678" required />
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Role</span>
-          <select name="role" defaultValue="waiter" className="rounded-md border border-neutral-300 px-3 py-2">
+          <select name="role" defaultValue="waiter" className="w-full rounded-md border border-neutral-300 px-3 py-2">
             <option value="waiter">Waiter</option>
             <option value="kitchen">Kitchen</option>
             <option value="manager">Manager</option>
           </select>
         </label>
-        <button disabled={pending} className="btn">Create invite link</button>
+        <button disabled={pending} className="btn justify-center">Create account</button>
       </form>
       <FormMessage state={state} />
-      {state.link && (
-        <input
-          readOnly
-          value={state.link}
-          aria-label="Invite link"
-          onFocus={(event) => event.currentTarget.select()}
-          className="w-full rounded-md border border-neutral-300 bg-neutral-50 px-3 py-2 font-mono text-sm"
-        />
+      {state.tempPassword && (
+        <label className="block max-w-xs">
+          <span className="mb-1 block text-sm font-medium">Temporary password</span>
+          <input
+            readOnly
+            value={state.tempPassword}
+            onFocus={(event) => event.currentTarget.select()}
+            className="w-full rounded-md border border-neutral-300 bg-neutral-50 px-3 py-2 font-mono"
+          />
+        </label>
       )}
     </div>
+  )
+}
+```
+
+`src/app/app/staff/staff-row.tsx`:
+
+```tsx
+'use client'
+
+import { useActionState } from 'react'
+import { resetStaffPassword, setStaffActive, type ResetState } from './actions'
+import { ConfirmSubmit } from '@/components/confirm-submit'
+import { FormMessage } from '@/components/form-message'
+import { formatBdMobile } from '@/lib/phone'
+import type { StaffRole } from '@/lib/auth/staff'
+
+export type StaffRowData = {
+  id: string
+  name: string
+  role: StaffRole
+  phone: string | null
+  active: boolean
+  must_change_password: boolean
+}
+
+function statusOf(member: StaffRowData): string {
+  if (!member.active) return 'Deactivated'
+  if (member.must_change_password) return 'Waiting for first login'
+  return 'Active'
+}
+
+export function StaffRow({ member, isMe }: { member: StaffRowData; isMe: boolean }) {
+  const [state, resetAction, pending] = useActionState<ResetState, FormData>(
+    resetStaffPassword.bind(null, member.id),
+    {},
+  )
+  const toggle = member.active ? 'Deactivate' : 'Reactivate'
+
+  return (
+    <tr className="border-b align-top">
+      <td className="py-2 pr-4">{member.name}{isMe && ' (you)'}</td>
+      <td className="py-2 pr-4">{member.phone ? formatBdMobile(member.phone) : 'Email login'}</td>
+      <td className="py-2 pr-4 capitalize">{member.role}</td>
+      <td className="py-2 pr-4">{statusOf(member)}</td>
+      <td className="py-2">
+        {!isMe && (
+          <div className="flex flex-wrap gap-2">
+            {member.phone && (
+              <form action={resetAction}>
+                <ConfirmSubmit
+                  message={`Reset ${member.name}'s password? Their current password will stop working.`}
+                  disabled={pending}
+                  className="btn-secondary"
+                  aria-label={`Reset password for ${member.name}`}
+                >
+                  Reset password
+                </ConfirmSubmit>
+              </form>
+            )}
+            <form action={setStaffActive.bind(null, member.id, !member.active)}>
+              <button className="btn-secondary" aria-label={`${toggle} ${member.name}`}>{toggle}</button>
+            </form>
+          </div>
+        )}
+        <FormMessage state={state} />
+        {state.tempPassword && (
+          <input
+            readOnly
+            value={state.tempPassword}
+            aria-label={`New temporary password for ${member.name}`}
+            onFocus={(event) => event.currentTarget.select()}
+            className="mt-1 w-40 rounded-md border border-neutral-300 bg-neutral-50 px-2 py-1 font-mono text-sm"
+          />
+        )}
+      </td>
+    </tr>
   )
 }
 ```
@@ -2544,204 +2839,140 @@ export function InviteForm() {
 ```tsx
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
-import { inviteUrl } from '@/lib/site'
-import { ConfirmSubmit } from '@/components/confirm-submit'
-import { InviteForm } from './invite-form'
-import { revokeInvite, setStaffActive } from './actions'
+import { CreateStaffForm } from './create-staff-form'
+import { StaffRow } from './staff-row'
 
 export default async function StaffPage() {
   const me = await requireStaff(['manager'])
   const supabase = await createClient()
-  const [team, invites] = await Promise.all([
-    supabase
-      .from('staff')
-      .select('id, name, role, active')
-      .eq('restaurant_id', me.restaurantId)
-      .order('created_at'),
-    supabase
-      .from('staff_invites')
-      .select('id, role, token, expires_at')
-      .eq('restaurant_id', me.restaurantId)
-      .is('accepted_at', null)
-      .gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false }),
-  ])
-  if (team.error) throw team.error
-  if (invites.error) throw invites.error
+  const { data: team, error } = await supabase
+    .from('staff')
+    .select('id, name, role, phone, active, must_change_password')
+    .eq('restaurant_id', me.restaurantId)
+    .order('created_at')
+  if (error) throw error
 
   return (
-    <section className="max-w-3xl space-y-8">
+    <section className="max-w-4xl space-y-8">
       <div>
-        <h1 className="mb-4 text-xl font-semibold">Staff</h1>
-        <InviteForm />
+        <h1 className="text-xl font-semibold">Staff accounts</h1>
+        <p className="mb-4 mt-1 text-sm text-neutral-600">
+          Staff can&apos;t sign up on their own. Create an account here, then give them their mobile number and
+          temporary password. They choose their own password at first login.
+        </p>
+        <CreateStaffForm />
       </div>
-
-      {invites.data.length > 0 && (
-        <div>
-          <h2 className="mb-2 font-semibold">Pending invites</h2>
-          <ul className="space-y-2 text-sm">
-            {invites.data.map((invite) => (
-              <li key={invite.id} className="flex flex-wrap items-center gap-3">
-                <span className="w-16 capitalize">{invite.role}</span>
-                <span className="break-all font-mono text-xs text-neutral-600">{inviteUrl(invite.token)}</span>
-                <form action={revokeInvite.bind(null, invite.id)}>
-                  <ConfirmSubmit
-                    message="Revoke this invite? The link will stop working."
-                    className="btn-secondary"
-                    aria-label={`Revoke ${invite.role} invite`}
-                  >
-                    Revoke
-                  </ConfirmSubmit>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div>
-        <h2 className="mb-2 font-semibold">Team</h2>
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b">
-              <th className="py-2 pr-4">Name</th>
-              <th className="py-2 pr-4">Role</th>
-              <th className="py-2 pr-4">Status</th>
-              <th className="py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {team.data.map((member) => (
-              <tr key={member.id} className="border-b">
-                <td className="py-2 pr-4">{member.name}</td>
-                <td className="py-2 pr-4 capitalize">{member.role}</td>
-                <td className="py-2 pr-4">{member.active ? 'Active' : 'Deactivated'}</td>
-                <td className="py-2">
-                  {member.id !== me.staffId && (
-                    <form action={setStaffActive.bind(null, member.id, !member.active)}>
-                      <button
-                        className="btn-secondary"
-                        aria-label={`${member.active ? 'Deactivate' : 'Reactivate'} ${member.name}`}
-                      >
-                        {member.active ? 'Deactivate' : 'Reactivate'}
-                      </button>
-                    </form>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b">
+            <th className="py-2 pr-4">Name</th>
+            <th className="py-2 pr-4">Login</th>
+            <th className="py-2 pr-4">Role</th>
+            <th className="py-2 pr-4">Status</th>
+            <th className="py-2" />
+          </tr>
+        </thead>
+        <tbody>
+          {team.map((member) => (
+            <StaffRow key={member.id} member={member} isMe={member.id === me.staffId} />
+          ))}
+        </tbody>
+      </table>
     </section>
   )
 }
 ```
 
-- [ ] **Step 5: Invite acceptance**
+- [ ] **Step 7: First-login "Set your password" gate**
 
-`src/app/invite/[token]/actions.ts`:
+Append to `src/app/app/actions.ts` (merge the imports with the existing ones at the top of the file):
 
 ```ts
-'use server'
-
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import { joinSchema } from '@/lib/validation'
+import { revalidatePath } from 'next/cache'
+import { getCurrentStaff } from '@/lib/auth/staff'
+import { changePasswordSchema } from '@/lib/validation'
 import { firstIssue, type FormState } from '@/lib/forms'
 
-export async function joinRestaurant(token: string, _prev: FormState, form: FormData): Promise<FormState> {
-  const parsed = joinSchema.safeParse(Object.fromEntries(form))
+export async function changeOwnPassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await getCurrentStaff()
+  if (!staff) redirect('/login')
+  const parsed = changePasswordSchema.safeParse(Object.fromEntries(form))
   if (!parsed.success) return { error: firstIssue(parsed.error) }
-  const { name, email, password } = parsed.data
 
   const supabase = await createClient()
-  const signUp = await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })
-  let hasSession = Boolean(signUp.data.session)
-
-  if (signUp.error) {
-    if (signUp.error.code !== 'user_already_exists') return { error: signUp.error.message }
-    const signIn = await supabase.auth.signInWithPassword({ email, password })
-    if (signIn.error) return { error: 'That email already has an account. Enter its correct password to join.' }
-    hasSession = true
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password })
+  if (error) {
+    return {
+      error: error.code === 'same_password' ? 'Choose a password different from the temporary one' : error.message,
+    }
   }
+  const { error: rpcError } = await supabase.rpc('clear_must_change_password')
+  if (rpcError) return { error: rpcError.message }
 
-  if (!hasSession) {
-    return { message: 'Check your email to confirm your account, then open this invite link again.' }
-  }
-
-  const { error } = await supabase.rpc('accept_staff_invite', { p_token: token, p_name: name })
-  if (error) return { error: error.message }
+  revalidatePath('/app', 'layout')
   redirect('/app')
 }
 ```
 
-`src/app/invite/[token]/join-form.tsx`:
+`src/app/app/change-password-form.tsx`:
 
 ```tsx
 'use client'
 
 import { useActionState } from 'react'
-import { joinRestaurant } from './actions'
+import { changeOwnPassword } from './actions'
 import { Field } from '@/components/field'
 import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
 
-export function JoinForm({ token }: { token: string }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(
-    joinRestaurant.bind(null, token),
-    {},
-  )
+export function ChangePasswordForm() {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(changeOwnPassword, {})
   return (
     <form action={formAction} className="space-y-4">
-      <Field label="Your name" name="name" autoComplete="name" required />
-      <Field label="Email" name="email" type="email" autoComplete="email" required />
-      <Field label="Password" name="password" type="password" autoComplete="new-password" required />
+      <Field label="New password" name="password" type="password" autoComplete="new-password" required />
+      <Field label="Confirm new password" name="confirm" type="password" autoComplete="new-password" required />
       <FormMessage state={state} />
-      <button disabled={pending} className="btn w-full justify-center">Join restaurant</button>
+      <button disabled={pending} className="btn w-full justify-center">Save password</button>
     </form>
   )
 }
 ```
 
-`src/app/invite/[token]/page.tsx`:
+In `src/app/app/layout.tsx`, import the form and return the gate right after `requireStaff()`:
 
 ```tsx
-import { createClient } from '@/lib/supabase/server'
-import { Notice } from '@/components/notice'
-import { JoinForm } from './join-form'
+import { ChangePasswordForm } from './change-password-form'
 
-export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc('get_invite', { p_token: token })
-  if (error) throw error
-
-  const invite = data?.[0]
-  if (!invite) return <Notice title="Invite not found" body="Ask your manager for a new link." />
-  if (invite.accepted) return <Notice title="This invite has already been used" body="Log in instead, or ask your manager for a new link." />
-  if (invite.expired) return <Notice title="This invite has expired" body="Ask your manager for a new link." />
-
-  return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="text-2xl font-semibold">Join {invite.restaurant_name}</h1>
-      <p className="mb-6 mt-1 text-neutral-600">You have been invited as a {invite.role}.</p>
-      <JoinForm token={token} />
-    </main>
-  )
-}
+// ...inside StaffLayout, immediately after `const staff = await requireStaff()`:
+  if (staff.mustChangePassword) {
+    return (
+      <main className="mx-auto max-w-sm p-6">
+        <h1 className="text-2xl font-semibold">Set your password</h1>
+        <p className="mb-6 mt-1 text-neutral-600">
+          Hi {staff.name}, choose your own password to replace the temporary one from your manager.
+        </p>
+        <ChangePasswordForm />
+        <form action={signOut} className="mt-4 text-center">
+          <button className="text-sm underline">Log out</button>
+        </form>
+      </main>
+    )
+  }
 ```
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [ ] **Step 8: Run the tests to verify they pass**
 
-Run: `npm run test:e2e -- e2e/invites.spec.ts`
-Expected: PASS — 2 tests.
+Run: `npm run test:e2e -- e2e/staff.spec.ts`
+Expected: PASS — 3 tests.
 
-- [ ] **Step 7: Commit**
+Run: `grep -rn "SUPABASE_SECRET_KEY\|createAdminClient" src --include=*.ts --include=*.tsx`
+Expected: matches only in `src/lib/supabase/admin.ts` and `src/app/app/staff/actions.ts`.
+
+- [ ] **Step 9: Commit**
 
 ```bash
-git add src/app/app/staff src/app/invite e2e/invites.spec.ts
-git commit -m "feat: add staff invites, invite acceptance and deactivation"
+git add src/lib/supabase/admin.ts src/app/app e2e/helpers.ts e2e/staff.spec.ts
+git commit -m "feat: manager-created staff accounts with mobile login and first-login password change"
 ```
 
 ---
@@ -2759,7 +2990,7 @@ npm run test:db
 npm run test:e2e
 ```
 
-Expected: unit (5 files), pgTAP (22 tests) and Playwright (15 tests across 5 specs) all PASS.
+Expected: unit (6 files), pgTAP (21 tests) and Playwright (16 tests across 5 specs) all PASS.
 
 - [ ] **Step 2: Lint, type-check and build**
 

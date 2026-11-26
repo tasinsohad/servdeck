@@ -14,6 +14,7 @@ Servdeck is a multi-restaurant web platform. A restaurant signs up, adds its tab
 | Topic | Decision |
 |---|---|
 | Restaurant roles | Manager, Kitchen, Waiter — separate logins in one restaurant account |
+| Staff accounts | Created only by a manager, like Google Admin: name, role, Bangladeshi mobile number and a temporary password. No self-signup or invite links. Staff must set their own password at first login; managers can reset passwords and deactivate accounts |
 | Platform role | Platform admin (Servdeck operator) — separate `/admin` area |
 | Payment | No online payment in v1. Bill settled at counter/waiter; staff mark the table paid |
 | Order timer | Restaurant sets a default average wait (e.g. 20 min). Kitchen can adjust ±5 min when accepting. Countdown starts at acceptance |
@@ -33,13 +34,13 @@ One Next.js application, deployed on Vercel, with four areas:
 | Area | Route | Users | Auth |
 |---|---|---|---|
 | Customer menu | `/t/{qrCode}` | Diners | None (anonymous session cookie) |
-| Staff app | `/app/...` | Manager, Kitchen, Waiter | Supabase Auth (email + password) |
+| Staff app | `/app/...` | Manager, Kitchen, Waiter | Supabase Auth — restaurant owner: email + password; manager-created accounts: mobile number + password |
 | Platform admin | `/admin/...` | Servdeck operator | Supabase Auth + `platform_admins` membership |
 | Public site | `/`, `/signup`, `/login` | Restaurant owners | Signup creates restaurant + manager |
 
 **Supabase**
 - **Postgres** — every restaurant-owned row carries `restaurant_id`. Row Level Security (RLS) restricts staff to their own restaurant. Platform admins get read access across restaurants through dedicated server-side queries using the service role, never from the browser.
-- **Auth** — email + password in v1 (phone/SMS login deferred: needs a paid SMS provider). Managers sign up; they invite kitchen/waiter staff via invite link, where staff set their own password.
+- **Auth** — the restaurant owner signs up with email + password and becomes its first manager. Every other staff account (kitchen, waiter, extra managers) is **created by a manager** from the Staff screen with a Bangladeshi mobile number and a temporary password; there is no staff self-signup. Behind the scenes each such account is a Supabase Auth user with a derived login email `<8801XXXXXXXXX>@<STAFF_LOGIN_EMAIL_DOMAIN>`, created already confirmed through the server-only admin API, so no SMS provider or verification message is needed. The login form accepts either an email or a mobile number and converts a number to its derived email. Accounts created this way must set a new password at first login; managers can reset a staff password (which forces another change) and deactivate accounts.
 - **Realtime** — kitchen board, waiter screens and customer status pages subscribe to changes on `orders` and `help_calls` for their restaurant/session.
 - **Storage** — dish photos, logos, menu-import images.
 
@@ -48,7 +49,8 @@ One Next.js application, deployed on Vercel, with four areas:
 - `callHelp` — creates a help call (with cooldown) and sends Web Push to all on-shift waiters.
 - `importMenu` — sends uploaded menu images to the Claude vision API (latest Claude model), receives structured JSON (categories, items, prices, option groups, EN + BN text), stores it as a draft.
 - `sendPush` — Web Push (VAPID) to stored subscriptions; prunes expired ones.
-- Admin actions — suspend/reactivate, resend invites, edit restaurant; each writes an audit log entry.
+- `createStaffAccount` / `resetStaffPassword` — verify the caller is a manager of the restaurant, then use the Supabase admin API (service-role key, server-only module) to create the auth user or set a new temporary password.
+- Admin actions — suspend/reactivate, send manager password reset, edit restaurant; each writes an audit log entry.
 
 **Customer identity** — no account. The first scan of a table with no open session opens a new `table_session`; later scans join it. The device stores a signed cookie linking it to the session so it can see the tab and its orders.
 
@@ -69,8 +71,8 @@ restaurants       id, name, slug, logo_path, currency ('BDT'),
                   ordering_paused (bool), status (active|suspended),
                   created_at
 staff             id, restaurant_id, user_id, name, role (manager|kitchen|waiter),
-                  active (bool), on_shift (bool)
-staff_invites     id, restaurant_id, role, token, expires_at, accepted_at
+                  phone (E.164, unique, null for the email-signup owner),
+                  must_change_password (bool), active (bool), on_shift (bool)
 tables            id, restaurant_id, label ('T5', 'Patio 2'), qr_code (unique random),
                   active (bool)
 
@@ -134,11 +136,12 @@ admin_audit_log   id, admin_user_id, action, restaurant_id, details (json),
 - **Tables:** open tabs with running totals; **Mark paid & close table**.
 
 ### 5.4 Manager (any device)
-- **Onboarding wizard:** restaurant name + logo → default wait time → tables (bulk add e.g. 12) → menu (manual or import) → invite staff.
+- **Onboarding wizard:** restaurant name + logo → default wait time → tables (bulk add e.g. 12) → menu (manual or import) → add staff accounts.
 - **Menu editor:** categories, dishes, option groups, availability toggles, drag to reorder, EN + BN fields.
 - **Import from photo:** upload one or more photos → processing → review screen listing extracted categories/items/options with editable fields; prices the AI could not read are flagged, not guessed. Manager accepts/edits/deletes items, then saves; nothing goes live without this step.
 - **Tables & QR:** add/rename/disable tables; download a printable PDF (one card per table: restaurant name, table label, QR, "Scan to order / অর্ডার করতে স্ক্যান করুন"); regenerate a table's code.
-- **Staff:** invite by link with role, deactivate staff, see who has push enabled.
+- **Staff (like Google Admin):** create an account (name, role, mobile number, temporary password shown once to hand over), reset a staff member's password, deactivate / reactivate, see who has push enabled. Staff cannot create their own accounts.
+- **First login (staff):** an account with a temporary password sees only a "Set your password" screen until they choose a new one.
 - **Settings:** default wait time, confirm-first-order, pause ordering.
 - **Live overview:** kitchen and waiter views combined, plus today's order count and revenue (sum of paid tabs).
 
@@ -146,7 +149,7 @@ admin_audit_log   id, admin_user_id, action, restaurant_id, details (json),
 - **Overview:** total restaurants, active today, orders today, AI menu imports this month.
 - **Restaurants list:** search/filter by name and status; columns for status, signup date, tables, staff count, orders last 7 days, last activity.
 - **Restaurant detail:** profile, staff list, tables, read-only menu and recent orders.
-- **Actions:** suspend / reactivate (with reason), resend manager invite or password reset, edit restaurant name/details.
+- **Actions:** suspend / reactivate (with reason), send the manager a password-reset email, release a mobile number held by a deactivated account at another restaurant, edit restaurant name/details.
 - **Audit log:** every admin action with who, what, when.
 - Platform admins are added directly in the database (no self-signup).
 
@@ -161,6 +164,8 @@ admin_audit_log   id, admin_user_id, action, restaurant_id, details (json),
 | Waiter has push blocked / not installed | In-app live list with sound still works while open; manager sees push status per waiter |
 | AI import fails or misreads | Draft always editable; unreadable prices flagged; failure shows "try a clearer photo" |
 | Restaurant suspended | Customer pages show unavailable; staff login blocked; data retained |
+| Manager adds a mobile number that already has an account | Refused with "This number already has a Servdeck account" (one account per number; a platform admin can release it) |
+| Staff forgets their password | Manager resets it from the Staff screen and hands over the new temporary password |
 | Second open session on same table | Prevented by unique index; scans join the existing open session |
 | Spam orders / calls | Rate limits per session; kitchen reject; optional first-order confirmation |
 
@@ -172,5 +177,5 @@ Online payments, restaurant subscription billing, inventory/stock, analytics bey
 
 - **Unit:** price calculation (options, quantities, poisha), order status transitions, session open/close rules, rate limiting.
 - **Database / RLS:** automated tests proving restaurant A cannot read or write restaurant B's data, customers can only see their own session, and only platform admins reach admin queries.
-- **End-to-end (Playwright):** full service loop — manager signs up and sets up tables + menu → customer scans, orders, calls help → kitchen accepts (timer shown) → ready → served → waiter claims call and closes tab. Plus admin suspends a restaurant and the customer page shows unavailable.
+- **End-to-end (Playwright):** full service loop — manager signs up, sets up tables + menu and creates kitchen/waiter accounts (staff log in by mobile number and set their own password) → customer scans, orders, calls help → kitchen accepts (timer shown) → ready → served → waiter claims call and closes tab. Plus admin suspends a restaurant and the customer page shows unavailable.
 - **AI import:** Claude call mocked in automated tests; manual check against a set of real sample menu photos (English, Bangla, mixed).
