@@ -62,11 +62,42 @@ export type Dictionary = {
   removeItem: (name: string) => string
   remove: string
   total: string
-  orderingOpensSoon: string
   cartChanged: string
   codeInactive: string
   askStaff: string
   restaurantUnavailable: (name: string) => string
+  // Ordering
+  placeOrder: string
+  placingOrder: string
+  orderingPaused: string
+  lineGone: string
+  lineSoldOut: string
+  lineOptionsChanged: string
+  lineTooMany: (max: number) => string
+  linesRejected: string
+  orderTooSoon: string
+  orderRateLimited: string
+  orderInactive: string
+  orderFailed: string
+  orderNetwork: string
+  // My table
+  myTable: string
+  menuLink: string
+  noOrdersYet: string
+  round: (n: number) => string
+  progress: string
+  stepPlaced: string
+  stepPreparing: string
+  stepReady: string
+  stepServed: string
+  waitingForConfirm: string
+  rejected: (reason: string) => string
+  readyIn: (time: string) => string
+  takingLonger: string
+  totalSoFar: string
+  orderMore: string
+  billSettled: string
+  refreshFailed: string
 }
 
 const en: Dictionary = {
@@ -101,11 +132,40 @@ const en: Dictionary = {
   removeItem: (name) => `Remove ${name}`,
   remove: 'Remove',
   total: 'Total',
-  orderingOpensSoon: 'Ordering opens soon',
   cartChanged: 'Some items were removed from your cart because the menu changed.',
   codeInactive: 'This code is no longer active',
   askStaff: 'Please ask a staff member for help.',
   restaurantUnavailable: (name) => `${name} is temporarily unavailable`,
+  placeOrder: 'Place order',
+  placingOrder: 'Placing order…',
+  orderingPaused: 'Ordering is paused',
+  lineGone: 'No longer on the menu — please remove it',
+  lineSoldOut: 'Sold out — please remove it',
+  lineOptionsChanged: 'The options changed — remove it and add it again',
+  lineTooMany: (max) => `Order at most ${max} at a time`,
+  linesRejected: "Some items can't be ordered. Remove them and try again.",
+  orderTooSoon: 'Please wait a few seconds before ordering again.',
+  orderRateLimited: 'This table has placed many orders in a short time. Please ask a staff member.',
+  orderInactive: "This table can't take orders right now. Please ask a staff member.",
+  orderFailed: "Your order didn't go through. Please try again.",
+  orderNetwork: "Couldn't reach the restaurant. Check your connection and try again.",
+  myTable: 'My table',
+  menuLink: 'Menu',
+  noOrdersYet: 'No orders yet.',
+  round: (n) => `Round ${n}`,
+  progress: 'Order progress',
+  stepPlaced: 'Placed',
+  stepPreparing: 'Preparing',
+  stepReady: 'Ready',
+  stepServed: 'Served',
+  waitingForConfirm: 'Waiting for staff to confirm',
+  rejected: (reason) => `Not accepted: ${reason}`,
+  readyIn: (time) => `Ready in about ${time}`,
+  takingLonger: 'Taking a little longer…',
+  totalSoFar: 'Total so far',
+  orderMore: 'Order more',
+  billSettled: 'Your bill is settled. Thank you!',
+  refreshFailed: "Couldn't refresh. Trying again…",
 }
 
 const bn: Dictionary = {
@@ -140,11 +200,40 @@ const bn: Dictionary = {
   removeItem: (name) => `${name} বাদ দিন`,
   remove: 'বাদ দিন',
   total: 'মোট',
-  orderingOpensSoon: 'শীঘ্রই অর্ডার করা যাবে',
   cartChanged: 'মেনু বদলে যাওয়ায় কিছু আইটেম আপনার কার্ট থেকে সরিয়ে দেওয়া হয়েছে।',
   codeInactive: 'এই কোডটি আর চালু নেই',
   askStaff: 'সাহায্যের জন্য একজন কর্মীকে বলুন।',
   restaurantUnavailable: (name) => `${name} সাময়িকভাবে বন্ধ আছে`,
+  placeOrder: 'অর্ডার দিন',
+  placingOrder: 'অর্ডার পাঠানো হচ্ছে…',
+  orderingPaused: 'অর্ডার নেওয়া বন্ধ আছে',
+  lineGone: 'এটি আর মেনুতে নেই — দয়া করে বাদ দিন',
+  lineSoldOut: 'শেষ হয়ে গেছে — দয়া করে বাদ দিন',
+  lineOptionsChanged: 'অপশন বদলে গেছে — বাদ দিয়ে আবার যোগ করুন',
+  lineTooMany: (max) => `একবারে সর্বোচ্চ ${max}টি অর্ডার করা যায়`,
+  linesRejected: 'কিছু আইটেম অর্ডার করা যাচ্ছে না। সেগুলো বাদ দিয়ে আবার চেষ্টা করুন।',
+  orderTooSoon: 'আবার অর্ডার করার আগে কয়েক সেকেন্ড অপেক্ষা করুন।',
+  orderRateLimited: 'এই টেবিল থেকে অল্প সময়ে অনেক অর্ডার এসেছে। একজন কর্মীকে বলুন।',
+  orderInactive: 'এই টেবিল থেকে এখন অর্ডার নেওয়া যাচ্ছে না। একজন কর্মীকে বলুন।',
+  orderFailed: 'আপনার অর্ডার যায়নি। আবার চেষ্টা করুন।',
+  orderNetwork: 'রেস্টুরেন্টের সাথে যোগাযোগ করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+  myTable: 'আমার টেবিল',
+  menuLink: 'মেনু',
+  noOrdersYet: 'এখনো কোনো অর্ডার নেই।',
+  round: (n) => `রাউন্ড ${n}`,
+  progress: 'অর্ডারের অগ্রগতি',
+  stepPlaced: 'অর্ডার হয়েছে',
+  stepPreparing: 'তৈরি হচ্ছে',
+  stepReady: 'তৈরি',
+  stepServed: 'পরিবেশন করা হয়েছে',
+  waitingForConfirm: 'কর্মীর নিশ্চিত করার অপেক্ষায়',
+  rejected: (reason) => `গ্রহণ করা হয়নি: ${reason}`,
+  readyIn: (time) => `আনুমানিক ${time} বাকি`,
+  takingLonger: 'আরেকটু সময় লাগছে…',
+  totalSoFar: 'এ পর্যন্ত মোট',
+  orderMore: 'আরও অর্ডার করুন',
+  billSettled: 'আপনার বিল পরিশোধ হয়েছে। ধন্যবাদ!',
+  refreshFailed: 'হালনাগাদ করা যায়নি। আবার চেষ্টা হচ্ছে…',
 }
 
 export const dictionaries: Record<Lang, Dictionary> = { en, bn }

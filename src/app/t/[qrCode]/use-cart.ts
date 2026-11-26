@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import {
   addLine,
   cartStorageKey,
+  emptyCart,
   parseCart,
   reconcileCart,
   removeLine,
@@ -27,5 +28,6 @@ export function useCart(qrCode: string, menu: CustomerMenu) {
     add: (line: CartLine) => save((cart) => addLine(cart, line)),
     setQty: (lineKey: string, qty: number) => save((cart) => setLineQty(cart, lineKey, qty)),
     remove: (lineKey: string) => save((cart) => removeLine(cart, lineKey)),
+    clear: () => writeCartRaw(key, serializeCart(emptyCart())),
   }
 }

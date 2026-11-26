@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
@@ -10,17 +11,26 @@ import type { CustomerMenu, MenuItem } from '@/lib/menu/types'
 import { CartPanel } from './cart-panel'
 import { DishSheet } from './dish-sheet'
 import { useCart } from './use-cart'
+import { usePlaceOrder } from './use-place-order'
 
 export type MenuViewProps = { menu: CustomerMenu; lang: Lang; qrCode: string }
 
 export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
   const t = dictionaries[lang]
+  const router = useRouter()
   const cart = useCart(qrCode, menu)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
   // iOS Safari does not focus buttons on tap, so remember what opened each dialog explicitly.
   const [opener, setOpener] = useState<HTMLElement | null>(null)
   const [added, setAdded] = useState(false)
+  const order = usePlaceOrder(qrCode, {
+    onPlaced: () => {
+      cart.clear()
+      router.push(`/t/${qrCode}/table`)
+    },
+    onStale: () => router.refresh(),
+  })
 
   const canOrder = !menu.restaurant.orderingPaused
   const categories = menu.categories.filter((category) => category.items.length > 0)
@@ -110,8 +120,13 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
           opener={opener}
           lines={cart.lines}
           total={cart.total}
+          canOrder={canOrder}
+          placing={order.placing}
+          failure={order.failure}
+          problems={order.problems}
           onQty={cart.setQty}
           onRemove={cart.remove}
+          onPlaceOrder={() => void order.submit(cart.cart)}
           onClose={() => setCartOpen(false)}
         />
       )}

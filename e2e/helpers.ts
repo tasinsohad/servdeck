@@ -96,3 +96,48 @@ export async function addFirstTable(page: Page): Promise<string> {
   expect(href).toMatch(/^\/t\/[0-9a-f]{32}$/)
   return href!
 }
+
+/** Adds `count` tables (T1…Tn) to a new restaurant and returns their customer page paths. */
+export async function addTableLinks(page: Page, count: number): Promise<string[]> {
+  await page.goto('/app/tables')
+  await page.getByLabel('Number of tables to add').fill(String(count))
+  await page.getByRole('button', { name: 'Add tables' }).click()
+  const hrefs: string[] = []
+  for (let n = 1; n <= count; n++) {
+    const link = page.getByRole('link', { name: `Open T${n} customer page`, exact: true })
+    await expect(link).toBeVisible()
+    const href = await link.getAttribute('href')
+    expect(href).toMatch(/^\/t\/[0-9a-f]{32}$/)
+    hrefs.push(href!)
+  }
+  return hrefs
+}
+
+/**
+ * Signs up a manager and sets up a small menu for ordering tests:
+ * Mains → Chicken Biryani ৳ 250, Fish Curry ৳ 180; Drinks → Mango Lassi ৳ 120. Returns T1…Tn paths.
+ */
+export async function setUpOrderingRestaurant(page: Page, name: string, tableCount: number): Promise<string[]> {
+  await signUpManager(page, name)
+  const tables = await addTableLinks(page, tableCount)
+  await addCategory(page, 'Mains', 'প্রধান খাবার')
+  await addCategory(page, 'Drinks', 'পানীয়')
+  await addDish(page, { category: 'Mains', nameEn: 'Chicken Biryani', nameBn: 'চিকেন বিরিয়ানি', price: '250' })
+  await addDish(page, { category: 'Mains', nameEn: 'Fish Curry', nameBn: 'মাছের ঝোল', price: '180' })
+  await addDish(page, { category: 'Drinks', nameEn: 'Mango Lassi', price: '120' })
+  return tables
+}
+
+/** Adds one of each dish (no options) to the cart, places the order and waits for My table. */
+export async function orderDishes(page: Page, href: string, dishes: string[]) {
+  await page.goto(href)
+  for (const dish of dishes) {
+    await page.getByRole('button', { name: `Add ${dish}`, exact: true }).click()
+    const sheet = page.getByRole('dialog', { name: dish })
+    await sheet.getByRole('button', { name: /^Add to cart/ }).click()
+    await expect(sheet).toHaveCount(0)
+  }
+  await page.getByRole('button', { name: /^View cart/ }).click()
+  await page.getByRole('dialog', { name: 'Your cart' }).getByRole('button', { name: 'Place order', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`${href}/table$`))
+}

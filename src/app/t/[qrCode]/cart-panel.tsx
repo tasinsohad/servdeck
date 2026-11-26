@@ -1,24 +1,69 @@
 'use client'
 
+import { useRef } from 'react'
 import { useModalDialog } from './use-modal-dialog'
-import { dictionaries, localized, type Lang } from '@/lib/i18n'
+import type { OrderFailure } from './use-place-order'
+import { dictionaries, localized, type Dictionary, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
 import { MAX_QTY } from '@/lib/menu/pricing'
 import type { PricedLine } from '@/lib/menu/cart'
+import type { LineProblem, LineProblemReason } from '@/lib/orders/build'
 
 type Props = {
   lang: Lang
   opener: HTMLElement | null
   lines: PricedLine[]
   total: number
+  canOrder: boolean
+  placing: boolean
+  failure: OrderFailure | null
+  problems: LineProblem[]
   onQty: (key: string, qty: number) => void
   onRemove: (key: string) => void
+  onPlaceOrder: () => void
   onClose: () => void
 }
 
-export function CartPanel({ lang, opener, lines, total, onQty, onRemove, onClose }: Props) {
+function problemText(t: Dictionary, reason: LineProblemReason): string {
+  switch (reason) {
+    case 'gone':
+      return t.lineGone
+    case 'unavailable':
+      return t.lineSoldOut
+    case 'options':
+      return t.lineOptionsChanged
+    case 'quantity':
+      return t.lineTooMany(MAX_QTY)
+  }
+}
+
+function failureText(t: Dictionary, failure: OrderFailure): string {
+  switch (failure) {
+    case 'lines':
+      return t.linesRejected
+    case 'paused':
+      return t.pausedBanner
+    case 'inactive':
+      return t.orderInactive
+    case 'too_soon':
+      return t.orderTooSoon
+    case 'rate_limited':
+      return t.orderRateLimited
+    case 'network':
+      return t.orderNetwork
+    case 'invalid':
+    case 'failed':
+      return t.orderFailed
+  }
+}
+
+export function CartPanel(props: Props) {
+  const { lang, opener, lines, total, canOrder, placing, failure, problems, onQty, onRemove, onPlaceOrder, onClose } = props
   const t = dictionaries[lang]
   const modal = useModalDialog(onClose, opener)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const empty = lines.length === 0
+
   return (
     <dialog
       {...modal}
@@ -28,18 +73,19 @@ export function CartPanel({ lang, opener, lines, total, onQty, onRemove, onClose
       <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
         <div className="flex items-start gap-3">
           <h2 id="cart-title" className="flex-1 text-xl font-semibold">{t.yourCart}</h2>
-          <button type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">
             ×
           </button>
         </div>
 
-        {lines.length === 0 ? (
+        {empty ? (
           <p className="mt-4 text-neutral-600">{t.cartEmpty}</p>
         ) : (
           <ul className="mt-4 divide-y">
             {lines.map((line) => {
               const name = localized(lang, line.item.nameEn, line.item.nameBn)
               const options = line.options.map((option) => localized(lang, option.nameEn, option.nameBn)).join(', ')
+              const problem = problems.find((p) => p.key === line.key)
               return (
                 <li key={line.key} aria-label={name} className="py-3">
                   <div className="flex gap-3">
@@ -78,6 +124,7 @@ export function CartPanel({ lang, opener, lines, total, onQty, onRemove, onClose
                       {t.remove}
                     </button>
                   </div>
+                  {problem && <p className="mt-2 text-sm font-medium text-red-700">{problemText(t, problem.reason)}</p>}
                 </li>
               )
             })}
@@ -88,9 +135,18 @@ export function CartPanel({ lang, opener, lines, total, onQty, onRemove, onClose
           <span>{t.total}</span>
           <span className="whitespace-nowrap">{formatTaka(total)}</span>
         </div>
-        {/* Plan 3 wires placeOrder; until then the button is visible but disabled. */}
-        <button type="button" disabled className="btn mt-4 w-full justify-center">
-          {t.orderingOpensSoon}
+        {failure && (
+          <p role="alert" className="mt-3 text-sm text-red-700">
+            {failureText(t, failure)}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={onPlaceOrder}
+          disabled={!canOrder || placing || empty}
+          className="btn mt-4 w-full justify-center"
+        >
+          {!canOrder ? t.orderingPaused : placing ? t.placingOrder : t.placeOrder}
         </button>
       </div>
     </dialog>

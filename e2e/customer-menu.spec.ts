@@ -106,7 +106,7 @@ test('the dish sheet enforces required options and the cart survives a reload', 
   await cart.getByRole('button', { name: 'Decrease Chicken Biryani', exact: true }).click()
   await expect(line).toContainText('৳ 320')
   await expect(cart).toContainText('Total')
-  await expect(cart.getByRole('button', { name: 'Ordering opens soon' })).toBeDisabled()
+  await expect(cart.getByRole('button', { name: 'Place order', exact: true })).toBeEnabled()
 
   await cart.getByRole('button', { name: 'Remove Chicken Biryani', exact: true }).click()
   await expect(cart.getByText('Your cart is empty.')).toBeVisible()
