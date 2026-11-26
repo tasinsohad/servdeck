@@ -43,3 +43,11 @@ Staff sign in with their mobile number, which maps to a hidden login email `8801
 ## Menu images
 
 `npm run db:push` creates the public Storage bucket `menu-images` (JPEG, PNG or WebP, 4 MB max). Dish photos and logos are uploaded by server actions with the manager's own session; storage policies only let a manager write under their restaurant's folder (`<restaurant_id>/items/…`, `<restaurant_id>/logo/…`). `next.config.ts` lets `next/image` load from `<NEXT_PUBLIC_SUPABASE_URL>/storage/v1/object/public/menu-images/**`, so restart the dev server after changing that URL.
+
+## Ordering
+
+- Customers place orders through the `placeOrder` server action. It reads the menu with `get_menu_by_qr`, prices every line in TypeScript (`src/lib/orders/build.ts`) and calls `place_order` with the **service role** (`createAdminClient()`), the only role allowed to execute it. Client-sent prices are never read.
+- `place_order` locks the table, opens the table's tab if none is open, returns the same order for a repeated `request_id`, and refuses more than 5 orders per tab in 10 minutes or two orders within 15 seconds.
+- Staff change orders only through role-checked RPCs (`accept_order`, `reject_order`, `mark_order_ready`, `mark_order_served`, `confirm_order`, `close_session`, `set_dish_available`); `orders`, `order_items` and `table_sessions` are read-only for signed-in staff and invisible to anon.
+- `npm run db:push` adds `orders` and `table_sessions` to the `supabase_realtime` publication; the kitchen board and live tables subscribe to them (RLS decides who receives what) and re-render from the server. Customers' My table page polls every 5 seconds.
+- Anyone holding a table's QR code sees that table's open tab (the printed code is the secret); regenerate a table's code if a printout leaks.
