@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
+import { isWrappedInRollback } from './pgtap-guard.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -23,6 +24,15 @@ const dir = join(root, 'supabase', 'tests')
 const files = readdirSync(dir).filter((f) => f.endsWith('.test.sql')).sort()
 if (files.length === 0) {
   console.error('run-pgtap: no *.test.sql files found')
+  process.exit(1)
+}
+
+// The dev database is shared: a test file that could commit is refused before we connect.
+const unsafe = files.filter((file) => !isWrappedInRollback(readFileSync(join(dir, file), 'utf8')))
+if (unsafe.length > 0) {
+  for (const file of unsafe) {
+    console.error(`run-pgtap: ${file} must start with "begin;" and end with "rollback;" so it never commits`)
+  }
   process.exit(1)
 }
 

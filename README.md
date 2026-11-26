@@ -35,7 +35,7 @@ Staff sign in with their mobile number, which maps to a hidden login email `8801
 |---|---|
 | `npm run dev` | Next.js dev server |
 | `npm test` | Unit tests (Vitest) |
-| `npm run test:db` | Database / RLS tests (pgTAP) against the hosted dev database |
+| `npm run test:db` | Database / RLS tests (pgTAP) against the hosted dev database. Every `supabase/tests/*.test.sql` must start with `begin;` and end with `rollback;` — the runner refuses anything else |
 | `npm run test:e2e` | End-to-end tests (Playwright) — needs the dev server's Supabase project configured |
 | `npm run db:push` | Apply migrations to the hosted dev database |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the hosted dev database |
