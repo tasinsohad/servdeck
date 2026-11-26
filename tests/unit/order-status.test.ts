@@ -174,4 +174,49 @@ describe('applySnapshot', () => {
     expect(applySnapshot(settled, snapshot(NOW, null), Date.parse(NOW)).settled).toBe(true)
     expect(applySnapshot(settled, snapshot(NOW, tab('t2')), Date.parse(NOW)).settled).toBe(false)
   })
+
+  it('keeps the previous offset when the server time does not parse', () => {
+    const prev: TabViewState = { snapshot: snapshot(NOW, null), offsetMs: 1500, settled: false }
+    const next = applySnapshot(prev, snapshot('not a time', tab('t1')), Date.parse(NOW))
+    expect(next.offsetMs).toBe(1500)
+    expect(next.snapshot.tab?.id).toBe('t1')
+  })
+
+  it('uses 0 for the offset when there is no previous one and the server time does not parse', () => {
+    const start: TabViewState = { snapshot: snapshot(NOW, null), offsetMs: Number.NaN, settled: false }
+    expect(applySnapshot(start, snapshot('', null), Date.parse(NOW)).offsetMs).toBe(0)
+  })
+})
+
+describe('bad input stays finite', () => {
+  it('remainingMs is exactly 0 at the ETA boundary', () => {
+    expect(remainingMs('2026-11-28T10:00:00.000Z', 20, Date.parse('2026-11-28T10:20:00.000Z'))).toBe(0)
+  })
+
+  it('remainingMs is 0 for an unparseable acceptedAt', () => {
+    expect(remainingMs('not a time', 20, Date.parse('2026-11-28T10:05:00.000Z'))).toBe(0)
+  })
+
+  it('elapsedMinutes is 0 for an unparseable timestamp', () => {
+    expect(elapsedMinutes('not a time', Date.parse('2026-11-28T10:05:00.000Z'))).toBe(0)
+  })
+
+  it('formatCountdown renders 0:00 for zero, negative and non-finite input', () => {
+    expect(formatCountdown(0)).toBe('0:00')
+    expect(formatCountdown(-1)).toBe('0:00')
+    expect(formatCountdown(Number.NaN)).toBe('0:00')
+    expect(formatCountdown(Number.POSITIVE_INFINITY)).toBe('0:00')
+  })
+
+  it('kitchen board sorts an unparseable placedAt last', () => {
+    const tabs: OpenTab[] = [
+      {
+        id: 't1',
+        tableLabel: 'T1',
+        openedAt: '2026-11-28T09:50:00.000Z',
+        orders: [order({ id: 'bad', placedAt: 'garbage' }), order({ id: 'ok', placedAt: '2026-11-28T10:05:00.000Z' })],
+      },
+    ]
+    expect(kitchenColumns(tabs).new.map((ticket) => ticket.id)).toEqual(['ok', 'bad'])
+  })
 })

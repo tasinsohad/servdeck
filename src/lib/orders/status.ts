@@ -21,17 +21,19 @@ export function canCloseTab(orders: Pick<TabOrder, 'status'>[]): boolean {
 
 /** Milliseconds until accepted_at + ETA, never negative. `now` is the server's clock as seen from here. */
 export function remainingMs(acceptedAt: string, etaMinutes: number, now: number): number {
-  return Math.max(0, Date.parse(acceptedAt) + etaMinutes * 60_000 - now)
+  const ms = Date.parse(acceptedAt) + etaMinutes * 60_000 - now
+  return Number.isFinite(ms) ? Math.max(0, ms) : 0
 }
 
-/** 870000 → "14:30" (minutes can go past 59: "125:00"). Rounds up so it reaches 0:00 only at zero. */
+/** 870000 → "14:30" (minutes can go past 59: "125:00"). Rounds up so it reaches 0:00 only at zero. Non-finite or negative input shows "0:00". */
 export function formatCountdown(ms: number): string {
-  const seconds = Math.ceil(ms / 1000)
+  const seconds = Number.isFinite(ms) && ms > 0 ? Math.ceil(ms / 1000) : 0
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 export function elapsedMinutes(since: string, now: number): number {
-  return Math.max(0, Math.floor((now - Date.parse(since)) / 60_000))
+  const minutes = Math.floor((now - Date.parse(since)) / 60_000)
+  return Number.isFinite(minutes) ? Math.max(0, minutes) : 0
 }
 
 export const MIN_ETA = 1
@@ -49,7 +51,16 @@ export type KitchenColumns = { new: Ticket[]; preparing: Ticket[]; ready: Ticket
 /** The kitchen board. Orders waiting for a waiter's confirmation never reach the kitchen. */
 export function kitchenColumns(tabs: OpenTab[]): KitchenColumns {
   const tickets: Ticket[] = tabs.flatMap((tab) => tab.orders.map((order) => ({ ...order, tableLabel: tab.tableLabel })))
-  const oldestFirst = (a: Ticket, b: Ticket) => Date.parse(a.placedAt) - Date.parse(b.placedAt)
+  // An unparseable placedAt sorts last, deterministically (no NaN from Infinity - Infinity).
+  const placedKey = (ticket: Ticket) => {
+    const ms = Date.parse(ticket.placedAt)
+    return Number.isFinite(ms) ? ms : Infinity
+  }
+  const oldestFirst = (a: Ticket, b: Ticket) => {
+    const x = placedKey(a)
+    const y = placedKey(b)
+    return x === y ? 0 : x < y ? -1 : 1
+  }
   return {
     new: tickets.filter((ticket) => ticket.status === 'placed').sort(oldestFirst),
     preparing: tickets.filter((ticket) => ticket.status === 'accepted').sort(oldestFirst),
@@ -75,8 +86,14 @@ export const STAFF_STATUS_LABEL: Record<OrderStatus, string> = {
 /** The customer's My table state. offsetMs = server clock − this device's clock. */
 export type TabViewState = { snapshot: TabSnapshot; offsetMs: number; settled: boolean }
 
-/** Applies a polled snapshot; the bill is "settled" when the tab being shown closes, until a new one opens. */
+/** Applies a polled snapshot; the bill is "settled" when the tab being shown closes, until a new one opens. An unparseable server `now` keeps the previous offset. */
 export function applySnapshot(prev: TabViewState, next: TabSnapshot, receivedAt: number): TabViewState {
   const settled = next.tab === null && (prev.settled || prev.snapshot.tab !== null)
-  return { snapshot: next, offsetMs: Date.parse(next.now) - receivedAt, settled }
+  const serverMs = Date.parse(next.now)
+  const offsetMs = Number.isFinite(serverMs)
+    ? serverMs - receivedAt
+    : Number.isFinite(prev.offsetMs)
+      ? prev.offsetMs
+      : 0
+  return { snapshot: next, offsetMs, settled }
 }
