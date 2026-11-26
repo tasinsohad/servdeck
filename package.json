@@ -8,11 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:db": "supabase test db",
+    "test:db": "scripts/supabase-remote.sh test db",
     "test:e2e": "playwright test",
-    "db:start": "supabase start",
-    "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts"
+    "db:types": "scripts/supabase-remote.sh gen types typescript > src/lib/supabase/database.types.ts",
+    "db:push": "scripts/supabase-remote.sh db push"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
