@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
 import { publicImageUrl } from '@/lib/images'
@@ -15,6 +15,8 @@ import { usePlaceOrder } from './use-place-order'
 
 export type MenuViewProps = { menu: CustomerMenu; lang: Lang; qrCode: string }
 
+const ADDED_MS = 3000
+
 export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
   const t = dictionaries[lang]
   const router = useRouter()
@@ -23,7 +25,8 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
   const [cartOpen, setCartOpen] = useState(false)
   // iOS Safari does not focus buttons on tap, so remember what opened each dialog explicitly.
   const [opener, setOpener] = useState<HTMLElement | null>(null)
-  const [added, setAdded] = useState(false)
+  // Bumped on every add; 0 = nothing to announce. Cleared again after 3 s.
+  const [added, setAdded] = useState(0)
   const order = usePlaceOrder(qrCode, {
     onPlaced: () => {
       cart.clear()
@@ -31,6 +34,12 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
     },
     onStale: () => router.refresh(),
   })
+
+  useEffect(() => {
+    if (added === 0) return
+    const timer = setTimeout(() => setAdded(0), ADDED_MS)
+    return () => clearTimeout(timer)
+  }, [added])
 
   const canOrder = !menu.restaurant.orderingPaused
   const categories = menu.categories.filter((category) => category.items.length > 0)
@@ -80,17 +89,21 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
         </>
       )}
 
+      {/* A live region must exist before its text changes to be announced, so it is always rendered. */}
+      <p role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex justify-center">
+        {added > 0 && <span className="rounded-full bg-green-700 px-3 py-1 text-sm text-white shadow">{t.added}</span>}
+      </p>
+
       {cart.count > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background p-3">
           <div className="mx-auto flex max-w-2xl items-center gap-3">
-            {added && <p role="status" className="text-sm text-green-700">{t.added}</p>}
             <button
               type="button"
               className="btn ml-auto"
               onClick={(event) => {
                 setOpener(event.currentTarget)
                 setCartOpen(true)
-                setAdded(false)
+                setAdded(0)
               }}
             >
               {t.viewCart(cart.count, formatTaka(cart.total))}
@@ -110,7 +123,7 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
             order.reset()
             cart.add(line)
             setOpenItemId(null)
-            setAdded(true)
+            setAdded((count) => count + 1)
           }}
         />
       )}
@@ -153,14 +166,17 @@ function DishCard({ item, lang, canOrder, onOpen }: DishCardProps) {
   const orderable = isOrderable(item)
   const headingId = `dish-${item.id}`
   return (
-    <article aria-labelledby={headingId} className={`flex gap-3 rounded-lg border p-3 ${orderable ? '' : 'opacity-50'}`}>
+    <article
+      aria-labelledby={headingId}
+      className={`flex gap-3 rounded-lg border p-3 ${orderable ? '' : 'border-dashed bg-neutral-500/10'}`}
+    >
       {item.photoPath && (
         <Image
           src={publicImageUrl(item.photoPath)}
           alt=""
           width={96}
           height={96}
-          className="h-24 w-24 shrink-0 rounded-md object-cover"
+          className={`h-24 w-24 shrink-0 rounded-md object-cover ${orderable ? '' : 'grayscale'}`}
         />
       )}
       <div className="min-w-0 flex-1">
@@ -179,7 +195,7 @@ function DishCard({ item, lang, canOrder, onOpen }: DishCardProps) {
               {t.add}
             </button>
           ) : (
-            <p className="ml-auto text-sm font-medium">{t.unavailableToday}</p>
+            <p className="ml-auto rounded-full bg-neutral-500/15 px-2 py-0.5 text-sm font-medium">{t.unavailableToday}</p>
           )}
         </div>
       </div>

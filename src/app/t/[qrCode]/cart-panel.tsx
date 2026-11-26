@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useModalDialog } from './use-modal-dialog'
 import type { OrderFailure } from './use-place-order'
 import { dictionaries, localized, type Dictionary, type Lang } from '@/lib/i18n'
@@ -63,6 +63,11 @@ export function CartPanel(props: Props) {
   const modal = useModalDialog(onClose, opener)
   const closeRef = useRef<HTMLButtonElement>(null)
   const empty = lines.length === 0
+
+  // Removing the last line unmounts the focused Remove button: keep focus inside the dialog.
+  useEffect(() => {
+    if (empty) closeRef.current?.focus()
+  }, [empty])
 
   return (
     <dialog

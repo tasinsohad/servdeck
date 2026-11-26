@@ -12,7 +12,7 @@ type Props = { item: MenuItem; lang: Lang; opener: HTMLElement | null; onAdd: (l
 
 export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
   const t = dictionaries[lang]
-  const modal = useModalDialog(onClose, opener)
+  const modal = useModalDialog(onClose, opener, { closeOnBackdrop: false })
   const [selection, setSelection] = useState<Selection>({})
   const [qty, setQty] = useState(1)
   const [note, setNote] = useState('')
@@ -21,6 +21,9 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
   const name = localized(lang, item.nameEn, item.nameBn)
   const description = localized(lang, item.descriptionEn, item.descriptionBn)
   const chosenIds = item.groups.flatMap((group) => selection[group.id] ?? [])
+  // A group the manager has not given options yet has nothing to choose (an empty required group makes
+  // the dish unorderable, so it never opens here).
+  const visibleGroups = item.groups.filter((group) => group.options.length > 0)
   const price = lineTotal(item, chosenIds, qty)
 
   function choose(group: MenuOptionGroup, optionId: string | null, checked: boolean) {
@@ -72,7 +75,7 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
             submit()
           }}
         >
-          {item.groups.map((group) => {
+          {visibleGroups.map((group) => {
             const groupName = localized(lang, group.nameEn, group.nameBn)
             const picked = selection[group.id] ?? []
             const single = group.maxSelect === 1

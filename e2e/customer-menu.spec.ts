@@ -31,6 +31,7 @@ test.beforeAll(async ({ browser }) => {
   await addOptionGroup(manager, { nameEn: 'Extras', nameBn: 'অতিরিক্ত', min: 0, max: 2 })
   await addOption(manager, 'Extras', { nameEn: 'Raita', nameBn: 'রায়তা', price: '20' })
   await addOption(manager, 'Extras', { nameEn: 'Boiled egg', nameBn: 'সেদ্ধ ডিম', price: '30' })
+  await addOptionGroup(manager, { nameEn: 'Spice level', nameBn: 'ঝাল', min: 0, max: 1 }) // no options: never shown
 })
 
 test.afterAll(async () => {
@@ -91,6 +92,7 @@ test('the dish sheet enforces required options and the cart survives a reload', 
   await addButton.click()
   await expect(sheet).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'Added to cart' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Added to cart' })).toHaveCount(0, { timeout: 6_000 })
 
   const viewCart = page.getByRole('button', { name: /^View cart/ })
   await expect(viewCart).toHaveText('View cart · 2 items · ৳ 640')
@@ -110,10 +112,14 @@ test('the dish sheet enforces required options and the cart survives a reload', 
 
   await cart.getByRole('button', { name: 'Remove Chicken Biryani', exact: true }).click()
   await expect(cart.getByText('Your cart is empty.')).toBeVisible()
+  // the focused Remove button is gone: focus stays inside the dialog
+  await expect(cart.getByRole('button', { name: 'Close', exact: true })).toBeFocused()
 })
 
 test('unavailable dishes cannot be added and drop out of a stored cart', async ({ page }) => {
   await page.goto(menuHref)
+  // greyed out by colour, not by fading the whole card (its text keeps full contrast)
+  await expect(page.getByRole('article', { name: 'Fish Curry', exact: true })).toHaveCSS('opacity', '1')
   await expect(page.getByRole('button', { name: 'Add Fish Curry', exact: true })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Add Mango Lassi', exact: true }).click()
@@ -136,17 +142,58 @@ test('unavailable dishes cannot be added and drop out of a stored cart', async (
   await expect(manager.getByRole('button', { name: 'Mark Mango Lassi unavailable', exact: true })).toBeVisible()
 })
 
-test('the dish sheet is a real modal: focus moves in, Escape closes and focus returns', async ({ page }) => {
+test('the dish sheet is a real modal: focus moves in, the page stays put, Escape closes and focus returns', async ({ page }) => {
   await page.goto(menuHref)
   const addDish = page.getByRole('button', { name: 'Add Chicken Biryani', exact: true })
   await addDish.click()
   const sheet = page.getByRole('dialog', { name: 'Chicken Biryani' })
   await expect(sheet).toBeVisible()
   await expect(sheet.locator(':focus')).toHaveCount(1)
+  expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('hidden')
+
+  // a stray tap on the backdrop keeps what was picked
+  await sheet.getByRole('radio', { name: 'Large', exact: true }).check()
+  await page.mouse.click(5, 5)
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole('radio', { name: 'Large', exact: true })).toBeChecked()
 
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
   await expect(addDish).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('')
+})
+
+test('the dish sheet works in Bangla', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'bn-BD' })
+  const page = await context.newPage()
+  await page.goto(menuHref)
+  await page.getByRole('button', { name: 'চিকেন বিরিয়ানি যোগ করুন', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'চিকেন বিরিয়ানি' })
+  const size = sheet.getByRole('group', { name: /^সাইজ/ })
+  await expect(size).toContainText('আবশ্যক · 1টি বেছে নিন')
+  await expect(sheet.getByRole('group', { name: /^অতিরিক্ত/ })).toContainText('ঐচ্ছিক · সর্বোচ্চ 2টি')
+  await expect(sheet.getByRole('group', { name: /^ঝাল/ })).toHaveCount(0) // a group without options is left out
+
+  const addButton = sheet.getByRole('button', { name: /^কার্টে যোগ করুন/ })
+  await expect(addButton).toHaveText('কার্টে যোগ করুন · ৳ 250')
+  await addButton.click()
+  await expect(sheet.getByRole('alert')).toHaveText('সাইজ: একটি বেছে নিন')
+  await size.getByRole('radio', { name: 'বড়', exact: true }).check()
+  await sheet.getByRole('checkbox', { name: 'রায়তা', exact: true }).check()
+  await expect(addButton).toHaveText('কার্টে যোগ করুন · ৳ 320')
+  await sheet.getByLabel('রান্নাঘরের জন্য নোট (ঐচ্ছিক)').fill('কম ঝাল')
+  await addButton.click()
+  await expect(page.getByRole('status').filter({ hasText: 'কার্টে যোগ হয়েছে' })).toBeVisible()
+
+  const viewCart = page.getByRole('button', { name: /^কার্ট দেখুন/ })
+  await expect(viewCart).toHaveText('কার্ট দেখুন · 1টি আইটেম · ৳ 320')
+  await viewCart.click()
+  const cart = page.getByRole('dialog', { name: 'আপনার কার্ট' })
+  const line = cart.getByRole('listitem', { name: 'চিকেন বিরিয়ানি', exact: true })
+  await expect(line).toContainText('বড়, রায়তা')
+  await expect(line).toContainText('নোট: কম ঝাল')
+  await expect(cart.getByRole('button', { name: 'অর্ডার দিন', exact: true })).toBeEnabled()
+  await context.close()
 })
 
 test('pausing ordering keeps the menu visible but disables adding', async ({ page }) => {
