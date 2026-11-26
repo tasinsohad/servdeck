@@ -1,5 +1,12 @@
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { Notice } from '@/components/notice'
+
+// Table pages are reached by scanning a QR code; they must never show up in search results.
+export const metadata: Metadata = {
+  title: 'Menu',
+  robots: { index: false, follow: false },
+}
 
 export default async function CustomerTablePage({ params }: { params: Promise<{ qrCode: string }> }) {
   const { qrCode } = await params

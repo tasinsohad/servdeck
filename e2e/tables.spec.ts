@@ -22,6 +22,7 @@ test('manager adds tables and a QR link opens the table page', async ({ page }) 
   await page.goto(await customerHref(page, 'T1'))
   await expect(page.getByRole('heading', { name: 'Table Test Cafe' })).toBeVisible()
   await expect(page.getByText('Table T1')).toBeVisible()
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
 })
 
 test('adding more tables continues the numbering', async ({ page }) => {

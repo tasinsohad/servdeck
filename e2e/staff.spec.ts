@@ -93,3 +93,19 @@ test('manager resets a password; only the new temporary password works', async (
   await expect(cook.getByRole('heading', { name: 'Set your password' })).toBeVisible()
   await context.close()
 })
+
+test('an account that must change its password sees only the gate, even on deep links', async ({ page, browser }) => {
+  await signUpManager(page)
+  const { mobile, tempPassword } = await createStaff(page, 'Mona Manager', 'manager')
+
+  const context = await browser.newContext()
+  const mona = await context.newPage()
+  await logIn(mona, mobile, tempPassword)
+  await expect(mona.getByRole('heading', { name: 'Set your password' })).toBeVisible()
+
+  await mona.goto('/app/staff')
+  await expect(mona).toHaveURL(/\/app$/)
+  await expect(mona.getByRole('heading', { name: 'Set your password' })).toBeVisible()
+  await expect(mona.getByRole('heading', { name: 'Staff accounts' })).toHaveCount(0)
+  await context.close()
+})

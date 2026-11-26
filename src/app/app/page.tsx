@@ -3,7 +3,8 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 
 export default async function StaffHome() {
-  const staff = await requireStaff()
+  // Layouts and pages render in parallel, so /app must not redirect a gated user (the layout shows the gate).
+  const staff = await requireStaff(undefined, { allowMustChangePassword: true })
 
   if (staff.role !== 'manager') {
     return (

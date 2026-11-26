@@ -2,9 +2,10 @@ import Link from 'next/link'
 import { requireStaff } from '@/lib/auth/staff'
 import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
+import { GateRedirect } from './gate-redirect'
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
-  const staff = await requireStaff()
+  const staff = await requireStaff(undefined, { allowMustChangePassword: true })
   if (staff.mustChangePassword) {
     return (
       <main className="mx-auto max-w-sm p-6">
@@ -12,6 +13,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <p className="mb-6 mt-1 text-neutral-600">
           Hi {staff.name}, choose your own password to replace the temporary one from your manager.
         </p>
+        <GateRedirect />
         <ChangePasswordForm />
         <form action={signOut} className="mt-4 text-center">
           <button className="text-sm underline">Log out</button>

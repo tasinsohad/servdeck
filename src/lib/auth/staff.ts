@@ -74,7 +74,16 @@ export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
   }
 })
 
-export async function requireStaff(roles?: StaffRole[]): Promise<CurrentStaff> {
+export type RequireStaffOptions = {
+  /**
+   * Let an account that still has to replace its temporary password through. Only the staff
+   * layout (which then shows nothing but the "Set your password" screen) and the /app home page
+   * pass this, so the redirect below always lands on that screen and cannot loop.
+   */
+  allowMustChangePassword?: boolean
+}
+
+export async function requireStaff(roles?: StaffRole[], options: RequireStaffOptions = {}): Promise<CurrentStaff> {
   const staff = await getCurrentStaff()
   if (!staff) {
     const supabase = await createClient()
@@ -83,6 +92,8 @@ export async function requireStaff(roles?: StaffRole[]): Promise<CurrentStaff> {
     } = await supabase.auth.getUser()
     redirect(user ? '/login?error=no-access' : '/login')
   }
+  // Every other page and server action stays closed until the temporary password is replaced.
+  if (staff.mustChangePassword && !options.allowMustChangePassword) redirect('/app')
   if (roles && !roles.includes(staff.role)) redirect('/app')
   return staff
 }
