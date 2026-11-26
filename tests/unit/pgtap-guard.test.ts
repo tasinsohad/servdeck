@@ -17,7 +17,20 @@ describe('isWrappedInRollback', () => {
     ['a statement before begin', 'select 1;\nbegin;\nrollback;\n'],
     ['begin only inside a comment', '/* begin; */\nselect 1;\nrollback;\n'],
     ['a statement after rollback', 'begin;\nrollback;\nselect 1;\n'],
+    ['a commit before the final rollback', 'begin;\nselect 1;\ncommit;\nrollback;\n'],
+    ['an end then a second transaction', 'begin;\ninsert into t values (1);\nend;\nbegin;\nrollback;\n'],
+    ['a second transaction after rollback', 'begin;\nselect 1;\nrollback;\nbegin;\nrollback;\n'],
   ])('rejects a file with %s', (_name, sql) => {
     expect(isWrappedInRollback(sql)).toBe(false)
+  })
+
+  it('ignores commit inside a dollar-quoted body or a string literal', () => {
+    const sql = "begin;\ncreate function f() returns void language plpgsql as $$ begin commit; end $$;\nselect 'commit; it''s fine';\nrollback;\n"
+    expect(isWrappedInRollback(sql)).toBe(true)
+  })
+
+  it('does not let a block-comment marker inside a line comment swallow code', () => {
+    expect(isWrappedInRollback('begin;\n-- see /* note\nselect 1;\nrollback;\n')).toBe(true)
+    expect(isWrappedInRollback('begin;\n-- see /* note\ncommit;\nrollback;\n')).toBe(false)
   })
 })

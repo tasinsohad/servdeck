@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select plan(56);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -206,6 +206,14 @@ select throws_ok(
   $$ update public.tables set qr_code = 'not-a-hex-code' where qr_code = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaa0001' $$,
   '23514', null,
   'QR codes must be 32 lowercase hex characters');
+select throws_ok(
+  $$ update public.tables set qr_code = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAA0001' where qr_code = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaa0001' $$,
+  '23514', null,
+  'uppercase hex QR codes violate the format check');
+select ok(not has_column_privilege('authenticated', 'public.tables', 'restaurant_id', 'UPDATE'),
+  'managers cannot update tables.restaurant_id');
+select ok(not has_column_privilege('authenticated', 'public.tables', 'id', 'UPDATE'),
+  'managers cannot update tables.id');
 
 -- Membership helpers are for RLS on signed-in users only
 select ok(
