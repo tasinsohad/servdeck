@@ -22,14 +22,20 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
 
   useEffect(() => {
     const supabase = createBrowserSupabase()
+    let cancelled = false
     let pending: ReturnType<typeof setTimeout> | undefined
-    // A new order writes several rows at once: refresh once for the burst.
+    // A new order writes several rows at once: refresh once for the burst. Every trigger goes through here.
     const refresh = () => {
+      if (cancelled) return
       clearTimeout(pending)
-      pending = setTimeout(() => router.refresh(), 250)
+      pending = setTimeout(() => {
+        if (!cancelled) router.refresh()
+      }, 250)
     }
 
-    const channel = supabase.channel(`staff-live:${restaurantId}:${watched}`, {
+    // A topic of its own per mount, so a fast remount never reuses a channel that is still leaving.
+    const topic = `staff-live:${restaurantId}:${watched}:${Math.random().toString(36).slice(2)}`
+    const channel = supabase.channel(topic, {
       config: { postgres_changes_options: { wait: true } },
     })
     for (const table of watched.split(',')) {
@@ -40,6 +46,7 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
       )
     }
     channel.subscribe((state) => {
+      if (cancelled) return
       if (state === 'SUBSCRIBED') {
         setStatus('live')
         refresh() // catch up on anything that changed while (re)connecting
@@ -50,12 +57,13 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
 
     // Fallbacks for a socket that drops silently: on focus and every 30 s.
     const onVisible = () => {
-      if (document.visibilityState === 'visible') router.refresh()
+      if (document.visibilityState === 'visible') refresh()
     }
     document.addEventListener('visibilitychange', onVisible)
     const interval = setInterval(onVisible, FALLBACK_MS)
 
     return () => {
+      cancelled = true
       clearTimeout(pending)
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisible)
