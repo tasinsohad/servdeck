@@ -17,3 +17,10 @@ export async function signUpManager(page: Page, restaurantName = 'Test Bistro') 
   await expect(page).toHaveURL(/\/app$/)
   return { email, restaurantName }
 }
+
+/** A random valid Bangladeshi mobile number in local format, e.g. 01712345678. */
+export function uniqueBdMobile(): string {
+  const operator = 3 + Math.floor(Math.random() * 7) // 3–9
+  const rest = String(Math.floor(Math.random() * 1e8)).padStart(8, '0')
+  return `01${operator}${rest}`
+}

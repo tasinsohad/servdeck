@@ -1,9 +1,24 @@
 import Link from 'next/link'
 import { requireStaff } from '@/lib/auth/staff'
 import { signOut } from './actions'
+import { ChangePasswordForm } from './change-password-form'
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff()
+  if (staff.mustChangePassword) {
+    return (
+      <main className="mx-auto max-w-sm p-6">
+        <h1 className="text-2xl font-semibold">Set your password</h1>
+        <p className="mb-6 mt-1 text-neutral-600">
+          Hi {staff.name}, choose your own password to replace the temporary one from your manager.
+        </p>
+        <ChangePasswordForm />
+        <form action={signOut} className="mt-4 text-center">
+          <button className="text-sm underline">Log out</button>
+        </form>
+      </main>
+    )
+  }
   const isManager = staff.role === 'manager'
   return (
     <div className="min-h-screen">
