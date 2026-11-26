@@ -4,7 +4,7 @@ QR table ordering for restaurants. Design: `docs/superpowers/specs/2026-11-26-se
 
 ## Setup
 
-Servdeck develops against a hosted Supabase project. Docker is not required.
+Servdeck develops against a hosted Supabase project. Docker is not required. Requires Node 20+.
 
 1. Create a Supabase project used only for development.
 2. `cp .env.example .env.local` and fill in the values from the dashboard:
@@ -12,9 +12,22 @@ Servdeck develops against a hosted Supabase project. Docker is not required.
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`: Project Settings → API Keys → Publishable key / Secret key
    - `SUPABASE_DB_URL`: Connect → Session pooler connection string (URL-encode special characters in the password)
 3. In Authentication, turn OFF "Confirm email", raise the sign-up/sign-in rate limit to about 1000, and set Site URL to `http://localhost:3000`.
-4. `npm install`
+   - Keep the project's password requirements at the default (no required digits or symbols): generated temporary staff passwords don't guarantee every character class.
+4. `npm install`, then `npx playwright install chromium` (needed for the e2e suite)
 5. `npm run db:push` — applies the migrations in `supabase/migrations` to the dev project.
 6. `npm run dev` — http://localhost:3000
+
+## Staff login domain
+
+Staff sign in with their mobile number, which maps to a hidden login email `8801XXXXXXXXX@<STAFF_LOGIN_EMAIL_DOMAIN>`.
+
+- `STAFF_LOGIN_EMAIL_DOMAIN` must be a domain you own, configured with a null MX record (RFC 7505) so it can never receive mail.
+- Set it once and never change it: changing it locks out every existing staff account.
+- Logins of the shape `8801XXXXXXXXX@…` are reserved for staff accounts; public sign-up with such an email is rejected.
+
+## End-to-end tests
+
+`NEXT_PUBLIC_SITE_URL` must be `http://localhost:3000` when running `npm run test:e2e`.
 
 ## Scripts
 
