@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest'
+import { lineTotal, optionsOf, selectionFromOptionIds, unitPrice, validateSelection } from '@/lib/menu/pricing'
+import { biryani, lassi } from './fixtures/menu'
+
+describe('validateSelection', () => {
+  it('accepts a valid selection and returns option ids in menu order', () => {
+    expect(validateSelection(biryani, { extras: ['egg', 'raita'], size: ['large'] })).toEqual({
+      ok: true,
+      optionIds: ['large', 'raita', 'egg'],
+    })
+  })
+
+  it('requires the required groups', () => {
+    expect(validateSelection(biryani, {})).toEqual({ ok: false, errors: [{ groupId: 'size', reason: 'too_few' }] })
+  })
+
+  it('rejects too many choices', () => {
+    const result = validateSelection(biryani, { size: ['regular'], extras: ['raita', 'egg', 'salad'] })
+    expect(result).toEqual({ ok: false, errors: [{ groupId: 'extras', reason: 'too_many' }] })
+  })
+
+  it('rejects an option that belongs to another group', () => {
+    const result = validateSelection(biryani, { size: ['raita'] })
+    expect(result).toEqual({ ok: false, errors: [{ groupId: 'size', reason: 'unknown_option' }] })
+  })
+
+  it('rejects a group the dish does not have', () => {
+    const result = validateSelection(biryani, { size: ['large'], drinks: [] })
+    expect(result).toEqual({ ok: false, errors: [{ groupId: 'drinks', reason: 'unknown_group' }] })
+  })
+
+  it('rejects the same option twice', () => {
+    const result = validateSelection(biryani, { size: ['large'], extras: ['raita', 'raita'] })
+    expect(result).toEqual({ ok: false, errors: [{ groupId: 'extras', reason: 'duplicate_option' }] })
+  })
+
+  it('accepts an empty selection for a dish without options', () => {
+    expect(validateSelection(lassi, {})).toEqual({ ok: true, optionIds: [] })
+  })
+})
+
+describe('selectionFromOptionIds', () => {
+  it('groups option ids by their group', () => {
+    expect(selectionFromOptionIds(biryani, ['large', 'egg'])).toEqual({ size: ['large'], extras: ['egg'] })
+  })
+
+  it('returns null when an option is not on the dish', () => {
+    expect(selectionFromOptionIds(biryani, ['large', 'gone'])).toBeNull()
+  })
+})
+
+describe('unitPrice and lineTotal', () => {
+  it('adds the option deltas to the dish price', () => {
+    expect(unitPrice(biryani, ['large', 'raita'])).toBe(32000)
+  })
+
+  it('multiplies by quantity', () => {
+    expect(lineTotal(biryani, ['large', 'raita'], 2)).toBe(64000)
+  })
+
+  it.each([0, 21, 1.5])('rejects quantity %s', (qty) => {
+    expect(() => lineTotal(biryani, ['large'], qty)).toThrow(RangeError)
+  })
+
+  it('refuses an option that is not on the dish', () => {
+    expect(() => unitPrice(biryani, ['nope'])).toThrow('does not belong')
+  })
+})
+
+describe('optionsOf', () => {
+  it('returns the chosen options in menu order', () => {
+    expect(optionsOf(biryani, ['egg', 'large']).map((o) => o.nameEn)).toEqual(['Large', 'Boiled egg'])
+  })
+})
