@@ -77,14 +77,15 @@ export async function uploadDishPhoto(itemId: string, _prev: FormState, form: Fo
   const uploaded = await uploadImage(supabase, staff.restaurantId, 'items', image)
   if (!uploaded.ok) return { error: fail('upload dish photo', { message: uploaded.message }) }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('menu_items')
     .update({ photo_path: uploaded.path })
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
-  if (error) {
+    .select('id')
+  if (error || data.length === 0) {
     await removeImage(supabase, uploaded.path)
-    return { error: fail('save dish photo', error) }
+    return { error: error ? fail('save dish photo', error) : DISH_NOT_FOUND }
   }
   if (dish.photo_path) await removeImage(supabase, dish.photo_path) // replaced: delete the old object
 

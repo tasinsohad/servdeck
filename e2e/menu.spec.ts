@@ -181,3 +181,24 @@ test('manager uploads, replaces and removes a dish photo', async ({ page }) => {
   await expect(photo.getByText('No photo yet.')).toBeVisible()
   await expect(photo.getByRole('img')).toHaveCount(0)
 })
+
+test('oversized dish photos are refused in the browser', async ({ page }) => {
+  await signUpManager(page)
+  await addCategory(page, 'Mains')
+  await addDish(page, { category: 'Mains', nameEn: 'Chicken Biryani', price: '250' })
+  await page.getByRole('link', { name: 'Edit Chicken Biryani', exact: true }).click()
+
+  const photo = page.getByRole('region', { name: 'Photo', exact: true })
+  const uploads: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.headers()['next-action']) uploads.push(request.url())
+  })
+  for (const mb of [5.5, 7]) {
+    const buffer = Buffer.concat([TINY_PNG, Buffer.alloc(Math.round(mb * 1024 * 1024))])
+    await photo.getByLabel('Dish photo').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer })
+    await photo.getByRole('button', { name: 'Upload photo' }).click()
+    await expect(photo.getByRole('alert')).toHaveText('Images must be 5 MB or smaller')
+  }
+  expect(uploads).toHaveLength(0)
+  await expect(photo.getByText('No photo yet.')).toBeVisible()
+})

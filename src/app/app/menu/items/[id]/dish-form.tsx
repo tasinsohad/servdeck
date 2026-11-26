@@ -20,8 +20,17 @@ export type DishFormData = {
 export function DishForm({ dish, categories }: { dish: DishFormData; categories: { id: string; name_en: string }[] }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(updateDish.bind(null, dish.id), {})
   const v = state.values
+  // Only the editable fields feed the key, so a photo change doesn't remount the form and drop unsaved edits.
+  const initial = {
+    category_id: dish.category_id,
+    name_en: dish.name_en,
+    name_bn: dish.name_bn,
+    description_en: dish.description_en,
+    description_bn: dish.description_bn,
+    price: dish.price,
+  }
   return (
-    <form key={formKey(state, dish)} action={formAction} aria-label="Dish details" className="space-y-4">
+    <form key={formKey(state, initial)} action={formAction} aria-label="Dish details" className="space-y-4">
       <Select
         label="Category"
         name="categoryId"
