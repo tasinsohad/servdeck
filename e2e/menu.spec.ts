@@ -194,11 +194,11 @@ test('oversized dish photos are refused in the browser', async ({ page }) => {
   page.on('request', (request) => {
     if (request.method() === 'POST' && request.headers()['next-action']) uploads.push(request.url())
   })
-  for (const mb of [5.5, 7]) {
+  for (const mb of [4.5, 7]) {
     const buffer = Buffer.concat([TINY_PNG, Buffer.alloc(Math.round(mb * 1024 * 1024))])
     await photo.getByLabel('Dish photo').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer })
     await photo.getByRole('button', { name: 'Upload photo' }).click()
-    await expect(photo.getByRole('alert')).toHaveText('Images must be 5 MB or smaller')
+    await expect(photo.getByRole('alert')).toHaveText('Images must be 4 MB or smaller')
   }
   expect(uploads).toHaveLength(0)
   await expect(photo.getByText('No photo yet.')).toBeVisible()

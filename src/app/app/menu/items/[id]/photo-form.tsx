@@ -31,7 +31,7 @@ export function PhotoForm({ dishId, dishName, photoUrl }: Props) {
         <Field label="Dish photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" {...guard.inputProps} />
         <button disabled={pending} className="btn">Upload photo</button>
       </form>
-      <p className="text-sm text-neutral-600">JPEG, PNG or WebP, up to 5 MB. A square photo looks best.</p>
+      <p className="text-sm text-neutral-600">JPEG, PNG or WebP, up to 4 MB. A square photo looks best.</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
       {photoUrl && (
         <form action={removeDishPhoto.bind(null, dishId)}>

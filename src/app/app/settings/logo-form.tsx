@@ -29,7 +29,7 @@ export function LogoForm({ restaurantName, logoUrl }: { restaurantName: string; 
         <Field label="Logo image" name="logo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" {...guard.inputProps} />
         <button disabled={pending} className="btn">Upload logo</button>
       </form>
-      <p className="text-sm text-neutral-600">JPEG, PNG or WebP, up to 5 MB. A square logo looks best.</p>
+      <p className="text-sm text-neutral-600">JPEG, PNG or WebP, up to 4 MB. A square logo looks best.</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
       {logoUrl && (
         <form action={removeLogo}>

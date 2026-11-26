@@ -1,5 +1,5 @@
 export const MENU_IMAGES_BUCKET = 'menu-images'
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 export type ImageKind = 'items' | 'logo'
 export type ImageContentType = 'image/jpeg' | 'image/png' | 'image/webp'
@@ -8,7 +8,7 @@ export type ImageResult = ({ ok: true } & ImageFile) | { ok: false; error: strin
 
 export const IMAGE_ERRORS = {
   missing: 'Choose an image to upload',
-  tooBig: 'Images must be 5 MB or smaller',
+  tooBig: 'Images must be 4 MB or smaller',
   wrongType: 'Upload a JPEG, PNG or WebP image',
 } as const
 
@@ -29,7 +29,7 @@ function isFileLike(value: unknown): value is FileLike {
   return typeof value === 'object' && value !== null && 'size' in value && 'arrayBuffer' in value
 }
 
-/** Checks an uploaded form value: present, at most 5 MB, and really a JPEG, PNG or WebP. */
+/** Checks an uploaded form value: present, at most 4 MB, and really a JPEG, PNG or WebP. */
 export async function readImage(value: unknown): Promise<ImageResult> {
   if (!isFileLike(value) || value.size === 0) return { ok: false, error: IMAGE_ERRORS.missing }
   if (value.size > MAX_IMAGE_BYTES) return { ok: false, error: IMAGE_ERRORS.tooBig }

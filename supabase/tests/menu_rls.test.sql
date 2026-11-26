@@ -181,7 +181,7 @@ select ok(
 select is((select public from storage.buckets where id = 'menu-images'), true, 'menu-images is a public bucket');
 select is(
   (select file_size_limit from storage.buckets where id = 'menu-images'),
-  5242880::bigint, 'menu images are limited to 5 MB');
+  4194304::bigint, 'menu images are limited to 4 MB');
 select is(
   (select allowed_mime_types from storage.buckets where id = 'menu-images'),
   array['image/jpeg', 'image/png', 'image/webp'], 'only JPEG, PNG and WebP are accepted');

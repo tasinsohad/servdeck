@@ -28,7 +28,7 @@ describe('readImage', () => {
     expect(await readImage(value)).toEqual({ ok: false, error: IMAGE_ERRORS.missing })
   })
 
-  it('refuses files over 5 MB', async () => {
+  it('refuses files over 4 MB', async () => {
     const big = new Uint8Array(MAX_IMAGE_BYTES + 1)
     big.set(PNG)
     expect(await readImage(new File([big], 'big.png', { type: 'image/png' }))).toEqual({
