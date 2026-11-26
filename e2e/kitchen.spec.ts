@@ -81,15 +81,23 @@ test('the kitchen rejects an order with a reason the customer sees', async ({ pa
 test('the kitchen marks a dish sold out for today and back in stock', async ({ page }) => {
   await kitchen.goto('/app/kitchen')
   const list = kitchen.getByRole('region', { name: 'Sold out today' })
-  await list.getByRole('button', { name: 'Mark sold out: Fish Curry' }).click()
-  await expect(list.getByRole('button', { name: 'Mark in stock: Fish Curry' })).toBeVisible()
+  try {
+    await list.getByRole('button', { name: 'Mark sold out: Fish Curry' }).click()
+    await expect(list.getByRole('button', { name: 'Mark in stock: Fish Curry' })).toBeVisible()
 
-  await page.goto(tables[2])
-  await expect(page.getByRole('article', { name: 'Fish Curry', exact: true })).toContainText('Unavailable today')
-  await expect(page.getByRole('button', { name: 'Add Fish Curry', exact: true })).toHaveCount(0)
+    await page.goto(tables[2])
+    await expect(page.getByRole('article', { name: 'Fish Curry', exact: true })).toContainText('Unavailable today')
+    await expect(page.getByRole('button', { name: 'Add Fish Curry', exact: true })).toHaveCount(0)
 
-  await list.getByRole('button', { name: 'Mark in stock: Fish Curry' }).click()
-  await expect(list.getByRole('button', { name: 'Mark sold out: Fish Curry' })).toBeVisible()
-  await page.reload()
-  await expect(page.getByRole('button', { name: 'Add Fish Curry', exact: true })).toBeVisible()
+    await list.getByRole('button', { name: 'Mark in stock: Fish Curry' }).click()
+    await expect(list.getByRole('button', { name: 'Mark sold out: Fish Curry' })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Add Fish Curry', exact: true })).toBeVisible()
+  } finally {
+    // never leave the dish sold out for later tests, even if an assertion above failed
+    await kitchen.goto('/app/kitchen')
+    const inStock = list.getByRole('button', { name: 'Mark in stock: Fish Curry' })
+    if (await inStock.count()) await inStock.click()
+    await expect(list.getByRole('button', { name: 'Mark sold out: Fish Curry' })).toBeVisible()
+  }
 })
