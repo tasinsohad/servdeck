@@ -46,7 +46,12 @@ const submittedLines = z
   .min(1)
   .max(MAX_LINES)
 
-type MergedLine = { key: string; itemId: string; optionIds: string[]; note: string; qty: number }
+type MergedLine = { key: string; itemId: string; optionIds: string[]; note: string; qty: number; qtyOk: boolean }
+
+/** A submitted line's own quantity must be a whole number from 1 to MAX_QTY, checked before any merge. */
+function qtyWithinLimits(qty: number): boolean {
+  return Number.isInteger(qty) && qty >= 1 && qty <= MAX_QTY
+}
 
 /**
  * Turns submitted cart lines into priced order lines from the current menu. Unlike reconcileCart it
@@ -62,8 +67,13 @@ export function buildOrder(menu: CustomerMenu, input: unknown): BuildResult {
     const note = cleanNote(line.note)
     const key = lineKey({ itemId: line.itemId, optionIds: line.optionIds, note })
     const existing = merged.get(key)
-    if (existing) existing.qty += line.qty
-    else merged.set(key, { key, itemId: line.itemId, optionIds: line.optionIds, note, qty: line.qty })
+    const qtyOk = qtyWithinLimits(line.qty)
+    if (existing) {
+      existing.qty += line.qty
+      existing.qtyOk = existing.qtyOk && qtyOk
+    } else {
+      merged.set(key, { key, itemId: line.itemId, optionIds: line.optionIds, note, qty: line.qty, qtyOk })
+    }
   }
 
   const items = new Map(menu.categories.flatMap((category) => category.items.map((item) => [item.id, item] as const)))
@@ -85,7 +95,8 @@ function priceLine(item: MenuItem | undefined, line: MergedLine): BuiltLine | { 
   const selection = selectionFromOptionIds(item, line.optionIds)
   const checked = selection ? validateSelection(item, selection) : null
   if (!checked || !checked.ok) return { reason: 'options' }
-  if (!Number.isInteger(line.qty) || line.qty < 1 || line.qty > MAX_QTY) return { reason: 'quantity' }
+  // A bad submitted line, or a merged total over the limit, fails the key instead of being absorbed.
+  if (!line.qtyOk || !qtyWithinLimits(line.qty)) return { reason: 'quantity' }
 
   const optionIds = checked.optionIds
   return {

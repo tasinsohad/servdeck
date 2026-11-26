@@ -105,6 +105,18 @@ describe('buildOrder', () => {
   })
 
   it.each([
+    ['fractional halves', [0.5, 0.5]],
+    ['a zero line', [0, 2]],
+    ['a negative line', [-1, 2]],
+  ])('flags a key when one of its submitted lines has a bad quantity (%s)', (_name, qtys) => {
+    expect(buildOrder(menu, qtys.map((qty) => line('lassi', [], qty)))).toEqual({
+      ok: false,
+      reason: 'lines',
+      problems: [{ key: 'lassi||', itemId: 'lassi', reason: 'quantity' }],
+    })
+  })
+
+  it.each([
     ['a non-list', { lines: [] }],
     ['an empty order', []],
     ['more than 50 lines', Array.from({ length: 51 }, (_, i) => line(`dish-${i}`))],
