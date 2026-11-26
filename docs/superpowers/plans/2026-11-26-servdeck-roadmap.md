@@ -14,3 +14,22 @@ The spec covers six subsystems. Each gets its own implementation plan, written *
 | 6 | **Platform admin** | `/admin` area for `platform_admins`, server-only service-role queries, restaurant list/detail, suspend/reactivate (blocks staff login + customer pages), manager password-reset email, release a mobile number held by a deactivated account, overview stats, audit log | 1 (best after 4) |
 
 Plans 5 and 6 are independent of each other and of Plan 4, so they can be built in parallel once their dependencies land.
+
+## Carry-forward constraints (from Plan 2's final review)
+
+Put these in the Global Constraints of the plan named.
+
+**Plan 3 (Ordering loop)**
+- `order_items.item_id` must not block deleting a dish: use `on delete set null` (order lines already snapshot name, price and options), never the default NO ACTION — `deleteDish` is a void action and would otherwise fail silently.
+- `placeOrder` must **reject** with a per-line reason (dish unavailable / gone, option invalid, `isOrderable` false), not silently drop lines like the client's `reconcileCart`. Reuse `validateSelection` (always before `unitPrice`), `lineTotal`, `isOrderable` and `cleanNote` from `src/lib/menu/*` and `src/lib/money.ts`; merge or tolerate duplicate cart lines.
+- Parse `get_menu_by_qr` JSON with a zod schema wherever pricing depends on it (the customer page currently casts it).
+- Order totals and line amounts: `bigint` poisha (worst case `unitPrice × qty` exceeds int4).
+- Server-side note length is counted in code points (Postgres `char_length`), matching `cleanNote`.
+- First migration also folds in: strict photo/logo path CHECKs (`^<rid>/(items|logo)/<uuid>.(jpg|png|webp)$`) and `restaurant_id` indexes on `option_groups`/`options`.
+- Customer flow polish deferred to Plan 3: bilingual `error.tsx` on `/t/[qrCode]`, sold-out card styling without `opacity-50`, clearing the "Added to cart" status, no scroll lock / backdrop-discard on the dish sheet, Bangla dish-sheet e2e.
+
+**Plan 4 (Waiters & help calls)** — UX pass on void server actions that fail silently (table toggle/regenerate, dish availability/move/delete, staff deactivate, logo remove) and visible-text vs aria-label mismatches.
+
+**Plan 6 (Platform admin)**
+- "Release a mobile number held by a deactivated account" conflicts with the `keep_staff_logins` trigger (staff login emails can't change in place): implement release by deleting the auth user (service role), or add an explicit service-role bypass to the trigger.
+- Storage hygiene for open signup: per-restaurant object quota, an orphan-object sweep, and restricting uploads to `items/` and `logo/` subfolders.
