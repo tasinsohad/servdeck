@@ -224,7 +224,7 @@ const bn: Dictionary = {
   progress: 'অর্ডারের অগ্রগতি',
   stepPlaced: 'অর্ডার হয়েছে',
   stepPreparing: 'তৈরি হচ্ছে',
-  stepReady: 'তৈরি',
+  stepReady: 'প্রস্তুত',
   stepServed: 'পরিবেশন করা হয়েছে',
   waitingForConfirm: 'কর্মীর নিশ্চিত করার অপেক্ষায়',
   rejected: (reason) => `গ্রহণ করা হয়নি: ${reason}`,

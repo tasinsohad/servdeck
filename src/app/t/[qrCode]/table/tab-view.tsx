@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
 import type { TabOrder, TabSnapshot } from '@/lib/orders/schemas'
@@ -28,20 +28,32 @@ export function TabView({ qrCode, lang, initial }: Props) {
   const [failed, setFailed] = useState(false)
   const now = useNow(1000)
 
+  const initialRef = useRef(initial)
+  const inFlight = useRef(false)
+  const latestSeq = useRef(0)
+
   useEffect(() => {
     let cancelled = false
+    // Seed the server-clock offset from the page's own snapshot (after render, from a timer).
+    const seed = setTimeout(() => {
+      if (!cancelled) setView((prev) => ({ ...prev, offsetMs: applySnapshot(prev, initialRef.current, Date.now()).offsetMs }))
+    }, 0)
     async function poll() {
-      if (document.visibilityState === 'hidden') return
+      if (document.visibilityState === 'hidden' || inFlight.current) return
+      inFlight.current = true
+      const seq = ++latestSeq.current
       try {
         const result = await fetchTab(qrCode)
-        if (cancelled) return
+        if (cancelled || seq !== latestSeq.current) return
         if (result.ok) {
           const receivedAt = Date.now()
           setView((prev) => applySnapshot(prev, result.snapshot, receivedAt))
         }
         setFailed(!result.ok)
       } catch {
-        if (!cancelled) setFailed(true)
+        if (!cancelled && seq === latestSeq.current) setFailed(true)
+      } finally {
+        inFlight.current = false
       }
     }
     void poll() // right away: also measures the server clock for the countdown
@@ -52,6 +64,7 @@ export function TabView({ qrCode, lang, initial }: Props) {
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       cancelled = true
+      clearTimeout(seed)
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }

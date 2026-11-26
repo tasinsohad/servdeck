@@ -107,6 +107,7 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
           opener={opener}
           onClose={() => setOpenItemId(null)}
           onAdd={(line) => {
+            order.reset()
             cart.add(line)
             setOpenItemId(null)
             setAdded(true)
@@ -124,10 +125,19 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
           placing={order.placing}
           failure={order.failure}
           problems={order.problems}
-          onQty={cart.setQty}
-          onRemove={cart.remove}
+          onQty={(key, qty) => {
+            order.reset()
+            cart.setQty(key, qty)
+          }}
+          onRemove={(key) => {
+            order.reset()
+            cart.remove(key)
+          }}
           onPlaceOrder={() => void order.submit(cart.cart)}
-          onClose={() => setCartOpen(false)}
+          onClose={() => {
+            order.reset()
+            setCartOpen(false)
+          }}
         />
       )}
     </>

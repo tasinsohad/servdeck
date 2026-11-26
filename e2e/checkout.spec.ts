@@ -47,26 +47,32 @@ test('a dish sold out after it went into the cart is refused at checkout and the
   }
 
   await manager.goto('/app/menu')
-  await manager.getByRole('button', { name: 'Mark Fish Curry unavailable', exact: true }).click()
-  await expect(manager.getByRole('button', { name: 'Mark Fish Curry available', exact: true })).toBeVisible()
+  try {
+    await manager.getByRole('button', { name: 'Mark Fish Curry unavailable', exact: true }).click()
+    await expect(manager.getByRole('button', { name: 'Mark Fish Curry available', exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: /^View cart/ }).click()
-  const cart = page.getByRole('dialog', { name: 'Your cart' })
-  await cart.getByRole('button', { name: 'Place order', exact: true }).click()
-  await expect(cart.getByRole('alert')).toHaveText("Some items can't be ordered. Remove them and try again.")
-  await expect(cart.getByRole('listitem', { name: 'Fish Curry', exact: true })).toContainText('Sold out — please remove it')
-  await expect(cart.getByRole('listitem', { name: 'Mango Lassi', exact: true })).not.toContainText('Sold out')
-  await expect(page).not.toHaveURL(/\/table$/)
+    await page.getByRole('button', { name: /^View cart/ }).click()
+    const cart = page.getByRole('dialog', { name: 'Your cart' })
+    await cart.getByRole('button', { name: 'Place order', exact: true }).click()
+    await expect(cart.getByRole('alert')).toHaveText("Some items can't be ordered. Remove them and try again.")
+    await expect(cart.getByRole('listitem', { name: 'Fish Curry', exact: true })).toContainText('Sold out — please remove it')
+    await expect(cart.getByRole('listitem', { name: 'Mango Lassi', exact: true })).not.toContainText('Sold out')
+    await expect(page).not.toHaveURL(/\/table$/)
 
-  await cart.getByRole('button', { name: 'Remove Fish Curry', exact: true }).click()
-  await cart.getByRole('button', { name: 'Place order', exact: true }).click()
-  await expect(page).toHaveURL(/\/table$/)
-  const round = page.getByRole('region', { name: 'Round 1', exact: true })
-  await expect(round).toContainText('1 × Mango Lassi')
-  await expect(round).not.toContainText('Fish Curry')
+    await cart.getByRole('button', { name: 'Remove Fish Curry', exact: true }).click()
+    await cart.getByRole('button', { name: 'Place order', exact: true }).click()
+    await expect(page).toHaveURL(/\/table$/)
+    const round = page.getByRole('region', { name: 'Round 1', exact: true })
+    await expect(round).toContainText('1 × Mango Lassi')
+    await expect(round).not.toContainText('Fish Curry')
 
-  await manager.getByRole('button', { name: 'Mark Fish Curry available', exact: true }).click()
-  await expect(manager.getByRole('button', { name: 'Mark Fish Curry unavailable', exact: true })).toBeVisible()
+  } finally {
+    // never leave the dish unavailable for later tests, even if an assertion above failed
+    await manager.goto('/app/menu')
+    const makeAvailable = manager.getByRole('button', { name: 'Mark Fish Curry available', exact: true })
+    if (await makeAvailable.count()) await makeAvailable.click()
+    await expect(manager.getByRole('button', { name: 'Mark Fish Curry unavailable', exact: true })).toBeVisible()
+  }
 })
 
 test('retrying after a lost response places the order only once', async ({ page }) => {

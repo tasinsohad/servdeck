@@ -47,5 +47,10 @@ export function usePlaceOrder(qrCode: string, { onPlaced, onStale }: Handlers) {
     if (result.error === 'paused' || result.error === 'inactive') onStale()
   }
 
-  return { ...state, submit }
+  /** Forgets the last failure and its per-line problems (the cart changed or the panel closed). */
+  function reset() {
+    setState((prev) => (prev.placing || (prev.failure === null && prev.problems.length === 0) ? prev : { placing: false, failure: null, problems: [] }))
+  }
+
+  return { ...state, submit, reset }
 }
