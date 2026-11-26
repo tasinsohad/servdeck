@@ -1,0 +1,32 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { signUpSchema } from '@/lib/validation'
+import { firstIssue, type FormState } from '@/lib/forms'
+import { makeRestaurantSlug } from '@/lib/slug'
+
+export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
+  const parsed = signUpSchema.safeParse(Object.fromEntries(form))
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const { restaurantName, managerName, email, password } = parsed.data
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: managerName, restaurant_name: restaurantName } },
+  })
+  if (error) return { error: error.message }
+  if (!data.session) {
+    return { message: 'Check your email to confirm your account, then log in.' }
+  }
+
+  const { error: rpcError } = await supabase.rpc('create_restaurant_with_manager', {
+    p_restaurant_name: restaurantName,
+    p_slug: makeRestaurantSlug(restaurantName),
+    p_manager_name: managerName,
+  })
+  if (rpcError) return { error: rpcError.message }
+  redirect('/app')
+}

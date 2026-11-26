@@ -1,0 +1,46 @@
+import Link from 'next/link'
+import { requireStaff } from '@/lib/auth/staff'
+import { createClient } from '@/lib/supabase/server'
+
+export default async function StaffHome() {
+  const staff = await requireStaff()
+
+  if (staff.role !== 'manager') {
+    return (
+      <section>
+        <h1 className="text-xl font-semibold">Welcome, {staff.name}</h1>
+        <p className="mt-2 text-neutral-600">
+          {staff.role === 'kitchen'
+            ? 'New orders will appear here once your restaurant starts taking QR orders.'
+            : 'Help calls and ready orders will appear here once your restaurant starts taking QR orders.'}
+        </p>
+      </section>
+    )
+  }
+
+  const supabase = await createClient()
+  const [tables, team] = await Promise.all([
+    supabase.from('tables').select('id', { count: 'exact', head: true }).eq('restaurant_id', staff.restaurantId),
+    supabase.from('staff').select('id', { count: 'exact', head: true }).eq('restaurant_id', staff.restaurantId),
+  ])
+  const steps = [
+    { label: 'Check your settings (default wait time)', href: '/app/settings', done: false },
+    { label: 'Add your tables', href: '/app/tables', done: (tables.count ?? 0) > 0 },
+    { label: 'Print QR codes', href: '/app/tables/print', done: false },
+    { label: 'Add kitchen and waiter accounts', href: '/app/staff', done: (team.count ?? 0) > 1 },
+  ]
+
+  return (
+    <section className="max-w-lg">
+      <h1 className="text-xl font-semibold">Getting started</h1>
+      <ol className="mt-4 space-y-2">
+        {steps.map((step) => (
+          <li key={step.href} className="flex items-center gap-2">
+            <span aria-hidden>{step.done ? '✅' : '⬜️'}</span>
+            <Link href={step.href} className="underline">{step.label}</Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

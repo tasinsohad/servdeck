@@ -1,0 +1,81 @@
+import { cache } from 'react'
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { makeRestaurantSlug } from '@/lib/slug'
+import type { Database } from '@/lib/supabase/database.types'
+
+export type StaffRole = Database['public']['Enums']['staff_role']
+
+export type CurrentStaff = {
+  userId: string
+  email: string
+  staffId: string
+  name: string
+  role: StaffRole
+  restaurantId: string
+  restaurantName: string
+  mustChangePassword: boolean
+}
+
+type Client = Awaited<ReturnType<typeof createClient>>
+
+async function loadStaffRow(supabase: Client, userId: string) {
+  const { data, error } = await supabase
+    .from('staff')
+    .select('id, name, role, active, must_change_password, restaurant_id, restaurants(name)')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw error
+  return data
+}
+
+export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return null
+
+  let row = await loadStaffRow(supabase, user.id)
+
+  // A manager who signed up with email confirmation on has no restaurant yet:
+  // finish creating it on their first authenticated visit.
+  if (!row) {
+    const pendingRestaurant = user.user_metadata?.restaurant_name as string | undefined
+    if (!pendingRestaurant) return null
+    const { error } = await supabase.rpc('create_restaurant_with_manager', {
+      p_restaurant_name: pendingRestaurant,
+      p_slug: makeRestaurantSlug(pendingRestaurant),
+      p_manager_name: (user.user_metadata?.full_name as string | undefined) ?? 'Manager',
+    })
+    if (error) throw error
+    row = await loadStaffRow(supabase, user.id)
+    if (!row) return null
+  }
+
+  if (!row.active) return null
+
+  return {
+    userId: user.id,
+    email: user.email ?? '',
+    staffId: row.id,
+    name: row.name,
+    role: row.role,
+    restaurantId: row.restaurant_id,
+    restaurantName: row.restaurants?.name ?? '',
+    mustChangePassword: row.must_change_password,
+  }
+})
+
+export async function requireStaff(roles?: StaffRole[]): Promise<CurrentStaff> {
+  const staff = await getCurrentStaff()
+  if (!staff) {
+    const supabase = await createClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    redirect(user ? '/login?error=no-access' : '/login')
+  }
+  if (roles && !roles.includes(staff.role)) redirect('/app')
+  return staff
+}
