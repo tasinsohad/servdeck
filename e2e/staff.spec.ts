@@ -1,27 +1,7 @@
-import { test, expect, type Page } from '@playwright/test'
-import { signUpManager, uniqueBdMobile } from './helpers'
+import { test, expect } from '@playwright/test'
+import { createStaff, logIn, signUpManager } from './helpers'
 
 const NEW_PASSWORD = 'my-own-password-1'
-
-async function createStaff(page: Page, name: string, role: 'waiter' | 'kitchen' | 'manager') {
-  const mobile = uniqueBdMobile()
-  await page.goto('/app/staff')
-  await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByLabel('Mobile number').fill(mobile)
-  await page.getByLabel('Role').selectOption(role)
-  await page.getByRole('button', { name: 'Create account' }).click()
-  const tempPassword = await page.getByLabel('Temporary password', { exact: true }).inputValue()
-  expect(tempPassword).toMatch(/^[A-Za-z0-9]{10}$/)
-  await expect(page.getByRole('cell', { name, exact: true })).toBeVisible()
-  return { mobile, tempPassword }
-}
-
-async function logIn(page: Page, identifier: string, password: string) {
-  await page.goto('/login')
-  await page.getByLabel('Email or mobile number').fill(identifier)
-  await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Log in' }).click()
-}
 
 test('manager creates a waiter; the waiter logs in by mobile number and sets a password', async ({ page, browser }) => {
   await signUpManager(page, 'Staff Cafe')

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 export const PASSWORD = 'correct-horse-42'
 
@@ -140,4 +140,51 @@ export async function orderDishes(page: Page, href: string, dishes: string[]) {
   await page.getByRole('button', { name: /^View cart/ }).click()
   await page.getByRole('dialog', { name: 'Your cart' }).getByRole('button', { name: 'Place order', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`${href}/table$`))
+}
+
+export const STAFF_PASSWORD = 'my-own-password-1'
+
+/** Creates a staff account from /app/staff and returns its mobile number and temporary password. */
+export async function createStaff(page: Page, name: string, role: 'waiter' | 'kitchen' | 'manager') {
+  const mobile = uniqueBdMobile()
+  await page.goto('/app/staff')
+  await page.getByLabel('Name', { exact: true }).fill(name)
+  await page.getByLabel('Mobile number').fill(mobile)
+  await page.getByLabel('Role').selectOption(role)
+  await page.getByRole('button', { name: 'Create account' }).click()
+  const tempPassword = await page.getByLabel('Temporary password', { exact: true }).inputValue()
+  expect(tempPassword).toMatch(/^[A-Za-z0-9]{10}$/)
+  await expect(page.getByRole('cell', { name, exact: true })).toBeVisible()
+  return { mobile, tempPassword }
+}
+
+export async function logIn(page: Page, identifier: string, password: string) {
+  await page.goto('/login')
+  await page.getByLabel('Email or mobile number').fill(identifier)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Log in' }).click()
+}
+
+/** Creates a kitchen or waiter account and signs it in, in its own browser context, past the first-login password change. */
+export async function openStaffSession(
+  browser: Browser,
+  manager: Page,
+  name: string,
+  role: 'kitchen' | 'waiter',
+): Promise<{ context: BrowserContext; page: Page }> {
+  const { mobile, tempPassword } = await createStaff(manager, name, role)
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await logIn(page, mobile, tempPassword)
+  await page.getByLabel('New password', { exact: true }).fill(STAFF_PASSWORD)
+  await page.getByLabel('Confirm new password').fill(STAFF_PASSWORD)
+  await page.getByRole('button', { name: 'Save password' }).click()
+  await expect(page.getByRole('banner').getByText(`${name} · ${role}`)).toBeVisible()
+  return { context, page }
+}
+
+/** Opens a staff screen and waits until its Realtime subscription is live. */
+export async function openLiveScreen(page: Page, path: '/app/kitchen' | '/app/live') {
+  await page.goto(path)
+  await expect(page.getByRole('status', { name: 'Live updates' })).toHaveText('Live', { timeout: 20_000 })
 }

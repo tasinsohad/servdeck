@@ -7,14 +7,23 @@ export default async function StaffHome() {
   const staff = await requireStaff(undefined, { allowMustChangePassword: true })
   if (staff.mustChangePassword) return null // the layout shows the gate; run no queries
 
+  if (staff.role === 'kitchen') {
+    return (
+      <section className="space-y-3">
+        <h1 className="text-xl font-semibold">Welcome, {staff.name}</h1>
+        <p className="text-neutral-600">New orders appear on the kitchen board the moment customers place them.</p>
+        <Link href="/app/kitchen" className="btn">
+          Open the kitchen board
+        </Link>
+      </section>
+    )
+  }
   if (staff.role !== 'manager') {
     return (
       <section>
         <h1 className="text-xl font-semibold">Welcome, {staff.name}</h1>
         <p className="mt-2 text-neutral-600">
-          {staff.role === 'kitchen'
-            ? 'New orders will appear here once your restaurant starts taking QR orders.'
-            : 'Help calls and ready orders will appear here once your restaurant starts taking QR orders.'}
+          Help calls and ready orders will appear here once your restaurant starts taking QR orders.
         </p>
       </section>
     )

@@ -24,6 +24,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     )
   }
   const isManager = staff.role === 'manager'
+  const cooks = staff.role === 'kitchen' || isManager
   return (
     <div className="min-h-screen">
       <header className="flex flex-wrap items-center gap-4 border-b px-4 py-3 print:hidden">
@@ -41,6 +42,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </span>
         <nav className="flex gap-3 text-sm">
           <Link href="/app">Home</Link>
+          {cooks && <Link href="/app/kitchen">Kitchen</Link>}
           {isManager && (
             <>
               <Link href="/app/tables">Tables</Link>
