@@ -1,5 +1,7 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { requireStaff } from '@/lib/auth/staff'
+import { publicImageUrl } from '@/lib/images'
 import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
 import { GateRedirect } from './gate-redirect'
@@ -25,7 +27,18 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen">
       <header className="flex flex-wrap items-center gap-4 border-b px-4 py-3 print:hidden">
-        <span className="font-semibold">{staff.restaurantName}</span>
+        <span className="flex items-center gap-2 font-semibold">
+          {staff.restaurantLogoPath && (
+            <Image
+              src={publicImageUrl(staff.restaurantLogoPath)}
+              alt={`${staff.restaurantName} logo`}
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded object-contain"
+            />
+          )}
+          {staff.restaurantName}
+        </span>
         <nav className="flex gap-3 text-sm">
           <Link href="/app">Home</Link>
           {isManager && (

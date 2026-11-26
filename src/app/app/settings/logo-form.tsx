@@ -1,0 +1,41 @@
+'use client'
+
+import Image from 'next/image'
+import { useActionState } from 'react'
+import { removeLogo, uploadLogo } from './actions'
+import { Field } from '@/components/field'
+import { ConfirmSubmit } from '@/components/confirm-submit'
+import { FormMessage } from '@/components/form-message'
+import { useImageSizeGuard } from '@/components/use-image-size-guard'
+import type { FormState } from '@/lib/forms'
+
+export function LogoForm({ restaurantName, logoUrl }: { restaurantName: string; logoUrl: string | null }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(uploadLogo, {})
+  const guard = useImageSizeGuard()
+  return (
+    <div className="space-y-3">
+      {logoUrl ? (
+        <Image
+          src={logoUrl}
+          alt={`${restaurantName} logo`}
+          width={96}
+          height={96}
+          className="h-24 w-24 rounded-md border object-contain"
+        />
+      ) : (
+        <p className="text-sm text-neutral-600">No logo yet.</p>
+      )}
+      <form action={formAction} onSubmit={guard.onSubmit} className="flex flex-wrap items-end gap-3">
+        <Field label="Logo image" name="logo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" {...guard.inputProps} />
+        <button disabled={pending} className="btn">Upload logo</button>
+      </form>
+      <p className="text-sm text-neutral-600">JPEG, PNG or WebP, up to 5 MB. A square logo looks best.</p>
+      <FormMessage state={guard.error ? { error: guard.error } : state} />
+      {logoUrl && (
+        <form action={removeLogo}>
+          <ConfirmSubmit message="Remove the logo?" className="btn-secondary">Remove logo</ConfirmSubmit>
+        </form>
+      )}
+    </div>
+  )
+}

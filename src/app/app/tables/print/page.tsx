@@ -1,9 +1,11 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import QRCode from 'qrcode'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { sortByLabel } from '@/lib/tables'
 import { tableUrl } from '@/lib/site'
+import { publicImageUrl } from '@/lib/images'
 import { PrintButton } from './print-button'
 
 export default async function PrintQrCodesPage() {
@@ -24,6 +26,8 @@ export default async function PrintQrCodesPage() {
     }),
   )
 
+  const logoUrl = staff.restaurantLogoPath ? publicImageUrl(staff.restaurantLogoPath) : null
+
   return (
     <div>
       <div className="mb-6 flex items-center gap-4 print:hidden">
@@ -43,6 +47,17 @@ export default async function PrintQrCodesPage() {
               data-testid="qr-card"
               className="break-inside-avoid rounded-lg border border-neutral-300 p-6 text-center"
             >
+              {logoUrl && (
+                // eager: lazily loaded images can be missing from the printout
+                <Image
+                  src={logoUrl}
+                  alt={`${staff.restaurantName} logo`}
+                  width={64}
+                  height={64}
+                  loading="eager"
+                  className="mx-auto mb-2 h-16 w-16 object-contain"
+                />
+              )}
               <p className="text-lg font-semibold">{staff.restaurantName}</p>
               <p className="text-3xl font-bold">{card.label}</p>
               <div className="mx-auto my-4 w-48" dangerouslySetInnerHTML={{ __html: card.svg }} />

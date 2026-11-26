@@ -1,28 +1,40 @@
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
+import { publicImageUrl } from '@/lib/images'
 import { SettingsForm } from './settings-form'
+import { LogoForm } from './logo-form'
 
 export default async function SettingsPage() {
   const staff = await requireStaff(['manager'])
   const supabase = await createClient()
   const { data: restaurant, error } = await supabase
     .from('restaurants')
-    .select('name, default_wait_minutes, confirm_first_order, ordering_paused')
+    .select('name, logo_path, default_wait_minutes, confirm_first_order, ordering_paused')
     .eq('id', staff.restaurantId)
     .single()
   if (error) throw error
 
   return (
-    <section className="max-w-md">
-      <h1 className="mb-4 text-xl font-semibold">Settings</h1>
-      <SettingsForm
-        initial={{
-          name: restaurant.name,
-          defaultWaitMinutes: restaurant.default_wait_minutes,
-          confirmFirstOrder: restaurant.confirm_first_order,
-          orderingPaused: restaurant.ordering_paused,
-        }}
-      />
-    </section>
+    <div className="max-w-md space-y-10">
+      <section aria-labelledby="settings-heading">
+        <h1 id="settings-heading" className="mb-4 text-xl font-semibold">Settings</h1>
+        <SettingsForm
+          initial={{
+            name: restaurant.name,
+            defaultWaitMinutes: restaurant.default_wait_minutes,
+            confirmFirstOrder: restaurant.confirm_first_order,
+            orderingPaused: restaurant.ordering_paused,
+          }}
+        />
+      </section>
+      <section aria-labelledby="logo-heading" className="space-y-3">
+        <h2 id="logo-heading" className="text-lg font-semibold">Logo</h2>
+        <p className="text-sm text-neutral-600">Shown in the staff app, on the customer menu and on printed QR cards.</p>
+        <LogoForm
+          restaurantName={restaurant.name}
+          logoUrl={restaurant.logo_path ? publicImageUrl(restaurant.logo_path) : null}
+        />
+      </section>
+    </div>
   )
 }

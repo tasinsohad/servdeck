@@ -15,6 +15,7 @@ export type CurrentStaff = {
   role: StaffRole
   restaurantId: string
   restaurantName: string
+  restaurantLogoPath: string | null
   mustChangePassword: boolean
 }
 
@@ -23,7 +24,7 @@ type Client = Awaited<ReturnType<typeof createClient>>
 async function loadStaffRow(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('staff')
-    .select('id, name, role, active, must_change_password, restaurant_id, restaurants(name)')
+    .select('id, name, role, active, must_change_password, restaurant_id, restaurants(name, logo_path)')
     .eq('user_id', userId)
     .maybeSingle()
   if (error) throw error
@@ -70,6 +71,7 @@ export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
     role: row.role,
     restaurantId: row.restaurant_id,
     restaurantName: row.restaurants?.name ?? '',
+    restaurantLogoPath: row.restaurants?.logo_path ?? null,
     mustChangePassword: row.must_change_password,
   }
 })

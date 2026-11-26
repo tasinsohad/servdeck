@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { signUpManager } from './helpers'
+import { TINY_PNG, addFirstTable, signUpManager } from './helpers'
 
 const WAIT = 'Default wait time (minutes)'
 const CONFIRM = "Waiter confirms a new table's first order"
@@ -31,4 +31,29 @@ test('settings reject an out-of-range wait time and keep what was typed', async 
   await expect(page.locator('form').getByRole('alert')).toHaveText('Wait time must be 1–180 whole minutes')
   await expect(page.getByLabel(WAIT)).toHaveValue('0')
   await expect(page.getByLabel('Restaurant name')).toHaveValue('Kept Name')
+})
+
+test('manager uploads a logo for the staff app, QR cards and customer menu, then removes it', async ({ page }) => {
+  await signUpManager(page, 'Logo Cafe')
+  const href = await addFirstTable(page)
+
+  await page.goto('/app/settings')
+  const logo = page.getByRole('region', { name: 'Logo', exact: true })
+  await expect(logo.getByText('No logo yet.')).toBeVisible()
+  await logo.getByLabel('Logo image').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: TINY_PNG })
+  await logo.getByRole('button', { name: 'Upload logo' }).click()
+  await expect(logo.getByRole('status')).toHaveText('Logo saved')
+  await expect(page.getByRole('banner').getByRole('img', { name: 'Logo Cafe logo' })).toBeVisible()
+
+  await page.goto('/app/tables/print')
+  await expect(page.getByTestId('qr-card').first().getByRole('img', { name: 'Logo Cafe logo' })).toBeVisible()
+
+  await page.goto(href)
+  await expect(page.getByRole('img', { name: 'Logo Cafe logo' })).toBeVisible()
+
+  await page.goto('/app/settings')
+  page.once('dialog', (dialog) => dialog.accept())
+  await logo.getByRole('button', { name: 'Remove logo' }).click()
+  await expect(logo.getByText('No logo yet.')).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('img')).toHaveCount(0)
 })
