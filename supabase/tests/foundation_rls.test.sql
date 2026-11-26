@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(29);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -64,6 +64,17 @@ select is(
   (select name from public.restaurants where id = 'aaaaaaaa-0000-0000-0000-000000000001'),
   'Alpha', 'waiter could not rename the restaurant');
 
+-- Will cannot promote himself
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select lives_ok(
+  $$ update public.staff set role = 'manager' where user_id = auth.uid() $$,
+  'waiter self-promotion runs but matches no rows');
+reset role;
+select is(
+  (select role::text from public.staff where user_id = '00000000-0000-0000-0000-0000000000a2'),
+  'waiter', 'waiter is still a waiter');
+
 -- Ann again: settings yes, status no
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
@@ -79,7 +90,28 @@ select is(
   (select default_wait_minutes from public.restaurants where id = 'aaaaaaaa-0000-0000-0000-000000000001'),
   30, 'wait time was saved');
 
+-- Ann cannot modify another restaurant's rows
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select lives_ok(
+  $$ update public.restaurants set name = 'Pwned' where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  'cross-restaurant restaurant update runs but matches no rows');
+select lives_ok(
+  $$ update public.tables set label = 'Pwned' where restaurant_id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  'cross-restaurant table update runs but matches no rows');
+select lives_ok(
+  $$ update public.staff set name = 'Pwned' where restaurant_id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  'cross-restaurant staff update runs but matches no rows');
+reset role;
+select is((select name from public.restaurants where id = 'bbbbbbbb-0000-0000-0000-000000000002'),
+  'Beta', 'other restaurant name unchanged');
+select is((select label from public.tables where qr_code = 'betacode1'),
+  'B1', 'other restaurant table label unchanged');
+select is((select name from public.staff where user_id = '00000000-0000-0000-0000-0000000000b1'),
+  'Bob', 'other restaurant staff name unchanged');
+
 -- Anonymous customer
+set local request.jwt.claims to '{"role":"anon"}';
 set local role anon;
 select is_empty($$ select id from public.restaurants $$, 'anon cannot read restaurants directly');
 select is(
