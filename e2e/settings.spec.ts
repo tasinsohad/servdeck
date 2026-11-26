@@ -6,7 +6,7 @@ const CONFIRM = "Waiter confirms a new table's first order"
 
 test('manager updates restaurant settings', async ({ page }) => {
   await signUpManager(page, 'Old Name')
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(page.getByLabel(WAIT)).toHaveValue('20')
 
   await page.getByLabel('Restaurant name').fill('New Name')

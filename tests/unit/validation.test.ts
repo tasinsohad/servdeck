@@ -25,6 +25,14 @@ describe('signUpSchema', () => {
     expect(r.success).toBe(false)
     expect(!r.success && r.error.issues[0].message).toBe('Password must be at least 8 characters')
   })
+  it('rejects emails shaped like a staff login', () => {
+    const r = signUpSchema.safeParse({ ...valid, email: '8801712345678@staff.example.com' })
+    expect(r.success).toBe(false)
+    expect(!r.success && r.error.issues[0].message).toBe("This email can't be used to sign up")
+  })
+  it('accepts emails that merely start with digits', () => {
+    expect(signUpSchema.safeParse({ ...valid, email: '8801712@example.com' }).success).toBe(true)
+  })
   it('rejects a bad email', () => {
     expect(signUpSchema.safeParse({ ...valid, email: 'nope' }).success).toBe(false)
   })

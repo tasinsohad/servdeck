@@ -34,6 +34,7 @@ export async function createStaffAccount(_prev: CreateStaffState, form: FormData
     password: tempPassword,
     email_confirm: true, // no email or SMS is ever sent for staff accounts
     user_metadata: { full_name: name },
+    app_metadata: { servdeck_staff: true }, // lets the DB trigger allow this reserved login shape
   })
   if (authError) {
     const taken = authError.code === 'email_exists' || authError.code === 'user_already_exists'

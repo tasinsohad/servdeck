@@ -4,12 +4,16 @@ import { normalizeBdMobile } from './phone'
 const name = (label: string, max: number) =>
   z.string().trim().min(1, `${label} is required`).max(max, `${label} is too long`)
 const email = z.email('Enter a valid email')
+// Logins shaped like 8801XXXXXXXXX@… are reserved for staff accounts (see the reserve_staff_logins migration)
+const signUpEmail = email.refine((value) => !/^8801[3-9][0-9]{8}$/.test(value.split('@')[0]), {
+  message: "This email can't be used to sign up",
+})
 const newPassword = z.string().min(8, 'Password must be at least 8 characters')
 
 export const signUpSchema = z.object({
   restaurantName: name('Restaurant name', 120),
   managerName: name('Your name', 80),
-  email,
+  email: signUpEmail,
   password: newPassword,
 })
 

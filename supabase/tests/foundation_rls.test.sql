@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(40);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -181,6 +181,23 @@ select throws_ok(
   $$ select user_id from public.platform_admins $$,
   '42501', null,
   'staff cannot read platform admins');
+
+-- Reserved staff login emails (as postgres)
+reset role;
+select throws_ok(
+  $$ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', '8801712345678@staff.example.com') $$,
+  'P0001', 'this login is reserved for staff accounts',
+  'a staff-shaped email cannot be registered without staff app metadata');
+select lives_ok(
+  $$ insert into auth.users (id, email, raw_app_meta_data) values ('00000000-0000-0000-0000-0000000000d2', '8801712345679@staff.example.com', '{"servdeck_staff": true}') $$,
+  'a staff-shaped email can be registered with staff app metadata');
+select throws_ok(
+  $$ update auth.users set email = '8801712345670@staff.example.com' where id = '00000000-0000-0000-0000-0000000000b1' $$,
+  'P0001', 'this login is reserved for staff accounts',
+  'an ordinary user cannot change their email to a staff-shaped one');
+select lives_ok(
+  $$ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d3', 'owner-x@example.com') $$,
+  'an ordinary email can still be registered');
 
 select * from finish();
 rollback;
