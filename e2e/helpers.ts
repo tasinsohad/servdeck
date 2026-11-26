@@ -84,3 +84,15 @@ export async function addOption(
   await form.getByRole('button', { name: 'Add option' }).click()
   await expect(region.getByRole('group', { name: `Option ${option.nameEn}`, exact: true })).toBeVisible()
 }
+
+/** Adds table T1 to a new restaurant and returns its customer page path (/t/<code>). */
+export async function addFirstTable(page: Page): Promise<string> {
+  await page.goto('/app/tables')
+  await page.getByLabel('Number of tables to add').fill('1')
+  await page.getByRole('button', { name: 'Add tables' }).click()
+  const link = page.getByRole('link', { name: 'Open T1 customer page' })
+  await expect(link).toBeVisible()
+  const href = await link.getAttribute('href')
+  expect(href).toMatch(/^\/t\/[0-9a-f]{32}$/)
+  return href!
+}
