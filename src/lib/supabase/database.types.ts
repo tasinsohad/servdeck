@@ -232,6 +232,141 @@ export type Database = {
           },
         ];
       };
+      order_items: {
+        Row: {
+          id: string;
+          item_id: string | null;
+          line_total: number | null;
+          name_snapshot_bn: string;
+          name_snapshot_en: string;
+          note: string;
+          options_snapshot: NonNullable<Json>;
+          order_id: string;
+          qty: number;
+          restaurant_id: string;
+          sort: number;
+          unit_price_snapshot: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          item_id?: string | null;
+          line_total?: never;
+          name_snapshot_bn?: string;
+          name_snapshot_en: string;
+          note?: string;
+          options_snapshot?: NonNullable<Json>;
+          order_id: string;
+          qty: number;
+          restaurant_id: string;
+          sort?: number;
+          unit_price_snapshot: number;
+        };
+        Update: {
+          id?: string;
+          item_id?: string | null;
+          line_total?: never;
+          name_snapshot_bn?: string;
+          name_snapshot_en?: string;
+          note?: string;
+          options_snapshot?: NonNullable<Json>;
+          order_id?: string;
+          qty?: number;
+          restaurant_id?: string;
+          sort?: number;
+          unit_price_snapshot?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_items_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_items_order_id_restaurant_id_fkey";
+            columns: ["order_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+          {
+            foreignKeyName: "order_items_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      orders: {
+        Row: {
+          accepted_at: string | null;
+          eta_minutes: number | null;
+          id: string;
+          placed_at: string;
+          ready_at: string | null;
+          reject_reason: string | null;
+          rejected_at: string | null;
+          request_id: string;
+          restaurant_id: string;
+          round_no: number;
+          served_at: string | null;
+          session_id: string;
+          status: Database["public"]["Enums"]["order_status"];
+          total: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          eta_minutes?: number | null;
+          id?: string;
+          placed_at?: string;
+          ready_at?: string | null;
+          reject_reason?: string | null;
+          rejected_at?: string | null;
+          request_id: string;
+          restaurant_id: string;
+          round_no: number;
+          served_at?: string | null;
+          session_id: string;
+          status: Database["public"]["Enums"]["order_status"];
+          total?: number;
+        };
+        Update: {
+          accepted_at?: string | null;
+          eta_minutes?: number | null;
+          id?: string;
+          placed_at?: string;
+          ready_at?: string | null;
+          reject_reason?: string | null;
+          rejected_at?: string | null;
+          request_id?: string;
+          restaurant_id?: string;
+          round_no?: number;
+          served_at?: string | null;
+          session_id?: string;
+          status?: Database["public"]["Enums"]["order_status"];
+          total?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "orders_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_session_id_restaurant_id_fkey";
+            columns: ["session_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "table_sessions";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+        ];
+      };
       platform_admins: {
         Row: {
           user_id: string;
@@ -336,6 +471,65 @@ export type Database = {
           },
         ];
       };
+      table_sessions: {
+        Row: {
+          closed_at: string | null;
+          closed_by: string | null;
+          confirmed_at: string | null;
+          id: string;
+          opened_at: string;
+          paid: boolean;
+          restaurant_id: string;
+          status: Database["public"]["Enums"]["session_status"];
+          table_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          closed_by?: string | null;
+          confirmed_at?: string | null;
+          id?: string;
+          opened_at?: string;
+          paid?: boolean;
+          restaurant_id: string;
+          status?: Database["public"]["Enums"]["session_status"];
+          table_id: string;
+        };
+        Update: {
+          closed_at?: string | null;
+          closed_by?: string | null;
+          confirmed_at?: string | null;
+          id?: string;
+          opened_at?: string;
+          paid?: boolean;
+          restaurant_id?: string;
+          status?: Database["public"]["Enums"]["session_status"];
+          table_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "table_sessions_closed_by_fkey";
+            columns: ["closed_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "table_sessions_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "table_sessions_table_id_restaurant_id_fkey";
+            columns: ["table_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "tables";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+        ];
+      };
       tables: {
         Row: {
           active: boolean;
@@ -406,7 +600,15 @@ export type Database = {
       manages_storage_folder: { Args: { p_name: string }; Returns: boolean };
     };
     Enums: {
+      order_status:
+        | "pending_confirm"
+        | "placed"
+        | "accepted"
+        | "ready"
+        | "served"
+        | "rejected";
       restaurant_status: "active" | "suspended";
+      session_status: "open" | "closed";
       staff_role: "manager" | "kitchen" | "waiter";
     };
     CompositeTypes: {
@@ -538,7 +740,16 @@ export const Constants = {
   },
   public: {
     Enums: {
+      order_status: [
+        "pending_confirm",
+        "placed",
+        "accepted",
+        "ready",
+        "served",
+        "rejected",
+      ],
       restaurant_status: ["active", "suspended"],
+      session_status: ["open", "closed"],
       staff_role: ["manager", "kitchen", "waiter"],
     },
   },

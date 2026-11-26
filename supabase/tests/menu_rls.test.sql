@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(45);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -64,9 +64,21 @@ select throws_ok(
   'a dish cannot be moved to another restaurant');
 select lives_ok(
   $$ update public.menu_items
-     set price = 26000, photo_path = 'a1a1a1a1-0000-0000-0000-000000000001/items/biryani.png'
+     set price = 26000,
+         photo_path = 'a1a1a1a1-0000-0000-0000-000000000001/items/0b9c1f2e-1111-4222-8333-444455556666.png'
      where id = 'd0000000-0000-0000-0000-000000000001' $$,
   'a manager can edit a dish and set a photo in their folder');
+select throws_ok(
+  $$ update public.menu_items set photo_path = 'a1a1a1a1-0000-0000-0000-000000000001/items/biryani.png'
+     where id = 'd0000000-0000-0000-0000-000000000001' $$,
+  '23514', null,
+  'a dish photo is named <uuid>.<jpg|png|webp>');
+select throws_ok(
+  $$ update public.restaurants
+     set logo_path = 'a1a1a1a1-0000-0000-0000-000000000001/logo/0b9c1f2e-1111-4222-8333-444455556666.gif'
+     where id = 'a1a1a1a1-0000-0000-0000-000000000001' $$,
+  '23514', null,
+  'a logo is named <uuid>.<jpg|png|webp>');
 select throws_ok(
   $$ update public.menu_items set photo_path = 'b1b1b1b1-0000-0000-0000-000000000002/items/x.png'
      where id = 'd0000000-0000-0000-0000-000000000001' $$,
@@ -153,7 +165,7 @@ select is(
   '26000', 'prices are in poisha');
 select is(
   public.get_menu_by_qr('aaaaaaaaaaaaaaaaaaaaaaaaaaaa1001') #>> '{categories,0,items,0,photoPath}',
-  'a1a1a1a1-0000-0000-0000-000000000001/items/biryani.png', 'photo paths are included');
+  'a1a1a1a1-0000-0000-0000-000000000001/items/0b9c1f2e-1111-4222-8333-444455556666.png', 'photo paths are included');
 select is(
   public.get_menu_by_qr('aaaaaaaaaaaaaaaaaaaaaaaaaaaa1001') #>> '{categories,0,items,0,groups,0,minSelect}',
   '1', 'option groups carry their rules');
