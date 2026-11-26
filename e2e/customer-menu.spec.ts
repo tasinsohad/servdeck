@@ -72,3 +72,79 @@ test('menu follows the phone language and the EN/বাংলা toggle', async 
   await expect(page.getByRole('article', { name: 'চিকেন বিরিয়ানি', exact: true })).toBeVisible()
   await context.close()
 })
+
+test('the dish sheet enforces required options and the cart survives a reload', async ({ page }) => {
+  await page.goto(menuHref)
+  await page.getByRole('button', { name: 'Add Chicken Biryani', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'Chicken Biryani' })
+  const addButton = sheet.getByRole('button', { name: /^Add to cart/ })
+  await expect(addButton).toHaveText('Add to cart · ৳ 250')
+
+  await addButton.click()
+  await expect(sheet.getByRole('alert')).toHaveText('Choose an option for Size')
+
+  await sheet.getByRole('radio', { name: 'Large', exact: true }).check()
+  await sheet.getByRole('checkbox', { name: 'Raita', exact: true }).check()
+  await sheet.getByRole('button', { name: 'Increase quantity' }).click()
+  await sheet.getByLabel('Note for the kitchen (optional)').fill('no onions')
+  await expect(addButton).toHaveText('Add to cart · ৳ 640')
+  await addButton.click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'Added to cart' })).toBeVisible()
+
+  const viewCart = page.getByRole('button', { name: /^View cart/ })
+  await expect(viewCart).toHaveText('View cart · 2 items · ৳ 640')
+  await page.reload()
+  await expect(viewCart).toHaveText('View cart · 2 items · ৳ 640')
+
+  await viewCart.click()
+  const cart = page.getByRole('dialog', { name: 'Your cart' })
+  const line = cart.getByRole('listitem', { name: 'Chicken Biryani', exact: true })
+  await expect(line).toContainText('Large, Raita')
+  await expect(line).toContainText('Note: no onions')
+  await expect(line).toContainText('৳ 640')
+  await cart.getByRole('button', { name: 'Decrease Chicken Biryani', exact: true }).click()
+  await expect(line).toContainText('৳ 320')
+  await expect(cart).toContainText('Total')
+  await expect(cart.getByRole('button', { name: 'Ordering opens soon' })).toBeDisabled()
+
+  await cart.getByRole('button', { name: 'Remove Chicken Biryani', exact: true }).click()
+  await expect(cart.getByText('Your cart is empty.')).toBeVisible()
+})
+
+test('unavailable dishes cannot be added and drop out of a stored cart', async ({ page }) => {
+  await page.goto(menuHref)
+  await expect(page.getByRole('button', { name: 'Add Fish Curry', exact: true })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Add Mango Lassi', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Mango Lassi' }).getByRole('button', { name: /^Add to cart/ }).click()
+  await expect(page.getByRole('button', { name: /^View cart/ })).toHaveText('View cart · 1 item · ৳ 120')
+
+  await manager.goto('/app/menu')
+  await manager.getByRole('button', { name: 'Mark Mango Lassi unavailable', exact: true }).click()
+  await expect(manager.getByRole('button', { name: 'Mark Mango Lassi available', exact: true })).toBeVisible()
+
+  await page.reload()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Some items were removed from your cart because the menu changed.' }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: /^View cart/ })).toHaveCount(0)
+  await expect(page.getByRole('article', { name: 'Mango Lassi', exact: true })).toContainText('Unavailable today')
+  await expect(page.getByRole('button', { name: 'Add Mango Lassi', exact: true })).toHaveCount(0)
+
+  await manager.getByRole('button', { name: 'Mark Mango Lassi available', exact: true }).click()
+  await expect(manager.getByRole('button', { name: 'Mark Mango Lassi unavailable', exact: true })).toBeVisible()
+})
+
+test('pausing ordering keeps the menu visible but disables adding', async ({ page }) => {
+  await manager.goto('/app/settings')
+  const settings = manager.getByRole('form', { name: 'Restaurant settings' })
+  await settings.getByLabel('Pause ordering (menu stays visible)').check()
+  await settings.getByRole('button', { name: 'Save settings' }).click()
+  await expect(settings.getByRole('status')).toHaveText('Settings saved')
+
+  await page.goto(menuHref)
+  await expect(page.getByRole('status').filter({ hasText: 'Ordering is paused right now' })).toBeVisible()
+  await expect(page.getByRole('article', { name: 'Chicken Biryani', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add Chicken Biryani', exact: true })).toBeDisabled()
+})

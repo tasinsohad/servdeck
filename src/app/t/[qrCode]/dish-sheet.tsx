@@ -1,0 +1,165 @@
+'use client'
+
+import { useState } from 'react'
+import { dictionaries, localized, type Lang } from '@/lib/i18n'
+import { formatTaka } from '@/lib/money'
+import { MAX_QTY, unitPrice, validateSelection, type Selection, type SelectionError } from '@/lib/menu/pricing'
+import { MAX_NOTE, type CartLine } from '@/lib/menu/cart'
+import type { MenuItem, MenuOptionGroup } from '@/lib/menu/types'
+
+type Props = { item: MenuItem; lang: Lang; onAdd: (line: CartLine) => void; onClose: () => void }
+
+export function DishSheet({ item, lang, onAdd, onClose }: Props) {
+  const t = dictionaries[lang]
+  const [selection, setSelection] = useState<Selection>({})
+  const [qty, setQty] = useState(1)
+  const [note, setNote] = useState('')
+  const [errors, setErrors] = useState<SelectionError[]>([])
+
+  const name = localized(lang, item.nameEn, item.nameBn)
+  const description = localized(lang, item.descriptionEn, item.descriptionBn)
+  const chosenIds = item.groups.flatMap((group) => selection[group.id] ?? [])
+  const price = unitPrice(item, chosenIds) * qty
+
+  function choose(group: MenuOptionGroup, optionId: string | null, checked: boolean) {
+    setErrors([])
+    setSelection((current) => {
+      const picked = current[group.id] ?? []
+      if (group.maxSelect === 1) return { ...current, [group.id]: optionId && checked ? [optionId] : [] }
+      if (!optionId) return current
+      return { ...current, [group.id]: checked ? [...picked, optionId] : picked.filter((id) => id !== optionId) }
+    })
+  }
+
+  function errorFor(group: MenuOptionGroup, groupName: string): string | null {
+    const error = errors.find((e) => e.groupId === group.id)
+    if (!error) return null
+    return error.reason === 'too_many'
+      ? t.chooseAtMost(groupName, group.maxSelect)
+      : t.chooseAtLeast(groupName, Math.max(1, group.minSelect))
+  }
+
+  function submit() {
+    const result = validateSelection(item, selection)
+    if (!result.ok) {
+      setErrors(result.errors)
+      return
+    }
+    onAdd({ itemId: item.id, optionIds: result.optionIds, qty, note })
+  }
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dish-sheet-title"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 sm:rounded-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          <h2 id="dish-sheet-title" className="flex-1 text-xl font-semibold">{name}</h2>
+          <button type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">
+            ×
+          </button>
+        </div>
+        {description && <p className="mt-1 text-neutral-600">{description}</p>}
+
+        <form
+          className="mt-4 space-y-5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
+          {item.groups.map((group) => {
+            const groupName = localized(lang, group.nameEn, group.nameBn)
+            const picked = selection[group.id] ?? []
+            const single = group.maxSelect === 1
+            const error = errorFor(group, groupName)
+            return (
+              <fieldset key={group.id} className="space-y-2">
+                <legend className="font-medium">
+                  {groupName}{' '}
+                  <span className="text-sm font-normal text-neutral-600">{t.groupRule(group.minSelect, group.maxSelect)}</span>
+                </legend>
+                {single && group.minSelect === 0 && (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name={group.id}
+                      checked={picked.length === 0}
+                      onChange={() => choose(group, null, true)}
+                    />
+                    {t.none}
+                  </label>
+                )}
+                {group.options.map((option) => {
+                  const checked = picked.includes(option.id)
+                  const full = !single && !checked && picked.length >= group.maxSelect
+                  return (
+                    <div key={option.id} className="flex items-center gap-2">
+                      <label className="flex flex-1 items-center gap-2">
+                        <input
+                          type={single ? 'radio' : 'checkbox'}
+                          name={group.id}
+                          checked={checked}
+                          disabled={full}
+                          onChange={(event) => choose(group, option.id, event.currentTarget.checked)}
+                        />
+                        {localized(lang, option.nameEn, option.nameBn)}
+                      </label>
+                      {option.priceDelta > 0 && (
+                        <span className="whitespace-nowrap text-sm text-neutral-600">+{formatTaka(option.priceDelta)}</span>
+                      )}
+                    </div>
+                  )
+                })}
+                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+              </fieldset>
+            )
+          })}
+
+          <div className="flex items-center gap-3">
+            <span className="font-medium">{t.quantity}</span>
+            <button
+              type="button"
+              aria-label={t.decrease}
+              disabled={qty <= 1}
+              onClick={() => setQty((q) => q - 1)}
+              className="btn-secondary"
+            >
+              −
+            </button>
+            <span className="w-8 text-center">{qty}</span>
+            <button
+              type="button"
+              aria-label={t.increase}
+              disabled={qty >= MAX_QTY}
+              onClick={() => setQty((q) => q + 1)}
+              className="btn-secondary"
+            >
+              +
+            </button>
+          </div>
+
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">{t.noteLabel}</span>
+            <textarea
+              value={note}
+              onChange={(event) => setNote(event.currentTarget.value)}
+              maxLength={MAX_NOTE}
+              rows={2}
+              placeholder={t.notePlaceholder}
+              className="w-full rounded-md border border-neutral-300 px-3 py-2"
+            />
+          </label>
+
+          <button type="submit" className="btn w-full justify-center">
+            {t.addToCart(formatTaka(price))}
+          </button>
+        </form>
+      </div>
+    </div>
+  )
+}
