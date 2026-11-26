@@ -8,7 +8,7 @@ export default async function StaffPage() {
   const supabase = await createClient()
   const { data: team, error } = await supabase
     .from('staff')
-    .select('id, name, role, phone, active, must_change_password')
+    .select('id, name, role, phone, active, must_change_password, is_owner')
     .eq('restaurant_id', me.restaurantId)
     .order('created_at')
   if (error) throw error

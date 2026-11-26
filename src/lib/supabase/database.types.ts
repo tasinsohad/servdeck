@@ -92,6 +92,7 @@ export type Database = {
           active: boolean;
           created_at: string;
           id: string;
+          is_owner: boolean;
           must_change_password: boolean;
           name: string;
           on_shift: boolean;
@@ -105,6 +106,7 @@ export type Database = {
           active?: boolean;
           created_at?: string;
           id?: string;
+          is_owner?: boolean;
           must_change_password?: boolean;
           name: string;
           on_shift?: boolean;
@@ -117,6 +119,7 @@ export type Database = {
           active?: boolean;
           created_at?: string;
           id?: string;
+          is_owner?: boolean;
           must_change_password?: boolean;
           name?: string;
           on_shift?: boolean;

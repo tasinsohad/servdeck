@@ -14,6 +14,7 @@ export type StaffRowData = {
   phone: string | null
   active: boolean
   must_change_password: boolean
+  is_owner: boolean
 }
 
 function statusOf(member: StaffRowData): string {
@@ -33,10 +34,10 @@ export function StaffRow({ member, isMe }: { member: StaffRowData; isMe: boolean
     <tr className="border-b align-top">
       <td className="py-2 pr-4">{member.name}{isMe && ' (you)'}</td>
       <td className="py-2 pr-4">{member.phone ? formatBdMobile(member.phone) : 'Email login'}</td>
-      <td className="py-2 pr-4 capitalize">{member.role}</td>
+      <td className="py-2 pr-4 capitalize">{member.role}{member.is_owner && ' · Owner'}</td>
       <td className="py-2 pr-4">{statusOf(member)}</td>
       <td className="py-2">
-        {!isMe && (
+        {!isMe && !member.is_owner && (
           <div className="flex flex-wrap gap-2">
             {member.phone && (
               <form action={resetAction}>

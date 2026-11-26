@@ -1,12 +1,13 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(36);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'ann@example.com'),
   ('00000000-0000-0000-0000-0000000000b1', 'bob@example.com'),
   ('00000000-0000-0000-0000-0000000000a2', 'will@example.com'),
+  ('00000000-0000-0000-0000-0000000000a3', 'mia@example.com'),
   ('00000000-0000-0000-0000-0000000000c1', 'nina@example.com'),
   ('00000000-0000-0000-0000-0000000000c2', 'ivy@example.com');
 
@@ -14,10 +15,11 @@ insert into public.restaurants (id, name, slug) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'Alpha', 'alpha'),
   ('bbbbbbbb-0000-0000-0000-000000000002', 'Beta', 'beta');
 
-insert into public.staff (restaurant_id, user_id, name, role, phone, must_change_password) values
-  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Ann', 'manager', null, false),
-  ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000b1', 'Bob', 'manager', null, false),
-  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'Will', 'waiter', '+8801700000002', true);
+insert into public.staff (restaurant_id, user_id, name, role, phone, must_change_password, is_owner) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Ann', 'manager', null, false, true),
+  ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000b1', 'Bob', 'manager', null, false, true),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'Will', 'waiter', '+8801700000002', true, false),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a3', 'Mia', 'manager', '+8801700000003', false, false);
 
 insert into public.tables (restaurant_id, label, qr_code, active) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'A1', 'alphacode1', true),
@@ -141,6 +143,37 @@ reset role;
 select is(
   (select must_change_password from public.staff where user_id = '00000000-0000-0000-0000-0000000000a2'),
   false, 'flag cleared');
+
+-- Owner protection
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}';
+select throws_ok(
+  $$ update public.staff set active = false where name = 'Ann' $$,
+  'P0001', 'the restaurant owner cannot be deactivated or demoted',
+  'another manager cannot deactivate the owner');
+select throws_ok(
+  $$ update public.staff set role = 'waiter' where name = 'Ann' $$,
+  'P0001', 'the restaurant owner cannot be deactivated or demoted',
+  'another manager cannot demote the owner');
+select lives_ok(
+  $$ update public.staff set active = false where name = 'Will' $$,
+  'a manager can deactivate a non-owner');
+reset role;
+select is((select active from public.staff where name = 'Will'), false, 'Will was deactivated');
+update public.staff set active = true where name = 'Will';
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select throws_ok(
+  $$ update public.staff set active = false where user_id = auth.uid() $$,
+  'P0001', 'the restaurant owner cannot be deactivated or demoted',
+  'the owner cannot deactivate themself');
+select throws_ok(
+  $$ update public.staff set is_owner = true where name = 'Will' $$,
+  '42501', null,
+  'is_owner cannot be written by app users');
+reset role;
+select is((select is_owner from public.staff where user_id = '00000000-0000-0000-0000-0000000000c1'),
+  true, 'create_restaurant_with_manager makes the creator the owner');
 
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
