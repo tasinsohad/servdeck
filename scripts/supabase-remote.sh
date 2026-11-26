@@ -16,4 +16,6 @@ if [ -z "${SUPABASE_DB_URL:-}" ]; then
   exit 1
 fi
 
-exec npx supabase "$@" --remote="$SUPABASE_DB_URL"
+# --yes: the user approved unattended changes to the servdeck-dev project (2026-11-26).
+# Never point SUPABASE_DB_URL at a database with real data.
+exec npx supabase "$@" --remote="$SUPABASE_DB_URL" --yes
