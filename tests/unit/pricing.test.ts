@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { lineTotal, optionsOf, selectionFromOptionIds, unitPrice, validateSelection, type Selection } from '@/lib/menu/pricing'
+import { isOrderable, lineTotal, optionsOf, selectionFromOptionIds, unitPrice, validateSelection, type Selection } from '@/lib/menu/pricing'
 import { biryani, lassi } from './fixtures/menu'
 
 describe('validateSelection', () => {
@@ -78,5 +78,32 @@ describe('unitPrice and lineTotal', () => {
 describe('optionsOf', () => {
   it('returns the chosen options in menu order', () => {
     expect(optionsOf(biryani, ['egg', 'large']).map((o) => o.nameEn)).toEqual(['Large', 'Boiled egg'])
+  })
+})
+
+describe('isOrderable', () => {
+  const group = biryani.groups[0]
+  const withGroup = (patch: Partial<typeof group>) => ({ ...lassi, groups: [{ ...group, ...patch }] })
+
+  it('accepts dishes whose rules can be met', () => {
+    expect(isOrderable(biryani)).toBe(true)
+    expect(isOrderable(lassi)).toBe(true)
+  })
+
+  it('refuses unavailable dishes', () => {
+    expect(isOrderable({ ...lassi, available: false })).toBe(false)
+  })
+
+  it('refuses a group that requires more options than it has', () => {
+    expect(isOrderable(withGroup({ minSelect: 3, maxSelect: 3 }))).toBe(false)
+    expect(isOrderable(withGroup({ options: [], minSelect: 1 }))).toBe(false)
+  })
+
+  it('refuses a group whose maximum is below its minimum', () => {
+    expect(isOrderable(withGroup({ minSelect: 2, maxSelect: 1 }))).toBe(false)
+  })
+
+  it('accepts a group that requires exactly all its options', () => {
+    expect(isOrderable(withGroup({ minSelect: 2, maxSelect: 2 }))).toBe(true)
   })
 })

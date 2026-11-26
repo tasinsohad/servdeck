@@ -15,7 +15,7 @@ import {
   type Cart,
 } from '@/lib/menu/cart'
 import { MAX_QTY } from '@/lib/menu/pricing'
-import { menu } from './fixtures/menu'
+import { biryani, lassi, menu } from './fixtures/menu'
 
 const large = { itemId: 'biryani', optionIds: ['large', 'raita'], qty: 1, note: 'no onions' }
 
@@ -102,6 +102,21 @@ describe('reconcileCart', () => {
     const result = reconcileCart(cart, menu)
     expect(result.dropped).toBe(4)
     expect(result.cart.lines).toEqual([{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])
+  })
+
+  it('drops dishes whose option rules can never be satisfied', () => {
+    const impossible = { ...lassi, id: 'impossible', groups: [{ ...biryani.groups[0], id: 'g', minSelect: 3, maxSelect: 3 }] }
+    const broken = { ...menu, categories: [{ id: 'x', nameEn: 'X', nameBn: '', items: [impossible, lassi] }] }
+    const cart: Cart = {
+      version: 1,
+      lines: [
+        { itemId: 'impossible', optionIds: [], qty: 1, note: '' },
+        { itemId: 'lassi', optionIds: [], qty: 1, note: '' },
+      ],
+    }
+    const result = reconcileCart(cart, broken)
+    expect(result.dropped).toBe(1)
+    expect(result.cart.lines.map((l) => l.itemId)).toEqual(['lassi'])
   })
 
   it('totals amounts and quantities', () => {

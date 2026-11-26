@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { CustomerMenu, MenuItem, MenuOption } from './types'
-import { MAX_QTY, lineTotal, optionsOf, selectionFromOptionIds, unitPrice, validateSelection } from './pricing'
+import { MAX_QTY, isOrderable, lineTotal, optionsOf, selectionFromOptionIds, unitPrice, validateSelection } from './pricing'
 
 export const MAX_NOTE = 140
 export const MAX_LINES = 50
@@ -120,7 +120,7 @@ export function reconcileCart(cart: Cart, menu: CustomerMenu): ReconciledCart {
   let dropped = 0
   for (const line of cart.lines) {
     const item = items.get(line.itemId)
-    if (!item || !item.available) {
+    if (!item || !isOrderable(item)) {
       dropped += 1
       continue
     }

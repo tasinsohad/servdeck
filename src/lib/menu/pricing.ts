@@ -2,6 +2,14 @@ import type { MenuItem, MenuOption } from './types'
 
 export const MAX_QTY = 20
 
+/** False for a dish customers can never order: unavailable, or an option rule no selection can satisfy. */
+export function isOrderable(item: MenuItem): boolean {
+  if (!item.available) return false
+  return item.groups.every(
+    (group) => group.minSelect <= group.options.length && group.maxSelect >= group.minSelect,
+  )
+}
+
 /** Chosen option ids per option group id. */
 export type Selection = Record<string, string[]>
 
