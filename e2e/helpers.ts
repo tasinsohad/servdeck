@@ -49,3 +49,38 @@ export async function addDish(
   await form.getByRole('button', { name: 'Add dish', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText(`Added ${dish.nameEn}`)
 }
+
+/** A valid 1×1 PNG, generated in memory so no binary fixture is committed. */
+export const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+)
+
+/** Adds an option group on the dish editor page. */
+export async function addOptionGroup(
+  page: Page,
+  group: { nameEn: string; nameBn?: string; min: number; max: number },
+) {
+  const form = page.getByRole('form', { name: 'Add option group' })
+  await form.getByLabel('Group name in English').fill(group.nameEn)
+  await form.getByLabel('Group name in Bangla (optional)').fill(group.nameBn ?? '')
+  await form.getByLabel('Minimum choices').fill(String(group.min))
+  await form.getByLabel('Maximum choices').fill(String(group.max))
+  await form.getByRole('button', { name: 'Add option group' }).click()
+  await expect(page.getByRole('region', { name: `Option group ${group.nameEn}`, exact: true })).toBeVisible()
+}
+
+/** Adds an option to an existing group on the dish editor page. Price is the extra in taka. */
+export async function addOption(
+  page: Page,
+  group: string,
+  option: { nameEn: string; nameBn?: string; price?: string },
+) {
+  const region = page.getByRole('region', { name: `Option group ${group}`, exact: true })
+  const form = region.getByRole('form', { name: 'Add option' })
+  await form.getByLabel('Option name in English').fill(option.nameEn)
+  await form.getByLabel('Option name in Bangla (optional)').fill(option.nameBn ?? '')
+  await form.getByLabel('Extra price (৳)').fill(option.price ?? '0')
+  await form.getByRole('button', { name: 'Add option' }).click()
+  await expect(region.getByRole('group', { name: `Option ${option.nameEn}`, exact: true })).toBeVisible()
+}

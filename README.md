@@ -39,3 +39,7 @@ Staff sign in with their mobile number, which maps to a hidden login email `8801
 | `npm run test:e2e` | End-to-end tests (Playwright) — needs the dev server's Supabase project configured |
 | `npm run db:push` | Apply migrations to the hosted dev database |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the hosted dev database |
+
+## Menu images
+
+`npm run db:push` creates the public Storage bucket `menu-images` (JPEG, PNG or WebP, 5 MB max). Dish photos and logos are uploaded by server actions with the manager's own session; storage policies only let a manager write under their restaurant's folder (`<restaurant_id>/items/…`, `<restaurant_id>/logo/…`). `next.config.ts` lets `next/image` load from `<NEXT_PUBLIC_SUPABASE_URL>/storage/v1/object/public/menu-images/**`, so restart the dev server after changing that URL.

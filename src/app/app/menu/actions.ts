@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
 import { fail, parseId } from '@/lib/actions'
+import { removeImage } from '@/lib/storage'
 import { CATEGORY_FIELDS, DISH_FIELDS, categorySchema, dishSchema } from '@/lib/menu/schemas'
 import { isDirection, moveInOrder, type Direction } from '@/lib/menu/sort'
 
@@ -224,11 +225,18 @@ export async function deleteDish(itemId: string): Promise<void> {
   const id = parseId(itemId)
   if (!id) return
   const supabase = await createClient()
-  // Option groups and options go with it (on delete cascade).
-  const { error } = await supabase.from('menu_items').delete().eq('id', id).eq('restaurant_id', staff.restaurantId)
+  // Option groups and options go with it (on delete cascade); the photo object is deleted after.
+  const { data, error } = await supabase
+    .from('menu_items')
+    .delete()
+    .eq('id', id)
+    .eq('restaurant_id', staff.restaurantId)
+    .select('photo_path')
   if (error) {
     fail('delete dish', error)
     return
   }
+  const photo = data[0]?.photo_path
+  if (photo) await removeImage(supabase, photo)
   revalidatePath(MENU)
 }

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { addCategory, addDish, signUpManager } from './helpers'
+import { TINY_PNG, addCategory, addDish, addOption, addOptionGroup, signUpManager } from './helpers'
 
 test('manager builds a menu of categories and dishes', async ({ page }) => {
   await signUpManager(page, 'Menu Cafe')
@@ -90,4 +90,94 @@ test('availability toggles; only empty categories can be deleted', async ({ page
   page.once('dialog', (dialog) => dialog.accept())
   await mains.getByRole('button', { name: 'Delete category', exact: true }).click()
   await expect(mains).toHaveCount(0)
+})
+
+test('manager edits a dish and manages its option groups', async ({ page }) => {
+  await signUpManager(page)
+  await addCategory(page, 'Mains')
+  await addCategory(page, 'Specials')
+  await addDish(page, { category: 'Mains', nameEn: 'Chicken Biryani', price: '250' })
+  await page.getByRole('link', { name: 'Edit Chicken Biryani', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Chicken Biryani' })).toBeVisible()
+
+  const details = page.getByRole('form', { name: 'Dish details' })
+  await details.getByLabel('Category').selectOption({ label: 'Specials' })
+  await details.getByLabel('Name in Bangla (optional)').fill('চিকেন বিরিয়ানি')
+  await details.getByLabel('Description in English (optional)').fill('Fragrant rice with tender chicken')
+  await details.getByLabel('Price (৳)').fill('260.50')
+  await details.getByRole('button', { name: 'Save dish' }).click()
+  await expect(details.getByRole('status')).toHaveText('Dish saved')
+  await page.reload()
+  await expect(details.getByLabel('Price (৳)')).toHaveValue('260.50')
+  await expect(details.getByLabel('Name in Bangla (optional)')).toHaveValue('চিকেন বিরিয়ানি')
+  await expect(details.getByLabel('Category').locator('option:checked')).toHaveText('Specials')
+
+  const addGroup = page.getByRole('form', { name: 'Add option group' })
+  await addGroup.getByLabel('Group name in English').fill('Size')
+  await addGroup.getByLabel('Minimum choices').fill('2')
+  await addGroup.getByLabel('Maximum choices').fill('1')
+  await addGroup.getByRole('button', { name: 'Add option group' }).click()
+  await expect(addGroup.getByRole('alert')).toHaveText("Minimum choices can't be more than maximum")
+  await expect(addGroup.getByLabel('Group name in English')).toHaveValue('Size')
+  await expect(addGroup.getByLabel('Minimum choices')).toHaveValue('2')
+
+  await addOptionGroup(page, { nameEn: 'Size', min: 1, max: 1 })
+  const size = page.getByRole('region', { name: 'Option group Size', exact: true })
+  await expect(size).toContainText('Required · choose 1')
+  await expect(size).toContainText("Customers can't order this dish until this group has at least 1 option.")
+  await addOption(page, 'Size', { nameEn: 'Regular', price: '0' })
+  await addOption(page, 'Size', { nameEn: 'Large', price: '50' })
+  await expect(size).not.toContainText("Customers can't order this dish")
+
+  const large = size.getByRole('group', { name: 'Option Large', exact: true })
+  await large.getByLabel('Extra price (৳)').fill('60')
+  await large.getByRole('button', { name: 'Save option' }).click()
+  await expect(large.getByRole('status')).toHaveText('Option saved')
+  await size.getByRole('group', { name: 'Option Regular', exact: true }).getByRole('button', { name: 'Delete option' }).click()
+  await expect(size.getByRole('group', { name: 'Option Regular', exact: true })).toHaveCount(0)
+  await page.reload()
+  await expect(large.getByLabel('Extra price (৳)')).toHaveValue('60')
+
+  await addOptionGroup(page, { nameEn: 'Extras', min: 0, max: 2 })
+  const extras = page.getByRole('region', { name: 'Option group Extras', exact: true })
+  await expect(extras).toContainText('Optional · choose up to 2')
+  page.once('dialog', (dialog) => dialog.accept())
+  await extras.getByRole('button', { name: 'Delete group' }).click()
+  await expect(extras).toHaveCount(0)
+})
+
+test('manager uploads, replaces and removes a dish photo', async ({ page }) => {
+  await signUpManager(page)
+  await addCategory(page, 'Mains')
+  await addDish(page, { category: 'Mains', nameEn: 'Chicken Biryani', price: '250' })
+  await page.getByRole('link', { name: 'Edit Chicken Biryani', exact: true }).click()
+
+  const photo = page.getByRole('region', { name: 'Photo', exact: true })
+  await expect(photo.getByText('No photo yet.')).toBeVisible()
+
+  await photo.getByLabel('Dish photo').setInputFiles({
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('not an image'),
+  })
+  await photo.getByRole('button', { name: 'Upload photo' }).click()
+  await expect(photo.getByRole('alert')).toHaveText('Upload a JPEG, PNG or WebP image')
+
+  await photo.getByLabel('Dish photo').setInputFiles({ name: 'dish.png', mimeType: 'image/png', buffer: TINY_PNG })
+  await photo.getByRole('button', { name: 'Upload photo' }).click()
+  await expect(photo.getByRole('status')).toHaveText('Photo saved')
+  const img = photo.getByRole('img', { name: 'Photo of Chicken Biryani' })
+  await expect(img).toBeVisible()
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+  const firstSrc = await img.getAttribute('src')
+
+  // replacing gives the photo a new object path
+  await photo.getByLabel('Dish photo').setInputFiles({ name: 'dish2.png', mimeType: 'image/png', buffer: TINY_PNG })
+  await photo.getByRole('button', { name: 'Upload photo' }).click()
+  await expect(img).not.toHaveAttribute('src', firstSrc!)
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await photo.getByRole('button', { name: 'Remove photo' }).click()
+  await expect(photo.getByText('No photo yet.')).toBeVisible()
+  await expect(photo.getByRole('img')).toHaveCount(0)
 })
