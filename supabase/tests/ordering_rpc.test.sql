@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(83);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -171,6 +171,13 @@ select is(
     '[{"itemId":"2e000000-0000-0000-0000-000000000001","nameEn":"Biryani","nameBn":"বিরিয়ানি","unitPrice":30000,"qty":2,"note":"no onions","options":[{"id":"2e200000-0000-0000-0000-000000000002","nameEn":"Large","nameBn":"বড়","priceDelta":5000}]}]'
   ) ->> 'duplicate',
   'true', 'but a retry of an order that went through still gets it');
+select is(
+  public.place_order('aaaaaaaaaaaaaaaaaaaaaaaaaaaa3001', '9a000000-0000-0000-0000-000000000001', '[]'::jsonb) ->> 'duplicate',
+  'true', 'even when the retry''s lines no longer make an order');
+select is(
+  (public.place_order('aaaaaaaaaaaaaaaaaaaaaaaaaaaa3001', '9a000000-0000-0000-0000-000000000001', '[]'::jsonb) ->> 'orderId')::uuid,
+  (select id from public.orders where request_id = '9a000000-0000-0000-0000-000000000001'),
+  'and it is the same order');
 reset role;
 update public.restaurants set ordering_paused = false where id = '2a2a2a2a-0000-0000-0000-000000000001';
 set local role service_role;
@@ -291,6 +298,11 @@ select is(
   (select available from public.menu_items where id = '2e000000-0000-0000-0000-000000000003'),
   true, 'the dish is available again');
 
+-- A second order of the same waiting tab
+insert into public.orders (restaurant_id, session_id, round_no, request_id, status)
+select o.restaurant_id, o.session_id, 2, '9c000000-0000-0000-0000-000000000001', 'pending_confirm'
+from public.orders o where o.request_id = '9a000000-0000-0000-0000-000000000008';
+
 -- Will, waiter at Alpha
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"20000000-0000-0000-0000-0000000000a3","role":"authenticated"}';
@@ -303,6 +315,13 @@ select is(
    from public.orders o join public.table_sessions s on s.id = o.session_id
    where o.request_id = '9a000000-0000-0000-0000-000000000008'),
   'placed:true', 'the order goes to the kitchen and the tab is trusted from now on');
+select is(
+  (select status::text from public.orders where request_id = '9c000000-0000-0000-0000-000000000001'),
+  'placed', 'and the tab''s other waiting order is released with it');
+select is(
+  (select count(*)::int from public.orders where session_id = (select session_id from public.orders where request_id = '9c000000-0000-0000-0000-000000000001') and status = 'pending_confirm'),
+  0, 'so nothing is left waiting on that tab');
+update public.orders set status = 'rejected', rejected_at = now(), reject_reason = 'test' where request_id = '9c000000-0000-0000-0000-000000000001';
 set local role authenticated;
 select throws_ok(
   $$ select public.accept_order((select id from public.orders where request_id = '9a000000-0000-0000-0000-000000000008'), 20) $$,

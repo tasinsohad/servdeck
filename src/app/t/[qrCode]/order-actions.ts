@@ -12,7 +12,9 @@ import { loadTab } from './load'
 /**
  * Places the cart as an order for the table behind qrCode. Every price comes from the menu read here,
  * never from the browser: place_order() is executable by the service role only, so this action is the
- * one place that decides what an order costs. The same requestId always returns the same order.
+ * one place that decides what an order costs. The same requestId always returns the same order: a retry
+ * after a lost response gets the existing order even if the menu has changed or ordering was paused since,
+ * because place_order() looks the request up before it checks anything else (see existingOrderId).
  */
 export async function placeOrder(qrCode: string, requestId: string, lines: unknown): Promise<PlaceOrderResult> {
   if (typeof qrCode !== 'string') return { ok: false, error: 'inactive' }
@@ -32,13 +34,14 @@ export async function placeOrder(qrCode: string, requestId: string, lines: unkno
   }
   const menu = parsed.data
   if (!menu) return { ok: false, error: 'inactive' }
-  if (menu.restaurant.orderingPaused) return { ok: false, error: 'paused' }
-
-  const built = buildOrder(menu, lines)
-  if (!built.ok) {
-    return built.reason === 'lines'
-      ? { ok: false, error: 'lines', problems: built.problems }
-      : { ok: false, error: 'invalid' }
+  const built = menu.restaurant.orderingPaused ? null : buildOrder(menu, lines)
+  if (built && !built.ok && built.reason === 'invalid') return { ok: false, error: 'invalid' }
+  if (!built || !built.ok) {
+    // Nothing orderable now. A retry of an order that already went through still succeeds.
+    const existing = await existingOrderId(qrCode, id)
+    if (existing) return { ok: true, orderId: existing }
+    if (!built) return { ok: false, error: 'paused' }
+    return { ok: false, error: 'lines', problems: built.reason === 'lines' ? built.problems : [] }
   }
 
   const { data: placed, error: placeError } = await createAdminClient().rpc('place_order', {
@@ -58,6 +61,22 @@ export async function placeOrder(qrCode: string, requestId: string, lines: unkno
     return { ok: false, error: 'failed' }
   }
   return { ok: true, orderId: result.data.orderId }
+}
+
+/**
+ * The order a retried request already placed, if any. place_order() with no lines returns the existing order
+ * for a known request id (duplicate) and otherwise refuses (invalid_lines, ordering_paused, ...), which
+ * places nothing. Null for anything but a duplicate.
+ */
+async function existingOrderId(qrCode: string, requestId: string): Promise<string | null> {
+  const { data, error } = await createAdminClient().rpc('place_order', {
+    p_code: qrCode,
+    p_request_id: requestId,
+    p_lines: [],
+  })
+  if (error) return null
+  const result = placedOrderSchema.safeParse(data)
+  return result.success && result.data.duplicate ? result.data.orderId : null
 }
 
 /** The customer's tab, polled by My table. { ok: false } when the code stopped working or the read failed. */

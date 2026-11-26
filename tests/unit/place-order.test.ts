@@ -8,13 +8,21 @@ const state = vi.hoisted(() => ({
   menu: null as unknown,
   placed: null as unknown,
   placeError: null as DbError | null,
+  /** place_order() with no lines (the retry probe). */
+  probe: null as unknown,
+  probeError: null as DbError | null,
+  tab: null as unknown,
+  tabError: null as DbError | null,
   placeCalls: [] as { fn: string; args: Record<string, unknown> }[],
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    rpc: async (fn: string) =>
-      fn === 'get_menu_by_qr' ? { data: state.menu, error: null } : { data: null, error: { message: `unexpected ${fn}` } },
+    rpc: async (fn: string) => {
+      if (fn === 'get_menu_by_qr') return { data: state.menu, error: null }
+      if (fn === 'get_tab_by_qr') return { data: state.tab, error: state.tabError }
+      return { data: null, error: { message: `unexpected ${fn}` } }
+    },
   }),
 }))
 
@@ -22,12 +30,13 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     rpc: async (fn: string, args: Record<string, unknown>) => {
       state.placeCalls.push({ fn, args })
+      if (Array.isArray(args.p_lines) && args.p_lines.length === 0) return { data: state.probe, error: state.probeError }
       return { data: state.placed, error: state.placeError }
     },
   }),
 }))
 
-import { placeOrder } from '@/app/t/[qrCode]/order-actions'
+import { placeOrder, fetchTab } from '@/app/t/[qrCode]/order-actions'
 
 const CODE = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaa1001'
 const REQUEST = '6f9619ff-8b86-4011-b42d-00c04fc964ff'
@@ -38,6 +47,10 @@ beforeEach(() => {
   state.placed = { orderId: ORDER, status: 'placed', duplicate: false }
   state.placeError = null
   state.placeCalls = []
+  state.probe = null
+  state.probeError = { code: '22023', message: 'invalid_lines' }
+  state.tab = null
+  state.tabError = null
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -75,7 +88,8 @@ describe('placeOrder', () => {
   it('refuses lines the menu cannot serve without calling place_order', async () => {
     const result = await placeOrder(CODE, REQUEST, [{ itemId: 'fish', optionIds: [], qty: 1, note: '' }])
     expect(result).toEqual({ ok: false, error: 'lines', problems: [{ key: 'fish||', itemId: 'fish', reason: 'unavailable' }] })
-    expect(state.placeCalls).toEqual([])
+    // only the retry probe (no lines) reached place_order
+    expect(state.placeCalls.map((c) => c.args.p_lines)).toEqual([[]])
   })
 
   it('refuses while ordering is paused', async () => {
@@ -86,6 +100,45 @@ describe('placeOrder', () => {
       ok: false,
       error: 'paused',
     })
+    expect(state.placeCalls.every((c) => (c.args.p_lines as unknown[]).length === 0)).toBe(true)
+  })
+
+  it('returns the existing order when a lost-response retry meets a dish that has since sold out', async () => {
+    state.probeError = null
+    state.probe = { orderId: ORDER, status: 'placed', duplicate: true }
+    expect(await placeOrder(CODE, REQUEST, [{ itemId: 'fish', optionIds: [], qty: 1, note: '' }])).toEqual({
+      ok: true,
+      orderId: ORDER,
+    })
+  })
+
+  it('returns the existing order when a lost-response retry meets a pause', async () => {
+    const paused: CustomerMenu = structuredClone(menu)
+    paused.restaurant.orderingPaused = true
+    state.menu = paused
+    state.probeError = null
+    state.probe = { orderId: ORDER, status: 'placed', duplicate: true }
+    expect(await placeOrder(CODE, REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])).toEqual({
+      ok: true,
+      orderId: ORDER,
+    })
+  })
+
+  it('still refuses a new request with an unorderable cart', async () => {
+    state.probeError = null
+    state.probe = null
+    const result = await placeOrder(CODE, REQUEST, [{ itemId: 'fish', optionIds: [], qty: 1, note: '' }])
+    expect(result).toMatchObject({ ok: false, error: 'lines' })
+    state.probeError = { code: 'P0001', message: 'ordering_paused' }
+    expect(await placeOrder(CODE, REQUEST, [{ itemId: 'fish', optionIds: [], qty: 1, note: '' }])).toMatchObject({
+      ok: false,
+      error: 'lines',
+    })
+  })
+
+  it('refuses malformed lines as invalid', async () => {
+    expect(await placeOrder(CODE, REQUEST, 'nope')).toEqual({ ok: false, error: 'invalid' })
+    expect(await placeOrder(CODE, REQUEST, [])).toEqual({ ok: false, error: 'invalid' })
     expect(state.placeCalls).toEqual([])
   })
 
@@ -129,5 +182,23 @@ describe('placeOrder', () => {
       error: 'failed',
     })
     expect(console.error).toHaveBeenCalledWith('place order failed', 'XX000', 'connection reset')
+  })
+})
+
+describe('fetchTab', () => {
+  it('returns the snapshot', async () => {
+    state.tab = { now: '2026-01-01T00:00:00Z', tab: null }
+    expect(await fetchTab(CODE)).toEqual({ ok: true, snapshot: { now: '2026-01-01T00:00:00Z', tab: null } })
+  })
+
+  it('reports an unknown code', async () => {
+    state.tab = null
+    expect(await fetchTab(CODE)).toEqual({ ok: false })
+  })
+
+  it('hides a failed read', async () => {
+    state.tabError = { message: 'boom' }
+    expect(await fetchTab(CODE)).toEqual({ ok: false })
+    expect(console.error).toHaveBeenCalled()
   })
 })
