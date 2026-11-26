@@ -15,11 +15,11 @@ The spec covers six subsystems. Each gets its own implementation plan, written *
 
 Plans 5 and 6 are independent of each other and of Plan 4, so they can be built in parallel once their dependencies land.
 
-## Carry-forward constraints (from Plan 2's final review)
+## Carry-forward constraints (from the Plan 2 and Plan 3 final reviews)
 
 Put these in the Global Constraints of the plan named.
 
-**Plan 3 (Ordering loop)**
+**Plan 3 (Ordering loop)** — done; all items below landed.
 - `order_items.item_id` must not block deleting a dish: use `on delete set null` (order lines already snapshot name, price and options), never the default NO ACTION — `deleteDish` is a void action and would otherwise fail silently.
 - `placeOrder` must **reject** with a per-line reason (dish unavailable / gone, option invalid, `isOrderable` false), not silently drop lines like the client's `reconcileCart`. Reuse `validateSelection` (always before `unitPrice`), `lineTotal`, `isOrderable` and `cleanNote` from `src/lib/menu/*` and `src/lib/money.ts`; merge or tolerate duplicate cart lines.
 - Parse `get_menu_by_qr` JSON with a zod schema wherever pricing depends on it (the customer page currently casts it).
@@ -28,8 +28,18 @@ Put these in the Global Constraints of the plan named.
 - First migration also folds in: strict photo/logo path CHECKs (`^<rid>/(items|logo)/<uuid>.(jpg|png|webp)$`) and `restaurant_id` indexes on `option_groups`/`options`.
 - Customer flow polish deferred to Plan 3: bilingual `error.tsx` on `/t/[qrCode]`, sold-out card styling without `opacity-50`, clearing the "Added to cart" status, no scroll lock / backdrop-discard on the dish sheet, Bangla dish-sheet e2e, focus fallback when the cart empties while the cart panel is open, skip option groups that have no options in the dish sheet.
 
-**Plan 4 (Waiters & help calls)** — UX pass on void server actions that fail silently (table toggle/regenerate, dish availability/move/delete, staff deactivate, logo remove) and visible-text vs aria-label mismatches; flag dishes customers can't order ("Needs options", via `isOrderable`) in the manager's menu list.
+**Plan 4 (Waiters & help calls)**
+- UX pass on void server actions that fail silently (table toggle/regenerate, dish availability/move/delete, staff deactivate, logo remove) and visible-text vs aria-label mismatches; flag dishes customers can't order ("Needs options", via `isOrderable`) in the manager's menu list.
+- Help calls need a tab without an order: extract the "join the open tab or open one" logic from `place_order` into an internal definer helper; a help call must not set `confirmed_at`.
+- `help_calls` follows the ordering pattern: composite `(session_id, restaurant_id)` FK, SELECT-only RLS, definer RPCs, explicit revokes for `anon`/`authenticated`, added to `supabase_realtime` and to `LiveUpdates`' tables; **no hard deletes** on any published table (Realtime DELETE events aren't RLS-filtered).
+- The "Waiter notified → On the way" text on the customer page needs a persistent live region; add per-round status announcements on My table at the same time. Show the inactive notice (not "Couldn't refresh") when the code is disabled mid-visit; back off My table polling when every order is settled.
+- Reuse the kitchen chime for waiter calls, but wrap `AudioContext` creation in try/catch with a `webkitAudioContext` fallback first; show `CLOSED` as "Reconnecting…" in `LiveUpdates`.
+- "Order ready" push is sent from the `markOrderReady` server action after the RPC succeeds (not from a DB trigger).
+- Manager overview ("today" in Asia/Dhaka): add indexes `table_sessions (restaurant_id, closed_at) where status = 'closed'` and `orders (restaurant_id, placed_at)`; consider "Close without payment" for all-rejected/prank tabs (today they close as paid ৳0).
+- Cap `qrCode` length (64) in anon server actions; log `request_conflict`; extend RPC pgTAP (cross-restaurant reject/ready/served, inactive staff, inactive table/suspended restaurant, 51 lines, eta 0, reason > 140, closed tab excluded from `get_tab_by_qr`) and order-schema negative tests; kitchen `LiveUpdates` should also watch `menu_items`; customer polish: `scrollbar-gutter: stable`, cart panel drag-release on backdrop.
 
 **Plan 6 (Platform admin)**
 - "Release a mobile number held by a deactivated account" conflicts with the `keep_staff_logins` trigger (staff login emails can't change in place): implement release by deleting the auth user (service role), or add an explicit service-role bypass to the trigger.
-- Storage hygiene for open signup: per-restaurant object quota, an orphan-object sweep, and restricting uploads to `items/` and `logo/` subfolders.
+- Storage hygiene for open signup: per-restaurant object quota, an orphan-object sweep, and restricting uploads to `items/` and `logo/` subfolders (rewrite the `menu_rls` folder tests to isolate the folder check).
+- Suspension must freeze staff actions too: `acting_staff_id`/`is_staff_of` currently ignore `restaurants.status`.
+- Index `table_sessions.closed_by` before releasing numbers by deleting auth users (the set-null cascade scans it).
