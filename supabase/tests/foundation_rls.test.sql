@@ -1,0 +1,121 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(21);
+
+-- Fixtures (run as postgres, which bypasses RLS)
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000a1', 'ann@example.com'),
+  ('00000000-0000-0000-0000-0000000000b1', 'bob@example.com'),
+  ('00000000-0000-0000-0000-0000000000a2', 'will@example.com'),
+  ('00000000-0000-0000-0000-0000000000c1', 'nina@example.com'),
+  ('00000000-0000-0000-0000-0000000000c2', 'ivy@example.com');
+
+insert into public.restaurants (id, name, slug) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Alpha', 'alpha'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'Beta', 'beta');
+
+insert into public.staff (restaurant_id, user_id, name, role, phone, must_change_password) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Ann', 'manager', null, false),
+  ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000b1', 'Bob', 'manager', null, false),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'Will', 'waiter', '+8801700000002', true);
+
+insert into public.tables (restaurant_id, label, qr_code, active) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'A1', 'alphacode1', true),
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'A2', 'alphacode2', false),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'B1', 'betacode1', true);
+
+-- Nina (no restaurant yet) signs up
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+select lives_ok(
+  $$ select public.create_restaurant_with_manager('Gamma', 'gamma', 'Nina') $$,
+  'a new user can create a restaurant');
+select throws_ok(
+  $$ select public.create_restaurant_with_manager('Gamma 2', 'gamma-2', 'Nina') $$,
+  'P0001', 'user already belongs to a restaurant',
+  'a user cannot create a second restaurant');
+
+-- Ann, manager of Alpha
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select is((select count(*)::int from public.restaurants), 1, 'manager sees only their restaurant');
+select lives_ok(
+  $$ insert into public.tables (restaurant_id, label) values ('aaaaaaaa-0000-0000-0000-000000000001', 'T1') $$,
+  'manager can add a table to their restaurant');
+select throws_ok(
+  $$ insert into public.tables (restaurant_id, label) values ('bbbbbbbb-0000-0000-0000-000000000002', 'X') $$,
+  '42501', null,
+  'manager cannot add a table to another restaurant');
+select is(
+  (select count(*)::int from public.tables where restaurant_id = 'bbbbbbbb-0000-0000-0000-000000000002'),
+  0, 'manager cannot see another restaurant''s tables');
+
+-- Will, waiter at Alpha
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select is((select count(*)::int from public.tables), 3, 'waiter can read their restaurant''s tables');
+select throws_ok(
+  $$ insert into public.tables (restaurant_id, label) values ('aaaaaaaa-0000-0000-0000-000000000001', 'W1') $$,
+  '42501', null,
+  'waiter cannot add tables');
+select lives_ok(
+  $$ update public.restaurants set name = 'Hacked' where id = 'aaaaaaaa-0000-0000-0000-000000000001' $$,
+  'waiter update runs but matches no rows');
+reset role;
+select is(
+  (select name from public.restaurants where id = 'aaaaaaaa-0000-0000-0000-000000000001'),
+  'Alpha', 'waiter could not rename the restaurant');
+
+-- Ann again: settings yes, status no
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select throws_ok(
+  $$ update public.restaurants set status = 'active' where id = 'aaaaaaaa-0000-0000-0000-000000000001' $$,
+  '42501', null,
+  'manager cannot change restaurant status');
+select lives_ok(
+  $$ update public.restaurants set default_wait_minutes = 30 where id = 'aaaaaaaa-0000-0000-0000-000000000001' $$,
+  'manager can change the default wait time');
+reset role;
+select is(
+  (select default_wait_minutes from public.restaurants where id = 'aaaaaaaa-0000-0000-0000-000000000001'),
+  30, 'wait time was saved');
+
+-- Anonymous customer
+set local role anon;
+select is_empty($$ select id from public.restaurants $$, 'anon cannot read restaurants directly');
+select is(
+  (select table_label from public.get_table_by_qr('alphacode1')),
+  'A1', 'anon can look up an active table by QR code');
+select is_empty(
+  $$ select * from public.get_table_by_qr('alphacode2') $$,
+  'inactive table QR code returns nothing');
+
+-- Staff accounts are never created from the browser
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select throws_ok(
+  $$ insert into public.staff (restaurant_id, user_id, name, role)
+     values ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c2', 'Ivy', 'manager') $$,
+  '42501', null,
+  'a manager cannot insert staff rows directly');
+
+-- First-login password flag
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select throws_ok(
+  $$ update public.staff set must_change_password = false where user_id = auth.uid() $$,
+  '42501', null,
+  'staff cannot write the flag column directly');
+select lives_ok($$ select public.clear_must_change_password() $$, 'staff can clear their own flag');
+reset role;
+select is(
+  (select must_change_password from public.staff where user_id = '00000000-0000-0000-0000-0000000000a2'),
+  false, 'flag cleared');
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select throws_ok(
+  $$ select user_id from public.platform_admins $$,
+  '42501', null,
+  'staff cannot read platform admins');
+
+select * from finish();
+rollback;
