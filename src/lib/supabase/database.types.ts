@@ -34,6 +34,204 @@ export type Database = {
   };
   public: {
     Tables: {
+      menu_categories: {
+        Row: {
+          created_at: string;
+          id: string;
+          name_bn: string;
+          name_en: string;
+          restaurant_id: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name_bn?: string;
+          name_en: string;
+          restaurant_id: string;
+          sort?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name_bn?: string;
+          name_en?: string;
+          restaurant_id?: string;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_categories_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_items: {
+        Row: {
+          available: boolean;
+          category_id: string;
+          created_at: string;
+          description_bn: string;
+          description_en: string;
+          id: string;
+          name_bn: string;
+          name_en: string;
+          photo_path: string | null;
+          price: number;
+          restaurant_id: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          available?: boolean;
+          category_id: string;
+          created_at?: string;
+          description_bn?: string;
+          description_en?: string;
+          id?: string;
+          name_bn?: string;
+          name_en: string;
+          photo_path?: string | null;
+          price: number;
+          restaurant_id: string;
+          sort?: number;
+        };
+        Update: {
+          available?: boolean;
+          category_id?: string;
+          created_at?: string;
+          description_bn?: string;
+          description_en?: string;
+          id?: string;
+          name_bn?: string;
+          name_en?: string;
+          photo_path?: string | null;
+          price?: number;
+          restaurant_id?: string;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_category_id_restaurant_id_fkey";
+            columns: ["category_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_categories";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+          {
+            foreignKeyName: "menu_items_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      option_groups: {
+        Row: {
+          created_at: string;
+          id: string;
+          item_id: string;
+          max_select: number;
+          min_select: number;
+          name_bn: string;
+          name_en: string;
+          restaurant_id: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          item_id: string;
+          max_select?: number;
+          min_select?: number;
+          name_bn?: string;
+          name_en: string;
+          restaurant_id: string;
+          sort?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          item_id?: string;
+          max_select?: number;
+          min_select?: number;
+          name_bn?: string;
+          name_en?: string;
+          restaurant_id?: string;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "option_groups_item_id_restaurant_id_fkey";
+            columns: ["item_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+          {
+            foreignKeyName: "option_groups_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      options: {
+        Row: {
+          created_at: string;
+          group_id: string;
+          id: string;
+          name_bn: string;
+          name_en: string;
+          price_delta: number;
+          restaurant_id: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          group_id: string;
+          id?: string;
+          name_bn?: string;
+          name_en: string;
+          price_delta?: number;
+          restaurant_id: string;
+          sort?: number;
+        };
+        Update: {
+          created_at?: string;
+          group_id?: string;
+          id?: string;
+          name_bn?: string;
+          name_en?: string;
+          price_delta?: number;
+          restaurant_id?: string;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "options_group_id_restaurant_id_fkey";
+            columns: ["group_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "option_groups";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+          {
+            foreignKeyName: "options_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       platform_admins: {
         Row: {
           user_id: string;
@@ -191,6 +389,7 @@ export type Database = {
         };
         Returns: string;
       };
+      get_menu_by_qr: { Args: { p_code: string }; Returns: Json };
       get_table_by_qr: {
         Args: { p_code: string };
         Returns: {
@@ -204,6 +403,7 @@ export type Database = {
       };
       is_manager_of: { Args: { r: string }; Returns: boolean };
       is_staff_of: { Args: { r: string }; Returns: boolean };
+      manages_storage_folder: { Args: { p_name: string }; Returns: boolean };
     };
     Enums: {
       restaurant_status: "active" | "suspended";
