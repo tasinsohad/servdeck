@@ -26,9 +26,9 @@ Put these in the Global Constraints of the plan named.
 - Order totals and line amounts: `bigint` poisha (worst case `unitPrice × qty` exceeds int4).
 - Server-side note length is counted in code points (Postgres `char_length`), matching `cleanNote`.
 - First migration also folds in: strict photo/logo path CHECKs (`^<rid>/(items|logo)/<uuid>.(jpg|png|webp)$`) and `restaurant_id` indexes on `option_groups`/`options`.
-- Customer flow polish deferred to Plan 3: bilingual `error.tsx` on `/t/[qrCode]`, sold-out card styling without `opacity-50`, clearing the "Added to cart" status, no scroll lock / backdrop-discard on the dish sheet, Bangla dish-sheet e2e.
+- Customer flow polish deferred to Plan 3: bilingual `error.tsx` on `/t/[qrCode]`, sold-out card styling without `opacity-50`, clearing the "Added to cart" status, no scroll lock / backdrop-discard on the dish sheet, Bangla dish-sheet e2e, focus fallback when the cart empties while the cart panel is open, skip option groups that have no options in the dish sheet.
 
-**Plan 4 (Waiters & help calls)** — UX pass on void server actions that fail silently (table toggle/regenerate, dish availability/move/delete, staff deactivate, logo remove) and visible-text vs aria-label mismatches.
+**Plan 4 (Waiters & help calls)** — UX pass on void server actions that fail silently (table toggle/regenerate, dish availability/move/delete, staff deactivate, logo remove) and visible-text vs aria-label mismatches; flag dishes customers can't order ("Needs options", via `isOrderable`) in the manager's menu list.
 
 **Plan 6 (Platform admin)**
 - "Release a mobile number held by a deactivated account" conflicts with the `keep_staff_logins` trigger (staff login emails can't change in place): implement release by deleting the auth user (service role), or add an explicit service-role bypass to the trigger.
