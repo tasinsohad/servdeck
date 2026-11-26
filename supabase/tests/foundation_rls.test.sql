@@ -182,21 +182,35 @@ select throws_ok(
   '42501', null,
   'staff cannot read platform admins');
 
--- Reserved staff login emails (as postgres)
+-- Reserved staff login emails (as postgres). The check is a deferred constraint trigger because
+-- GoTrue inserts the user first and writes app_metadata afterwards, so each case models that order.
 reset role;
-select throws_ok(
-  $$ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', '8801712345678@staff.example.com') $$,
-  'P0001', 'this login is reserved for staff accounts',
-  'a staff-shaped email cannot be registered without staff app metadata');
+-- GoTrue order: insert without the flag, then set the flag, then commit-time check
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d2', '8801712345679@staff.example.com');
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"servdeck_staff":true}'
+  where id = '00000000-0000-0000-0000-0000000000d2';
 select lives_ok(
-  $$ insert into auth.users (id, email, raw_app_meta_data) values ('00000000-0000-0000-0000-0000000000d2', '8801712345679@staff.example.com', '{"servdeck_staff": true}') $$,
-  'a staff-shaped email can be registered with staff app metadata');
+  $$ set constraints all immediate $$,
+  'a staff-shaped email is allowed once the staff flag is written afterwards');
+set constraints all deferred;
+
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', '8801712345678@staff.example.com');
 select throws_ok(
-  $$ update auth.users set email = '8801712345670@staff.example.com' where id = '00000000-0000-0000-0000-0000000000b1' $$,
+  $$ set constraints all immediate $$,
+  'P0001', 'this login is reserved for staff accounts',
+  'a staff-shaped email without the staff flag is rejected');
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000d1';
+
+update auth.users set email = '8801712345670@staff.example.com' where id = '00000000-0000-0000-0000-0000000000b1';
+select throws_ok(
+  $$ set constraints all immediate $$,
   'P0001', 'this login is reserved for staff accounts',
   'an ordinary user cannot change their email to a staff-shaped one');
+update auth.users set email = 'bob@example.com' where id = '00000000-0000-0000-0000-0000000000b1';
+
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d3', 'owner-x@example.com');
 select lives_ok(
-  $$ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d3', 'owner-x@example.com') $$,
+  $$ set constraints all immediate $$,
   'an ordinary email can still be registered');
 
 select * from finish();
