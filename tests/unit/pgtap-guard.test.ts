@@ -33,4 +33,14 @@ describe('isWrappedInRollback', () => {
     expect(isWrappedInRollback('begin;\n-- see /* note\nselect 1;\nrollback;\n')).toBe(true)
     expect(isWrappedInRollback('begin;\n-- see /* note\ncommit;\nrollback;\n')).toBe(false)
   })
+
+  it('accepts end/commit words that are not statement starts', () => {
+    expect(isWrappedInRollback('begin;\nselect case when true then 1 else 2 end;\nrollback;\n')).toBe(true)
+    expect(isWrappedInRollback('begin;\nselect 1 as "end";\nrollback;\n')).toBe(true)
+  })
+
+  it('accepts a commit inside a tagged dollar-quoted body', () => {
+    const sql = 'begin;\ncreate function f() returns void language plpgsql as $t1$ begin commit; end $t1$;\nrollback;\n'
+    expect(isWrappedInRollback(sql)).toBe(true)
+  })
 })

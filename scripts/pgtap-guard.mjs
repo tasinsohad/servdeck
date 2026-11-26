@@ -20,7 +20,7 @@ function stripNonCode(sql) {
       const end = sql.indexOf('*/', i + 2)
       i = end === -1 ? sql.length : end + 2
       out += ' '
-    } else if ((m = /^\$([a-z_]*)\$/i.exec(rest))) {
+    } else if ((m = /^\$(?:[a-z_][a-z0-9_]*)?\$/i.exec(rest))) {
       const end = sql.indexOf(m[0], i + m[0].length)
       i = end === -1 ? sql.length : end + m[0].length
       out += ' '
@@ -54,6 +54,6 @@ export function isWrappedInRollback(sql) {
   const first = statements[0]
   const last = statements[statements.length - 1]
   if (!/^(begin|start\s+transaction)\b/.test(first) || !/^rollback$/.test(last)) return false
-  const forbidden = /\b(commit|end|abort|rollback|begin|start\s+transaction|prepare\s+transaction)\b/
+  const forbidden = /^(commit|end|abort|rollback|begin|start\s+transaction|prepare\s+transaction)\b/
   return !statements.slice(1, -1).some((s) => forbidden.test(s))
 }
