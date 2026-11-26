@@ -8,6 +8,7 @@ import type { PricedLine } from '@/lib/menu/cart'
 
 type Props = {
   lang: Lang
+  opener: HTMLElement | null
   lines: PricedLine[]
   total: number
   onQty: (key: string, qty: number) => void
@@ -15,16 +16,16 @@ type Props = {
   onClose: () => void
 }
 
-export function CartPanel({ lang, lines, total, onQty, onRemove, onClose }: Props) {
+export function CartPanel({ lang, opener, lines, total, onQty, onRemove, onClose }: Props) {
   const t = dictionaries[lang]
-  const modal = useModalDialog(onClose)
+  const modal = useModalDialog(onClose, opener)
   return (
     <dialog
       {...modal}
       aria-labelledby="cart-title"
-      className="fixed inset-0 z-30 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center bg-black/40 p-0 backdrop:bg-transparent sm:items-center"
+      className="fixed inset-0 z-30 m-0 h-full max-h-none w-full max-w-none hidden items-end justify-center bg-black/40 p-0 backdrop:bg-transparent open:flex sm:items-center"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
         <div className="flex items-start gap-3">
           <h2 id="cart-title" className="flex-1 text-xl font-semibold">{t.yourCart}</h2>
           <button type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">

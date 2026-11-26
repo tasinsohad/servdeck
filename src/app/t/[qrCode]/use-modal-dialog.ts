@@ -2,20 +2,21 @@ import { useEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react'
 
 /**
  * Drives a native <dialog> as a modal: showModal() gives focus containment and an inert background,
- * Escape and backdrop clicks call onClose, and focus returns to whatever opened it when it unmounts.
+ * Escape and backdrop clicks call onClose, and focus returns to the opener (passed in, because iOS Safari does not focus buttons on tap) when it unmounts.
  */
-export function useModalDialog(onClose: () => void) {
+export function useModalDialog(onClose: () => void, opener: HTMLElement | null) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (!dialog.open) dialog.showModal()
     return () => {
       if (dialog.open) dialog.close()
       if (opener?.isConnected) opener.focus()
     }
+    // The opener is fixed for the dialog's lifetime (it mounts when opened), so run once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return {

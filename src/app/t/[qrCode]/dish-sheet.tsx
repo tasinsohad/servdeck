@@ -8,11 +8,11 @@ import { MAX_QTY, lineTotal, validateSelection, type Selection, type SelectionEr
 import { MAX_NOTE, type CartLine } from '@/lib/menu/cart'
 import type { MenuItem, MenuOptionGroup } from '@/lib/menu/types'
 
-type Props = { item: MenuItem; lang: Lang; onAdd: (line: CartLine) => void; onClose: () => void }
+type Props = { item: MenuItem; lang: Lang; opener: HTMLElement | null; onAdd: (line: CartLine) => void; onClose: () => void }
 
-export function DishSheet({ item, lang, onAdd, onClose }: Props) {
+export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
   const t = dictionaries[lang]
-  const modal = useModalDialog(onClose)
+  const modal = useModalDialog(onClose, opener)
   const [selection, setSelection] = useState<Selection>({})
   const [qty, setQty] = useState(1)
   const [note, setNote] = useState('')
@@ -54,9 +54,9 @@ export function DishSheet({ item, lang, onAdd, onClose }: Props) {
     <dialog
       {...modal}
       aria-labelledby="dish-sheet-title"
-      className="fixed inset-0 z-30 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center bg-black/40 p-0 backdrop:bg-transparent sm:items-center"
+      className="fixed inset-0 z-30 m-0 h-full max-h-none w-full max-w-none hidden items-end justify-center bg-black/40 p-0 backdrop:bg-transparent open:flex sm:items-center"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
         <div className="flex items-start gap-3">
           <h2 id="dish-sheet-title" className="flex-1 text-xl font-semibold">{name}</h2>
           <button type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">

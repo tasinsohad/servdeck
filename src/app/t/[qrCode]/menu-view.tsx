@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
 import { publicImageUrl } from '@/lib/images'
+import { isOrderable } from '@/lib/menu/pricing'
 import type { CustomerMenu, MenuItem } from '@/lib/menu/types'
 import { CartPanel } from './cart-panel'
 import { DishSheet } from './dish-sheet'
@@ -17,6 +18,8 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
   const cart = useCart(qrCode, menu)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
+  // iOS Safari does not focus buttons on tap, so remember what opened each dialog explicitly.
+  const [opener, setOpener] = useState<HTMLElement | null>(null)
   const [added, setAdded] = useState(false)
 
   const canOrder = !menu.restaurant.orderingPaused
@@ -55,7 +58,10 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
               <ul className="space-y-3">
                 {category.items.map((item) => (
                   <li key={item.id}>
-                    <DishCard item={item} lang={lang} canOrder={canOrder} onOpen={() => setOpenItemId(item.id)} />
+                    <DishCard item={item} lang={lang} canOrder={canOrder} onOpen={(trigger) => {
+                        setOpener(trigger)
+                        setOpenItemId(item.id)
+                      }} />
                   </li>
                 ))}
               </ul>
@@ -71,7 +77,8 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
             <button
               type="button"
               className="btn ml-auto"
-              onClick={() => {
+              onClick={(event) => {
+                setOpener(event.currentTarget)
                 setCartOpen(true)
                 setAdded(false)
               }}
@@ -82,11 +89,12 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
         </div>
       )}
 
-      {openItem && canOrder && openItem.available && (
+      {openItem && canOrder && isOrderable(openItem) && (
         <DishSheet
           key={openItem.id}
           item={openItem}
           lang={lang}
+          opener={opener}
           onClose={() => setOpenItemId(null)}
           onAdd={(line) => {
             cart.add(line)
@@ -99,6 +107,7 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
       {cartOpen && (
         <CartPanel
           lang={lang}
+          opener={opener}
           lines={cart.lines}
           total={cart.total}
           onQty={cart.setQty}
@@ -110,15 +119,16 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
   )
 }
 
-type DishCardProps = { item: MenuItem; lang: Lang; canOrder: boolean; onOpen: () => void }
+type DishCardProps = { item: MenuItem; lang: Lang; canOrder: boolean; onOpen: (trigger: HTMLElement) => void }
 
 function DishCard({ item, lang, canOrder, onOpen }: DishCardProps) {
   const t = dictionaries[lang]
   const name = localized(lang, item.nameEn, item.nameBn)
   const description = localized(lang, item.descriptionEn, item.descriptionBn)
+  const orderable = isOrderable(item)
   const headingId = `dish-${item.id}`
   return (
-    <article aria-labelledby={headingId} className={`flex gap-3 rounded-lg border p-3 ${item.available ? '' : 'opacity-50'}`}>
+    <article aria-labelledby={headingId} className={`flex gap-3 rounded-lg border p-3 ${orderable ? '' : 'opacity-50'}`}>
       {item.photoPath && (
         <Image
           src={publicImageUrl(item.photoPath)}
@@ -133,11 +143,11 @@ function DishCard({ item, lang, canOrder, onOpen }: DishCardProps) {
         {description && <p className="mt-1 line-clamp-2 text-sm text-neutral-600">{description}</p>}
         <div className="mt-2 flex items-center gap-3">
           <p className="whitespace-nowrap font-medium">{formatTaka(item.price)}</p>
-          {item.available ? (
+          {orderable ? (
             <button
               type="button"
               disabled={!canOrder}
-              onClick={onOpen}
+              onClick={(event) => onOpen(event.currentTarget)}
               aria-label={t.addDish(name)}
               className="btn-secondary ml-auto"
             >

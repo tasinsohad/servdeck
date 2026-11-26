@@ -32,9 +32,9 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
     if (tableError) throw tableError
     const table = tables?.[0]
     if (table?.restaurant_status === 'suspended') {
-      return <Notice title={t.restaurantUnavailable(table.restaurant_name)} body={t.askStaff} />
+      return <Notice title={t.restaurantUnavailable(table.restaurant_name)} body={t.askStaff} lang={lang} />
     }
-    return <Notice title={t.codeInactive} body={t.askStaff} />
+    return <Notice title={t.codeInactive} body={t.askStaff} lang={lang} />
   }
 
   const { restaurant, table } = menu
