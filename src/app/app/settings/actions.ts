@@ -4,12 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { parseSettingsForm } from '@/lib/validation'
-import { firstIssue, type FormState } from '@/lib/forms'
+import { firstIssue, formValues, type FormState } from '@/lib/forms'
+import { fail } from '@/lib/actions'
 
 export async function updateSettings(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const parsed = parseSettingsForm(form)
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  if (!parsed.success) return { error: firstIssue(parsed.error), values: formValues(form) }
   const settings = parsed.data
 
   const supabase = await createClient()
@@ -22,7 +23,7 @@ export async function updateSettings(_prev: FormState, form: FormData): Promise<
       ordering_paused: settings.orderingPaused,
     })
     .eq('id', staff.restaurantId)
-  if (error) return { error: error.message }
+  if (error) return { error: fail('update settings', error), values: formValues(form) }
 
   revalidatePath('/app', 'layout')
   return { message: 'Settings saved' }

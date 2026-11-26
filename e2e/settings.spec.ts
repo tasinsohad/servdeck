@@ -22,10 +22,13 @@ test('manager updates restaurant settings', async ({ page }) => {
   await expect(page.getByRole('banner').getByText('New Name')).toBeVisible()
 })
 
-test('settings reject an out-of-range wait time', async ({ page }) => {
+test('settings reject an out-of-range wait time and keep what was typed', async ({ page }) => {
   await signUpManager(page)
   await page.goto('/app/settings')
+  await page.getByLabel('Restaurant name').fill('Kept Name')
   await page.getByLabel(WAIT).fill('0')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.locator('form').getByRole('alert')).toHaveText('Wait time must be 1–180 whole minutes')
+  await expect(page.getByLabel(WAIT)).toHaveValue('0')
+  await expect(page.getByLabel('Restaurant name')).toHaveValue('Kept Name')
 })

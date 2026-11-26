@@ -1,6 +1,5 @@
 'use server'
 
-import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
@@ -9,17 +8,12 @@ import { newTempPassword } from '@/lib/codes'
 import { staffLoginEmail } from '@/lib/phone'
 import { staffAccountSchema } from '@/lib/validation'
 import { firstIssue, type FormState } from '@/lib/forms'
+import { fail, parseId } from '@/lib/actions'
 
 export type CreateStaffState = FormState & { tempPassword?: string }
 export type ResetState = FormState & { tempPassword?: string }
 
 const NUMBER_TAKEN = 'This number already has a Servdeck account'
-const GENERIC_ERROR = 'Something went wrong. Please try again.'
-
-function fail(context: string, error: { code?: string; message: string }): string {
-  console.error(`${context} failed`, error.code, error.message)
-  return GENERIC_ERROR
-}
 
 export async function createStaffAccount(_prev: CreateStaffState, form: FormData): Promise<CreateStaffState> {
   const manager = await requireStaff(['manager'])
@@ -69,15 +63,16 @@ export async function createStaffAccount(_prev: CreateStaffState, form: FormData
 /* eslint-disable-next-line @typescript-eslint/no-unused-vars */
 export async function resetStaffPassword(staffId: string, _prev: ResetState, _form: FormData): Promise<ResetState> {
   const manager = await requireStaff(['manager'])
-  if (!z.uuid().safeParse(staffId).success) return { error: 'Staff member not found' }
-  if (staffId === manager.staffId) return { error: 'You cannot reset your own password here' }
+  const id = parseId(staffId)
+  if (!id) return { error: 'Staff member not found' }
+  if (id === manager.staffId) return { error: 'You cannot reset your own password here' }
 
   // Read through the manager's own session: RLS proves this person is on their team.
   const supabase = await createClient()
   const { data: member, error } = await supabase
     .from('staff')
     .select('user_id, phone, is_owner')
-    .eq('id', staffId)
+    .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
     .maybeSingle()
   if (error) return { error: fail('read staff', error) }
@@ -89,7 +84,7 @@ export async function resetStaffPassword(staffId: string, _prev: ResetState, _fo
   const admin = createAdminClient()
   const { error: authError } = await admin.auth.admin.updateUserById(member.user_id, { password: tempPassword })
   if (authError) return { error: fail('updateUserById', authError) }
-  const { error: flagError } = await admin.from('staff').update({ must_change_password: true }).eq('id', staffId)
+  const { error: flagError } = await admin.from('staff').update({ must_change_password: true }).eq('id', id)
   if (flagError) return { error: fail('flag must_change_password', flagError) }
 
   revalidatePath('/app/staff')
@@ -98,27 +93,27 @@ export async function resetStaffPassword(staffId: string, _prev: ResetState, _fo
 
 export async function setStaffActive(staffId: string, active: boolean): Promise<void> {
   const manager = await requireStaff(['manager'])
-  if (!z.uuid().safeParse(staffId).success) return
-  if (staffId === manager.staffId) return // managers cannot lock themselves out
+  const id = parseId(staffId)
+  if (!id || id === manager.staffId) return // managers cannot lock themselves out
   const supabase = await createClient()
   const { data: member, error: readError } = await supabase
     .from('staff')
     .select('id, is_owner')
-    .eq('id', staffId)
+    .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
     .maybeSingle()
   if (readError) {
-    console.error('read staff failed', readError.code, readError.message)
+    fail('read staff', readError)
     return
   }
   if (!member || member.is_owner) return // the owner can't be deactivated (also enforced by a DB trigger)
   const { error } = await supabase
     .from('staff')
-    .update({ active })
-    .eq('id', staffId)
+    .update({ active: active === true })
+    .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
   if (error) {
-    console.error('update staff failed', error.code, error.message)
+    fail('update staff', error)
     return
   }
   revalidatePath('/app/staff')
