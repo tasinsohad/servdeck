@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import { useModalDialog } from './use-modal-dialog'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
-import { MAX_QTY, unitPrice, validateSelection, type Selection, type SelectionError } from '@/lib/menu/pricing'
+import { MAX_QTY, lineTotal, validateSelection, type Selection, type SelectionError } from '@/lib/menu/pricing'
 import { MAX_NOTE, type CartLine } from '@/lib/menu/cart'
 import type { MenuItem, MenuOptionGroup } from '@/lib/menu/types'
 
@@ -11,6 +12,7 @@ type Props = { item: MenuItem; lang: Lang; onAdd: (line: CartLine) => void; onCl
 
 export function DishSheet({ item, lang, onAdd, onClose }: Props) {
   const t = dictionaries[lang]
+  const modal = useModalDialog(onClose)
   const [selection, setSelection] = useState<Selection>({})
   const [qty, setQty] = useState(1)
   const [note, setNote] = useState('')
@@ -19,7 +21,7 @@ export function DishSheet({ item, lang, onAdd, onClose }: Props) {
   const name = localized(lang, item.nameEn, item.nameBn)
   const description = localized(lang, item.descriptionEn, item.descriptionBn)
   const chosenIds = item.groups.flatMap((group) => selection[group.id] ?? [])
-  const price = unitPrice(item, chosenIds) * qty
+  const price = lineTotal(item, chosenIds, qty)
 
   function choose(group: MenuOptionGroup, optionId: string | null, checked: boolean) {
     setErrors([])
@@ -49,14 +51,12 @@ export function DishSheet({ item, lang, onAdd, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dish-sheet-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 sm:rounded-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <dialog
+      {...modal}
+      aria-labelledby="dish-sheet-title"
+      className="fixed inset-0 z-30 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center bg-black/40 p-0 backdrop:bg-transparent sm:items-center"
+    >
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
         <div className="flex items-start gap-3">
           <h2 id="dish-sheet-title" className="flex-1 text-xl font-semibold">{name}</h2>
           <button type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">
@@ -160,6 +160,6 @@ export function DishSheet({ item, lang, onAdd, onClose }: Props) {
           </button>
         </form>
       </div>
-    </div>
+    </dialog>
   )
 }

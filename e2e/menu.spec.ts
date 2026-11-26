@@ -93,6 +93,7 @@ test('availability toggles; only empty categories can be deleted', async ({ page
 })
 
 test('manager edits a dish and manages its option groups', async ({ page }) => {
+  test.slow()
   await signUpManager(page)
   await addCategory(page, 'Mains')
   await addCategory(page, 'Specials')

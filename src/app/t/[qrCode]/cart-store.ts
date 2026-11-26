@@ -15,12 +15,11 @@ export function subscribeCart(listener: () => void): () => void {
 
 export function readCartRaw(key: string): string | null {
   try {
-    const stored = window.localStorage.getItem(key)
-    if (stored !== null) return stored
+    // null means the key is genuinely absent (e.g. cleared in another tab): do not resurrect the memory copy
+    return window.localStorage.getItem(key)
   } catch {
-    // storage blocked: fall through to memory
+    return memory.get(key) ?? null // storage blocked: use the in-memory copy
   }
-  return memory.get(key) ?? null
 }
 
 export function writeCartRaw(key: string, value: string): void {

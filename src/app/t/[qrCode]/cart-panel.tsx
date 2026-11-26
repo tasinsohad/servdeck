@@ -1,5 +1,6 @@
 'use client'
 
+import { useModalDialog } from './use-modal-dialog'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
 import { MAX_QTY } from '@/lib/menu/pricing'
@@ -16,15 +17,14 @@ type Props = {
 
 export function CartPanel({ lang, lines, total, onQty, onRemove, onClose }: Props) {
   const t = dictionaries[lang]
+  const modal = useModalDialog(onClose)
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cart-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 sm:rounded-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <dialog
+      {...modal}
+      aria-labelledby="cart-title"
+      className="fixed inset-0 z-30 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center bg-black/40 p-0 backdrop:bg-transparent sm:items-center"
+    >
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
         <div className="flex items-start gap-3">
           <h2 id="cart-title" className="flex-1 text-xl font-semibold">{t.yourCart}</h2>
           <button type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">
@@ -92,6 +92,6 @@ export function CartPanel({ lang, lines, total, onQty, onRemove, onClose }: Prop
           {t.orderingOpensSoon}
         </button>
       </div>
-    </div>
+    </dialog>
   )
 }

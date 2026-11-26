@@ -136,6 +136,19 @@ test('unavailable dishes cannot be added and drop out of a stored cart', async (
   await expect(manager.getByRole('button', { name: 'Mark Mango Lassi unavailable', exact: true })).toBeVisible()
 })
 
+test('the dish sheet is a real modal: focus moves in, Escape closes and focus returns', async ({ page }) => {
+  await page.goto(menuHref)
+  const addDish = page.getByRole('button', { name: 'Add Chicken Biryani', exact: true })
+  await addDish.click()
+  const sheet = page.getByRole('dialog', { name: 'Chicken Biryani' })
+  await expect(sheet).toBeVisible()
+  await expect(sheet.locator(':focus')).toHaveCount(1)
+
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(addDish).toBeFocused()
+})
+
 test('pausing ordering keeps the menu visible but disables adding', async ({ page }) => {
   await manager.goto('/app/settings')
   const settings = manager.getByRole('form', { name: 'Restaurant settings' })
