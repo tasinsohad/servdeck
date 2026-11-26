@@ -9,11 +9,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (staff.mustChangePassword) {
     return (
       <main className="mx-auto max-w-sm p-6">
+        <GateRedirect />
         <h1 className="text-2xl font-semibold">Set your password</h1>
         <p className="mb-6 mt-1 text-neutral-600">
           Hi {staff.name}, choose your own password to replace the temporary one from your manager.
         </p>
-        <GateRedirect />
         <ChangePasswordForm />
         <form action={signOut} className="mt-4 text-center">
           <button className="text-sm underline">Log out</button>
