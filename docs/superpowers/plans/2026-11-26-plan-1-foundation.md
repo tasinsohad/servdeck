@@ -4,16 +4,16 @@
 
 **Goal:** A restaurant can sign up, configure its settings, add tables, print QR codes that open a customer table page, and create kitchen/waiter staff accounts (like Google Admin) whose holders log in by mobile number to a role-aware staff app.
 
-**Architecture:** One Next.js App Router app (TypeScript) backed by a local Supabase stack (Postgres + Auth). All data access goes through the user's own Supabase session; Row Level Security confines staff to their restaurant, and the few cross-cutting operations (create restaurant, look up a table by QR code, clear the first-login flag) are `security definer` Postgres functions. The Supabase service-role key is used in exactly one server-only module, to create staff auth users and set temporary passwords after the caller has been verified as a manager.
+**Architecture:** One Next.js App Router app (TypeScript) backed by a hosted Supabase dev project (Postgres + Auth). All data access goes through the user's own Supabase session; Row Level Security confines staff to their restaurant, and the few cross-cutting operations (create restaurant, look up a table by QR code, clear the first-login flag) are `security definer` Postgres functions. The Supabase service-role key is used in exactly one server-only module, to create staff auth users and set temporary passwords after the caller has been verified as a manager.
 
-**Tech Stack:** Next.js (latest, App Router, `src/` dir), React 19, TypeScript, Tailwind CSS v4, `@supabase/ssr` + `@supabase/supabase-js`, Supabase CLI (local Docker stack), `server-only`, zod v4, `qrcode`, Vitest (unit), pgTAP via `supabase test db` (database/RLS), Playwright (end-to-end).
+**Tech Stack:** Next.js (latest, App Router, `src/` dir), React 19, TypeScript, Tailwind CSS v4, `@supabase/ssr` + `@supabase/supabase-js`, Supabase CLI (against the hosted dev project), `server-only`, zod v4, `qrcode`, Vitest (unit), pgTAP via `supabase test db` (database/RLS), Playwright (end-to-end).
 
 Spec: `docs/superpowers/specs/2026-11-26-servdeck-design.md` · Roadmap: `docs/superpowers/plans/2026-11-26-servdeck-roadmap.md`
 
 ## Global Constraints
 
 - Package manager: **npm**. Node ≥ 20 (machine has v24).
-- Supabase runs locally through the CLI (`npx supabase ...`), which needs **Docker running**.
+- **Execution note (2026-11-26):** Docker is unavailable, so the project uses a **hosted Supabase dev project** (values in git-ignored `.env.local`, incl. `SUPABASE_DB_URL`). Task 1 was executed with that change: there is no `db:start`/`db:reset`; use `npm run db:push` (apply migrations), `npm run test:db` (pgTAP against the remote DB) and `npm run db:types` (generate types from the remote DB), all via `scripts/supabase-remote.sh`. Supabase CLI 3.4 writes `supabase/config.jsonc`, not `config.toml`. Auth settings (confirm email off, signup rate limit, site URL) are set in the Supabase dashboard.
 - Next.js ≥ 16 uses `src/proxy.ts` exporting `proxy`. If the installed Next.js is < 16, name the file `src/middleware.ts` and export `middleware` instead (same body).
 - Every restaurant-owned table has `restaurant_id` and RLS enabled. Staff reach only their own restaurant's rows.
 - One restaurant per user in v1: `staff.user_id` is unique.
@@ -1015,7 +1015,7 @@ grant execute on function public.clear_must_change_password() to authenticated;
 
 - [ ] **Step 4: Apply and run the tests**
 
-Run: `npm run db:reset && npm run test:db`
+Run: `npm run db:push && npm run test:db`
 Expected: `foundation_rls.test.sql .. ok` — all 21 tests pass.
 
 - [ ] **Step 5: Generate TypeScript types**
@@ -2984,7 +2984,7 @@ git commit -m "feat: manager-created staff accounts with mobile login and first-
 - [ ] **Step 1: Reset the database and run every suite**
 
 ```bash
-npm run db:reset
+npm run db:push
 npm test
 npm run test:db
 npm run test:e2e
