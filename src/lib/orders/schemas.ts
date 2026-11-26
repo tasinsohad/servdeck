@@ -1,0 +1,90 @@
+import { z } from 'zod'
+
+// The order JSON of public.order_json() / get_tab_by_qr() / get_open_tabs(), and staff form input.
+// Money is integer poisha; timestamps are ISO strings from Postgres (microseconds included).
+
+export const ORDER_STATUSES = ['pending_confirm', 'placed', 'accepted', 'ready', 'served', 'rejected'] as const
+export type OrderStatus = (typeof ORDER_STATUSES)[number]
+
+const poisha = z.number().int().min(0)
+const timestamp = z.string()
+
+export const optionSnapshotSchema = z.object({
+  id: z.string(),
+  nameEn: z.string(),
+  nameBn: z.string(),
+  priceDelta: poisha,
+})
+
+export const orderLineSchema = z.object({
+  nameEn: z.string(),
+  nameBn: z.string(),
+  unitPrice: poisha,
+  qty: z.number().int().min(1),
+  lineTotal: poisha,
+  note: z.string(),
+  options: z.array(optionSnapshotSchema),
+})
+
+export const tabOrderSchema = z.object({
+  id: z.string(),
+  roundNo: z.number().int().min(1),
+  status: z.enum(ORDER_STATUSES),
+  total: poisha,
+  placedAt: timestamp,
+  acceptedAt: timestamp.nullable(),
+  etaMinutes: z.number().int().nullable(),
+  readyAt: timestamp.nullable(),
+  servedAt: timestamp.nullable(),
+  rejectReason: z.string().nullable(),
+  items: z.array(orderLineSchema),
+})
+
+export const customerTabSchema = z.object({ id: z.string(), openedAt: timestamp, orders: z.array(tabOrderSchema) })
+
+export const tabSnapshotSchema = z.object({ now: timestamp, tab: customerTabSchema.nullable() })
+
+export const openTabSchema = z.object({
+  id: z.string(),
+  tableLabel: z.string(),
+  openedAt: timestamp,
+  orders: z.array(tabOrderSchema),
+})
+
+export const placedOrderSchema = z.object({
+  orderId: z.string(),
+  status: z.enum(ORDER_STATUSES),
+  duplicate: z.boolean(),
+})
+
+export type OptionSnapshot = z.infer<typeof optionSnapshotSchema>
+export type OrderLine = z.infer<typeof orderLineSchema>
+export type TabOrder = z.infer<typeof tabOrderSchema>
+export type CustomerTab = z.infer<typeof customerTabSchema>
+export type TabSnapshot = z.infer<typeof tabSnapshotSchema>
+export type OpenTab = z.infer<typeof openTabSchema>
+
+/** get_tab_by_qr() → the snapshot, or null for an unknown/disabled code. Throws on malformed JSON. */
+export function parseTabSnapshot(data: unknown): TabSnapshot | null {
+  if (data === null || data === undefined) return null
+  return tabSnapshotSchema.parse(data)
+}
+
+/** get_open_tabs() → open tabs. Throws on malformed JSON. */
+export function parseOpenTabs(data: unknown): OpenTab[] {
+  return z.array(openTabSchema).parse(data)
+}
+
+export const WAIT_MESSAGE = 'Wait time must be 1–180 whole minutes'
+
+/** The kitchen's ETA field (a form value) → whole minutes. */
+export const etaSchema = z.coerce.number().int(WAIT_MESSAGE).min(1, WAIT_MESSAGE).max(180, WAIT_MESSAGE)
+
+export const MAX_REASON = 140
+
+/** A reject reason: trimmed, 1–140 characters counted in code points (Postgres char_length). */
+export const rejectReasonSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter a reason')
+  .refine((reason) => Array.from(reason).length <= MAX_REASON, `Keep the reason to ${MAX_REASON} characters`)

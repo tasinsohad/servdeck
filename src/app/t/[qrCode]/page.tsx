@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { createClient } from '@/lib/supabase/server'
 import { Notice } from '@/components/notice'
 import { dictionaries } from '@/lib/i18n'
 import { getLang } from '@/lib/i18n-server'
 import { publicImageUrl } from '@/lib/images'
-import type { CustomerMenu } from '@/lib/menu/types'
 import { LanguageToggle } from './language-toggle'
 import { MenuView } from './menu-view'
+import { loadCustomerMenu } from './load'
 
 // Table pages are reached by scanning a QR code; they must never show up in search results.
 export const metadata: Metadata = {
@@ -19,24 +18,10 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
   const { qrCode } = await params
   const lang = await getLang()
   const t = dictionaries[lang]
-  const supabase = await createClient()
+  const loaded = await loadCustomerMenu(qrCode, lang)
+  if (loaded.kind === 'notice') return <Notice title={loaded.title} body={loaded.body} lang={lang} />
 
-  const { data, error } = await supabase.rpc('get_menu_by_qr', { p_code: qrCode })
-  if (error) throw error
-  // Our own security-definer function: its JSON is exactly CustomerMenu (see the menu migration).
-  const menu = data as unknown as CustomerMenu | null
-
-  if (!menu) {
-    // No menu: tell a suspended restaurant apart from an unknown or disabled code.
-    const { data: tables, error: tableError } = await supabase.rpc('get_table_by_qr', { p_code: qrCode })
-    if (tableError) throw tableError
-    const table = tables?.[0]
-    if (table?.restaurant_status === 'suspended') {
-      return <Notice title={t.restaurantUnavailable(table.restaurant_name)} body={t.askStaff} lang={lang} />
-    }
-    return <Notice title={t.codeInactive} body={t.askStaff} lang={lang} />
-  }
-
+  const { menu } = loaded
   const { restaurant, table } = menu
   return (
     <main lang={lang} className="mx-auto max-w-2xl pb-28">
