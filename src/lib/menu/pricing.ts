@@ -20,6 +20,10 @@ export function validateSelection(item: MenuItem, selection: Selection): Selecti
   const optionIds: string[] = []
   for (const group of item.groups) {
     const chosen = selection[group.id] ?? []
+    if (!Array.isArray(chosen)) {
+      errors.push({ groupId: group.id, reason: 'unknown_option' })
+      continue
+    }
     const valid = new Set(group.options.map((option) => option.id))
     if (chosen.some((id) => !valid.has(id))) errors.push({ groupId: group.id, reason: 'unknown_option' })
     else if (new Set(chosen).size !== chosen.length) errors.push({ groupId: group.id, reason: 'duplicate_option' })

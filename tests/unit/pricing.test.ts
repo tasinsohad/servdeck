@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { lineTotal, optionsOf, selectionFromOptionIds, unitPrice, validateSelection } from '@/lib/menu/pricing'
+import { lineTotal, optionsOf, selectionFromOptionIds, unitPrice, validateSelection, type Selection } from '@/lib/menu/pricing'
 import { biryani, lassi } from './fixtures/menu'
 
 describe('validateSelection', () => {
@@ -36,6 +36,14 @@ describe('validateSelection', () => {
 
   it('accepts an empty selection for a dish without options', () => {
     expect(validateSelection(lassi, {})).toEqual({ ok: true, optionIds: [] })
+  })
+
+  it('treats a non-array group value as an invalid selection', () => {
+    const selection = { size: 'large' } as unknown as Selection
+    expect(validateSelection(biryani, selection)).toEqual({
+      ok: false,
+      errors: [{ groupId: 'size', reason: 'unknown_option' }],
+    })
   })
 })
 

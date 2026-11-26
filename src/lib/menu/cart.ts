@@ -27,17 +27,28 @@ export type ReconciledCart = {
   dropped: number
 }
 
-export const EMPTY_CART: Cart = { version: 1, lines: [] }
+/** A fresh, mutable empty cart. Use this when you need one you may change. */
+export function emptyCart(): Cart {
+  return { version: 1, lines: [] }
+}
+
+/** A frozen empty cart for comparisons and defaults; parseCart never returns it. */
+export const EMPTY_CART: Cart = Object.freeze({
+  version: 1,
+  lines: Object.freeze([]) as unknown as CartLine[],
+})
 
 export function cartStorageKey(qrCode: string): string {
   return `servdeck:cart:${qrCode}`
 }
 
+/** Trims, then truncates by code point (never splits an emoji), then trims again. */
 export function cleanNote(note: string): string {
-  return note.trim().slice(0, MAX_NOTE)
+  return Array.from(note.trim()).slice(0, MAX_NOTE).join('').trim()
 }
 
 function clampQty(qty: number): number {
+  if (!Number.isFinite(qty)) return 1
   return Math.min(MAX_QTY, Math.max(1, Math.trunc(qty)))
 }
 
@@ -83,15 +94,15 @@ const storedCart = z.object({ version: z.literal(1), lines: z.array(z.unknown())
 
 /** Whatever is in storage → a well-formed cart (bad JSON or an old format → empty; bad lines → skipped). */
 export function parseCart(raw: string | null | undefined): Cart {
-  if (!raw) return EMPTY_CART
+  if (!raw) return emptyCart()
   let json: unknown
   try {
     json = JSON.parse(raw)
   } catch {
-    return EMPTY_CART
+    return emptyCart()
   }
   const parsed = storedCart.safeParse(json)
-  if (!parsed.success) return EMPTY_CART
+  if (!parsed.success) return emptyCart()
   const lines: CartLine[] = []
   for (const candidate of parsed.data.lines) {
     const line = storedLine.safeParse(candidate)

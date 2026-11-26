@@ -4,6 +4,8 @@ import {
   MAX_NOTE,
   addLine,
   cartStorageKey,
+  cleanNote,
+  emptyCart,
   lineKey,
   parseCart,
   reconcileCart,
@@ -107,5 +109,48 @@ describe('reconcileCart', () => {
     const result = reconcileCart(cart, menu)
     expect(result.total).toBe(64000 + 12000)
     expect(result.count).toBe(3)
+  })
+
+  it('does not throw on a non-finite stored quantity', () => {
+    const stored: Cart = { version: 1, lines: [{ itemId: 'lassi', optionIds: [], qty: NaN, note: '' }] }
+    expect(() => reconcileCart(stored, menu)).not.toThrow()
+    expect(reconcileCart(stored, menu).lines[0].lineTotal).toBe(12000)
+  })
+})
+
+describe('review hardening', () => {
+  it.each([NaN, Infinity])('gives a valid quantity for %s in addLine and setLineQty', (qty) => {
+    expect(addLine(EMPTY_CART, { ...large, qty }).lines[0].qty).toBe(1)
+    expect(setLineQty(addLine(EMPTY_CART, large), lineKey(large), qty).lines[0].qty).toBe(1)
+  })
+
+  it('counts code points when truncating notes and never leaves a lone surrogate', () => {
+    const kept = 'a'.repeat(139) + '😀'
+    const cleaned = cleanNote(kept)
+    expect(cleaned).toBe(kept)
+    expect(Array.from(cleaned).length).toBeLessThanOrEqual(MAX_NOTE)
+    expect(() => encodeURIComponent(cleaned)).not.toThrow()
+
+    const dropped = cleanNote('a'.repeat(140) + '😀')
+    expect(dropped).toBe('a'.repeat(140))
+    expect(() => encodeURIComponent(dropped)).not.toThrow()
+  })
+
+  it('never hands out a shared mutable empty cart', () => {
+    expect(Object.isFrozen(EMPTY_CART)).toBe(true)
+    const first = parseCart(null)
+    expect(first).not.toBe(parseCart(null))
+    expect(emptyCart()).not.toBe(emptyCart())
+    first.lines.push({ itemId: 'x', optionIds: [], qty: 1, note: '' })
+    expect(parseCart(null).lines).toEqual([])
+  })
+
+  it('ignores __proto__ keys in a stored cart', () => {
+    const raw =
+      '{"version":1,"__proto__":{"polluted":true},"lines":[{"itemId":"lassi","optionIds":[],"qty":1,"note":"","__proto__":{"polluted":true}}]}'
+    const cart = parseCart(raw)
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    expect(Object.keys(cart).sort()).toEqual(['lines', 'version'])
+    expect(Object.keys(cart.lines[0]).sort()).toEqual(['itemId', 'note', 'optionIds', 'qty'])
   })
 })

@@ -40,4 +40,15 @@ describe('takaAmount', () => {
     expect(takaAmount(25000)).toBe('250')
     expect(takaAmount(25050)).toBe('250.50')
   })
+
+  it('keeps the sign on negative amounts', () => {
+    expect(takaAmount(-50)).toBe('-0.50')
+    expect(takaAmount(-25000)).toBe('-250')
+    expect(formatTaka(-25000)).toBe('৳ -250')
+  })
+
+  it.each([1.5, NaN, Infinity])('rejects non-integer poisha %s', (poisha) => {
+    expect(() => takaAmount(poisha)).toThrow(RangeError)
+    expect(() => formatTaka(poisha)).toThrow(RangeError)
+  })
 })

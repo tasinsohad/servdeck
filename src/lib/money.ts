@@ -18,11 +18,14 @@ export function parseTaka(input: string): number | null {
   return poisha <= MAX_PRICE_POISHA ? poisha : null
 }
 
-/** Poisha → "250" or "250.50" (Latin digits; the value a price field shows). */
+/** Poisha → "250", "250.50" or "-0.50" (Latin digits; the value a price field shows). Throws on non-integers. */
 export function takaAmount(poisha: number): string {
-  const whole = Math.trunc(poisha / 100)
-  const rest = Math.abs(poisha % 100)
-  return rest === 0 ? String(whole) : `${whole}.${String(rest).padStart(2, '0')}`
+  if (!Number.isInteger(poisha)) throw new RangeError(`poisha must be an integer, got ${poisha}`)
+  const sign = poisha < 0 ? '-' : ''
+  const abs = Math.abs(poisha)
+  const whole = Math.floor(abs / 100)
+  const rest = abs % 100
+  return rest === 0 ? `${sign}${whole}` : `${sign}${whole}.${String(rest).padStart(2, '0')}`
 }
 
 /** Poisha → "৳ 250" or "৳ 250.50", in both languages. */
