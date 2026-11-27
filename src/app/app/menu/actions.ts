@@ -138,23 +138,30 @@ export async function addDish(_prev: FormState, form: FormData): Promise<FormSta
     .maybeSingle()
   if (readError) return { error: fail('read dishes', readError), values: formValues(form) }
 
-  const { error } = await supabase.from('menu_items').insert({
-    restaurant_id: staff.restaurantId,
-    category_id: dish.categoryId,
-    name_en: dish.nameEn,
-    name_bn: dish.nameBn,
-    description_en: dish.descriptionEn,
-    description_bn: dish.descriptionBn,
-    price: dish.price,
-    sort: (last?.sort ?? -1) + 1,
-  })
+  const { data: created, error } = await supabase
+    .from('menu_items')
+    .insert({
+      restaurant_id: staff.restaurantId,
+      category_id: dish.categoryId,
+      name_en: dish.nameEn,
+      name_bn: dish.nameBn,
+      description_en: dish.descriptionEn,
+      description_bn: dish.descriptionBn,
+      price: dish.price,
+      sort: (last?.sort ?? -1) + 1,
+    })
+    .select('id')
+    .single()
   if (error) {
     // 23503: the category is not one of this restaurant's (composite foreign key)
     return { error: error.code === '23503' ? 'Pick a category' : fail('insert dish', error), values: formValues(form) }
   }
 
   revalidatePath(MENU)
-  return { message: `Added ${dish.nameEn}` }
+  return {
+    message: `Added ${dish.nameEn}`,
+    next: { href: `/app/menu/items/${created.id}#options`, label: `Add sizes, extras and a photo to ${dish.nameEn}` },
+  }
 }
 
 export async function setDishAvailable(itemId: string, available: boolean): Promise<void> {

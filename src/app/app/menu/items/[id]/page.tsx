@@ -82,7 +82,7 @@ export default async function DishPage({ params }: { params: Promise<{ id: strin
         />
       </section>
 
-      <section aria-labelledby="options-heading" className="card space-y-4 p-4 sm:p-6">
+      <section id="options" aria-labelledby="options-heading" className="card scroll-mt-6 space-y-4 p-4 sm:p-6">
         <h2 id="options-heading" className="text-base font-semibold">Options</h2>
         <p className="text-sm text-neutral-500">
           Group choices like Size (choose 1) or Extras (choose up to 3). Extra prices are added to the dish price.

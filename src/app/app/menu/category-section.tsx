@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useActionState } from 'react'
 import { deleteCategory, deleteDish, moveCategory, moveDish, setDishAvailable, updateCategory } from './actions'
@@ -8,9 +9,27 @@ import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
 import { formKey, type FormState } from '@/lib/forms'
 import { formatTaka } from '@/lib/money'
+import { publicImageUrl } from '@/lib/images'
+import { choiceRule, describeOptions } from '@/lib/menu/summary'
 
 export type CategoryData = { id: string; name_en: string; name_bn: string }
-export type DishRowData = { id: string; category_id: string; name_en: string; price: number; available: boolean }
+export type DishOptionGroup = {
+  id: string
+  name_en: string
+  min_select: number
+  max_select: number
+  options: { name_en: string; price_delta: number }[]
+}
+export type DishRowData = {
+  id: string
+  category_id: string
+  name_en: string
+  description_en: string
+  photo_path: string | null
+  price: number
+  available: boolean
+  groups: DishOptionGroup[]
+}
 
 type Props = { category: CategoryData; dishes: DishRowData[]; isFirst: boolean; isLast: boolean }
 
@@ -71,6 +90,7 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
             <thead>
               <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-500">
                 <th className="px-4 py-3">Dish</th>
+                <th className="px-4 py-3">Options</th>
                 <th className="px-4 py-3">Price</th>
                 <th className="px-4 py-3">Today</th>
                 <th className="px-4 py-3">Actions</th>
@@ -92,7 +112,24 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
   const name = dish.name_en
   return (
     <tr className="align-top">
-      <th scope="row" className="px-4 py-3 font-medium">{name}</th>
+      <th scope="row" className="px-4 py-3 text-left font-medium text-ink">
+        <span className="flex items-center gap-3">
+          {dish.photo_path && (
+            <Image
+              src={publicImageUrl(dish.photo_path)}
+              alt=""
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-md border border-line object-cover"
+            />
+          )}
+          {name}
+        </span>
+      </th>
+      <td className="min-w-56 px-4 py-3">
+        {dish.description_en && <p className="mb-1 line-clamp-1 max-w-xs text-xs text-neutral-500">{dish.description_en}</p>}
+        <DishOptions dish={dish} />
+      </td>
       <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatTaka(dish.price)}</td>
       <td className="px-4 py-3">
         <span className={`chip ${dish.available ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
@@ -127,5 +164,30 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
         </div>
       </td>
     </tr>
+  )
+}
+
+/** The dish's sizes, extras and other choices, so the manager sees the whole configuration at a glance. */
+function DishOptions({ dish }: { dish: DishRowData }) {
+  if (dish.groups.length === 0) {
+    return (
+      <Link
+        href={`/app/menu/items/${dish.id}#options`}
+        aria-label={`Add sizes or extras: ${dish.name_en}`}
+        className="text-xs font-medium text-brand hover:underline">
+        Add sizes or extras
+      </Link>
+    )
+  }
+  return (
+    <ul className="space-y-1">
+      {dish.groups.map((group) => (
+        <li key={group.id} className="text-xs leading-relaxed">
+          <span className="font-semibold text-neutral-700">{group.name_en}</span>
+          <span className="text-neutral-400"> · {choiceRule(group.min_select, group.max_select)}</span>
+          <span className="block text-neutral-600">{describeOptions(group.options)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

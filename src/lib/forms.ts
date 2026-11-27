@@ -3,7 +3,13 @@ import type { ZodError } from 'zod'
 /** Text fields of a submitted form, handed back by a failed action so the form can show them again. */
 export type FormValues = Record<string, string>
 
-export type FormState = { error?: string; message?: string; values?: FormValues }
+export type FormState = {
+  error?: string
+  message?: string
+  values?: FormValues
+  /** A suggested next step after success, e.g. the new dish's editor. */
+  next?: { href: string; label: string }
+}
 
 export function firstIssue(error: ZodError): string {
   return error.issues[0]?.message ?? 'Invalid input'
