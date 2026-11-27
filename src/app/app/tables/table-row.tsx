@@ -20,6 +20,14 @@ export function TableRow({ table }: { table: TableRowData }) {
     renameTable.bind(null, table.id),
     {},
   )
+  const [toggleState, toggleAction, toggling] = useActionState<FormState, FormData>(
+    setTableActive.bind(null, table.id, !table.active),
+    {},
+  )
+  const [codeState, codeAction, regenerating] = useActionState<FormState, FormData>(
+    regenerateQrCode.bind(null, table.id),
+    {},
+  )
   const toggleLabel = table.active ? 'Disable' : 'Enable'
 
   return (
@@ -60,12 +68,13 @@ export function TableRow({ table }: { table: TableRowData }) {
       </td>
       <td className="px-4 py-3">
         <div className="flex flex-wrap gap-2">
-        <form action={setTableActive.bind(null, table.id, !table.active)}>
-          <button className="btn-secondary" aria-label={`${toggleLabel} ${table.label}`}>{toggleLabel}</button>
+        <form action={toggleAction}>
+          <button disabled={toggling} className="btn-secondary" aria-label={`${toggleLabel} ${table.label}`}>{toggleLabel}</button>
         </form>
-        <form action={regenerateQrCode.bind(null, table.id)}>
+        <form action={codeAction}>
           <ConfirmSubmit
             message={`Make a new QR code for ${table.label}? The old printed code will stop working.`}
+            disabled={regenerating}
             className="btn-secondary"
             aria-label={`New code for ${table.label}`}
           >
@@ -73,6 +82,9 @@ export function TableRow({ table }: { table: TableRowData }) {
           </ConfirmSubmit>
         </form>
         </div>
+        {/* Outside the forms: e2e reads the add-tables form's status with page.locator('form'). */}
+        <FormMessage state={toggleState} />
+        <FormMessage state={codeState} />
       </td>
     </tr>
   )

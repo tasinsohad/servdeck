@@ -62,7 +62,9 @@ export async function uploadLogo(_prev: FormState, form: FormData): Promise<Form
   return { message: 'Logo saved' }
 }
 
-export async function removeLogo(): Promise<void> {
+// useActionState passes (prev, formData); both are unused here
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function removeLogo(_prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const supabase = await createClient()
   const { data: restaurant, error: readError } = await supabase
@@ -70,17 +72,12 @@ export async function removeLogo(): Promise<void> {
     .select('logo_path')
     .eq('id', staff.restaurantId)
     .single()
-  if (readError) {
-    fail('read restaurant', readError)
-    return
-  }
-  if (!restaurant.logo_path) return
+  if (readError) return { error: fail('read restaurant', readError) }
+  if (!restaurant.logo_path) return { message: 'Logo removed' } // already gone (another tab removed it)
 
   const { error } = await supabase.from('restaurants').update({ logo_path: null }).eq('id', staff.restaurantId)
-  if (error) {
-    fail('clear logo', error)
-    return
-  }
+  if (error) return { error: fail('clear logo', error) }
   await removeImage(supabase, restaurant.logo_path)
   revalidatePath('/app', 'layout')
+  return { message: 'Logo removed' }
 }

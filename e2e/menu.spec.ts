@@ -51,7 +51,7 @@ test('manager renames and reorders categories and dishes', async ({ page }) => {
 
   const mains = page.getByRole('region', { name: 'Category Mains', exact: true })
   await expect(mains.getByRole('rowheader')).toHaveText(['Chicken Biryani', 'Beef Tehari'])
-  await mains.getByRole('button', { name: 'Move Beef Tehari up', exact: true }).click()
+  await mains.getByRole('button', { name: 'Move up: Beef Tehari', exact: true }).click()
   await expect(mains.getByRole('rowheader')).toHaveText(['Beef Tehari', 'Chicken Biryani'])
 
   const starters = page.getByRole('region', { name: 'Category Starters', exact: true })
@@ -74,9 +74,9 @@ test('availability toggles; only empty categories can be deleted', async ({ page
   await addDish(page, { category: 'Mains', nameEn: 'Fish Curry', price: '180' })
 
   const mains = page.getByRole('region', { name: 'Category Mains', exact: true })
-  await mains.getByRole('button', { name: 'Mark Fish Curry unavailable', exact: true }).click()
+  await mains.getByRole('button', { name: 'Mark unavailable: Fish Curry', exact: true }).click()
   await expect(mains.getByRole('row', { name: /Fish Curry/ })).toContainText('Unavailable today')
-  await mains.getByRole('button', { name: 'Mark Fish Curry available', exact: true }).click()
+  await mains.getByRole('button', { name: 'Mark available: Fish Curry', exact: true }).click()
   await expect(mains.getByRole('row', { name: /Fish Curry/ })).toContainText('Available today')
 
   page.once('dialog', (dialog) => dialog.accept())

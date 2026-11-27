@@ -45,6 +45,8 @@
 @layer base {
   html {
     color-scheme: light;
+    /* Keep the layout still when a modal dialog locks page scrolling and the scrollbar disappears. */
+    scrollbar-gutter: stable;
   }
   body {
     background: var(--color-paper);

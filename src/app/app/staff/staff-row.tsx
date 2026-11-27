@@ -4,6 +4,7 @@ import { useActionState } from 'react'
 import { resetStaffPassword, setStaffActive, type ResetState } from './actions'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
+import type { FormState } from '@/lib/forms'
 import { pushStatusLabel } from '@/lib/push/status'
 import { formatBdMobile } from '@/lib/phone'
 import type { StaffRole } from '@/lib/auth/staff'
@@ -28,6 +29,10 @@ function statusOf(member: StaffRowData): string {
 export function StaffRow({ member, isMe, pushDevices }: { member: StaffRowData; isMe: boolean; pushDevices: number }) {
   const [state, resetAction, pending] = useActionState<ResetState, FormData>(
     resetStaffPassword.bind(null, member.id),
+    {},
+  )
+  const [activeState, activeAction, toggling] = useActionState<FormState, FormData>(
+    setStaffActive.bind(null, member.id, !member.active),
     {},
   )
   const toggle = member.active ? 'Deactivate' : 'Reactivate'
@@ -76,12 +81,13 @@ export function StaffRow({ member, isMe, pushDevices }: { member: StaffRowData; 
                 </ConfirmSubmit>
               </form>
             )}
-            <form action={setStaffActive.bind(null, member.id, !member.active)}>
-              <button className={member.active ? 'btn-danger' : 'btn-secondary'} aria-label={`${toggle} ${member.name}`}>{toggle}</button>
+            <form action={activeAction}>
+              <button disabled={toggling} className={member.active ? 'btn-danger' : 'btn-secondary'} aria-label={`${toggle} ${member.name}`}>{toggle}</button>
             </form>
           </div>
         )}
         <FormMessage state={state} />
+        <FormMessage state={activeState} />
         {state.tempPassword && (
           <input
             readOnly

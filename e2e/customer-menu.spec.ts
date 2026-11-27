@@ -21,8 +21,8 @@ test.beforeAll(async ({ browser }) => {
   await addDish(manager, { category: 'Mains', nameEn: 'Chicken Biryani', nameBn: 'চিকেন বিরিয়ানি', price: '250' })
   await addDish(manager, { category: 'Mains', nameEn: 'Fish Curry', nameBn: 'মাছের ঝোল', price: '180' })
   await addDish(manager, { category: 'Drinks', nameEn: 'Mango Lassi', price: '120' }) // no Bangla name
-  await manager.getByRole('button', { name: 'Mark Fish Curry unavailable', exact: true }).click()
-  await expect(manager.getByRole('button', { name: 'Mark Fish Curry available', exact: true })).toBeVisible()
+  await manager.getByRole('button', { name: 'Mark unavailable: Fish Curry', exact: true }).click()
+  await expect(manager.getByRole('button', { name: 'Mark available: Fish Curry', exact: true })).toBeVisible()
 
   await manager.getByRole('link', { name: 'Edit Chicken Biryani', exact: true }).click()
   await addOptionGroup(manager, { nameEn: 'Size', nameBn: 'সাইজ', min: 1, max: 1 })
@@ -127,8 +127,8 @@ test('unavailable dishes cannot be added and drop out of a stored cart', async (
   await expect(page.getByRole('button', { name: /^View cart/ })).toHaveText('View cart · 1 item · ৳ 120')
 
   await manager.goto('/app/menu')
-  await manager.getByRole('button', { name: 'Mark Mango Lassi unavailable', exact: true }).click()
-  await expect(manager.getByRole('button', { name: 'Mark Mango Lassi available', exact: true })).toBeVisible()
+  await manager.getByRole('button', { name: 'Mark unavailable: Mango Lassi', exact: true }).click()
+  await expect(manager.getByRole('button', { name: 'Mark available: Mango Lassi', exact: true })).toBeVisible()
 
   await page.reload()
   await expect(
@@ -138,8 +138,8 @@ test('unavailable dishes cannot be added and drop out of a stored cart', async (
   await expect(page.getByRole('article', { name: 'Mango Lassi', exact: true })).toContainText('Unavailable today')
   await expect(page.getByRole('button', { name: 'Add Mango Lassi', exact: true })).toHaveCount(0)
 
-  await manager.getByRole('button', { name: 'Mark Mango Lassi available', exact: true }).click()
-  await expect(manager.getByRole('button', { name: 'Mark Mango Lassi unavailable', exact: true })).toBeVisible()
+  await manager.getByRole('button', { name: 'Mark available: Mango Lassi', exact: true }).click()
+  await expect(manager.getByRole('button', { name: 'Mark unavailable: Mango Lassi', exact: true })).toBeVisible()
 })
 
 test('the dish sheet is a real modal: focus moves in, the page stays put, Escape closes and focus returns', async ({ page }) => {

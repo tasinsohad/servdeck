@@ -29,6 +29,8 @@ export type DishRowData = {
   price: number
   available: boolean
   groups: DishOptionGroup[]
+  /** Available, yet customers can't order it: a required option group is short of options. */
+  needsOptions: boolean
 }
 
 type Props = { category: CategoryData; dishes: DishRowData[]; isFirst: boolean; isLast: boolean }
@@ -42,6 +44,14 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
     deleteCategory.bind(null, category.id),
     {},
   )
+  const [upState, upAction, movingUp] = useActionState<FormState, FormData>(
+    moveCategory.bind(null, category.id, 'up'),
+    {},
+  )
+  const [downState, downAction, movingDown] = useActionState<FormState, FormData>(
+    moveCategory.bind(null, category.id, 'down'),
+    {},
+  )
   const v = saveState.values
   const initial = { nameEn: category.name_en, nameBn: category.name_bn }
 
@@ -49,11 +59,11 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
     <section aria-label={`Category ${category.name_en}`} className="card space-y-3 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-base font-semibold">{category.name_en}</h2>
-        <form action={moveCategory.bind(null, category.id, 'up')}>
-          <button disabled={isFirst} className="btn-secondary">Move up</button>
+        <form action={upAction}>
+          <button disabled={isFirst || movingUp} className="btn-secondary">Move up</button>
         </form>
-        <form action={moveCategory.bind(null, category.id, 'down')}>
-          <button disabled={isLast} className="btn-secondary">Move down</button>
+        <form action={downAction}>
+          <button disabled={isLast || movingDown} className="btn-secondary">Move down</button>
         </form>
         <form action={deleteAction}>
           <ConfirmSubmit message={`Delete the ${category.name_en} category?`} disabled={deleting} className="btn-danger">
@@ -61,6 +71,8 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
           </ConfirmSubmit>
         </form>
       </div>
+      <FormMessage state={upState} />
+      <FormMessage state={downState} />
       <FormMessage state={deleteState} />
 
       <form key={formKey(saveState, initial)} action={saveAction} className="flex flex-wrap items-end gap-3">
@@ -109,7 +121,15 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
 }
 
 function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolean; isLast: boolean }) {
+  const [availability, availabilityAction, togglingAvailability] = useActionState<FormState, FormData>(
+    setDishAvailable.bind(null, dish.id, !dish.available),
+    {},
+  )
+  const [up, upAction, movingUp] = useActionState<FormState, FormData>(moveDish.bind(null, dish.id, 'up'), {})
+  const [down, downAction, movingDown] = useActionState<FormState, FormData>(moveDish.bind(null, dish.id, 'down'), {})
+  const [removal, removeAction, removing] = useActionState<FormState, FormData>(deleteDish.bind(null, dish.id), {})
   const name = dish.name_en
+  const availabilityLabel = dish.available ? 'Mark unavailable' : 'Mark available'
   return (
     <tr className="align-top">
       <th scope="row" className="px-4 py-3 text-left font-medium text-ink">
@@ -129,6 +149,14 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
       <td className="min-w-56 px-4 py-3">
         {dish.description_en && <p className="mb-1 line-clamp-1 max-w-xs text-xs text-neutral-500">{dish.description_en}</p>}
         <DishOptions dish={dish} />
+        {dish.needsOptions && (
+          <span
+            className="chip mt-1 bg-amber-50 text-amber-800"
+            title="A required option group has fewer options than it asks for, so customers can't order this dish."
+          >
+            Needs options
+          </span>
+        )}
       </td>
       <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatTaka(dish.price)}</td>
       <td className="px-4 py-3">
@@ -141,20 +169,21 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
           <Link href={`/app/menu/items/${dish.id}`} aria-label={`Edit ${name}`} className="btn-secondary">
             Edit
           </Link>
-          <form action={setDishAvailable.bind(null, dish.id, !dish.available)}>
-            <button className="btn-secondary" aria-label={`Mark ${name} ${dish.available ? 'unavailable' : 'available'}`}>
-              {dish.available ? 'Mark unavailable' : 'Mark available'}
+          <form action={availabilityAction}>
+            <button disabled={togglingAvailability} className="btn-secondary" aria-label={`${availabilityLabel}: ${name}`}>
+              {availabilityLabel}
             </button>
           </form>
-          <form action={moveDish.bind(null, dish.id, 'up')}>
-            <button disabled={isFirst} className="btn-secondary" aria-label={`Move ${name} up`}>Up</button>
+          <form action={upAction}>
+            <button disabled={isFirst || movingUp} className="btn-secondary" aria-label={`Move up: ${name}`}>Move up</button>
           </form>
-          <form action={moveDish.bind(null, dish.id, 'down')}>
-            <button disabled={isLast} className="btn-secondary" aria-label={`Move ${name} down`}>Down</button>
+          <form action={downAction}>
+            <button disabled={isLast || movingDown} className="btn-secondary" aria-label={`Move down: ${name}`}>Move down</button>
           </form>
-          <form action={deleteDish.bind(null, dish.id)}>
+          <form action={removeAction}>
             <ConfirmSubmit
               message={`Delete ${name}? Its options will be deleted too.`}
+              disabled={removing}
               className="btn-danger"
               aria-label={`Delete ${name}`}
             >
@@ -162,6 +191,10 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
             </ConfirmSubmit>
           </form>
         </div>
+        <FormMessage state={availability} />
+        <FormMessage state={up} />
+        <FormMessage state={down} />
+        <FormMessage state={removal} />
       </td>
     </tr>
   )

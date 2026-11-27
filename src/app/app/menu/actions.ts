@@ -12,6 +12,7 @@ import { isDirection, moveInOrder, type Direction } from '@/lib/menu/sort'
 const MENU = '/app/menu'
 const HAS_DISHES = 'Move or delete its dishes first'
 const CATEGORY_NOT_FOUND = 'Category not found'
+const DISH_NOT_FOUND = 'Dish not found. It may have been deleted.'
 
 export async function addCategory(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
@@ -87,10 +88,12 @@ export async function deleteCategory(categoryId: string, _prev: FormState, _form
   return {}
 }
 
-export async function moveCategory(categoryId: string, direction: Direction): Promise<void> {
+// useActionState passes (prev, formData) after the bound arguments; both are unused here
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function moveCategory(categoryId: string, direction: Direction, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(categoryId)
-  if (!id || !isDirection(direction)) return
+  if (!id || !isDirection(direction)) return { error: CATEGORY_NOT_FOUND }
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -100,12 +103,9 @@ export async function moveCategory(categoryId: string, direction: Direction): Pr
     .order('sort')
     .order('created_at')
     .order('id')
-  if (error) {
-    fail('read categories', error)
-    return
-  }
+  if (error) return { error: fail('read categories', error) }
   const order = moveInOrder(data.map((row) => row.id), id, direction)
-  if (!order) return
+  if (!order) return {} // already first or last
 
   // Rewrite sort as 0..n-1 so the order stays clean however rows were created.
   const results = await Promise.all(
@@ -114,11 +114,9 @@ export async function moveCategory(categoryId: string, direction: Direction): Pr
     ),
   )
   const failed = results.find((result) => result.error)?.error
-  if (failed) {
-    fail('reorder categories', failed)
-    return
-  }
+  if (failed) return { error: fail('reorder categories', failed) }
   revalidatePath(MENU)
+  return {}
 }
 
 export async function addDish(_prev: FormState, form: FormData): Promise<FormState> {
@@ -164,27 +162,29 @@ export async function addDish(_prev: FormState, form: FormData): Promise<FormSta
   }
 }
 
-export async function setDishAvailable(itemId: string, available: boolean): Promise<void> {
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function setDishAvailable(itemId: string, available: boolean, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(itemId)
-  if (!id) return
+  if (!id || typeof available !== 'boolean') return { error: DISH_NOT_FOUND }
   const supabase = await createClient()
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('menu_items')
-    .update({ available: available === true })
+    .update({ available })
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
-  if (error) {
-    fail('set dish availability', error)
-    return
-  }
+    .select('id')
+  if (error) return { error: fail('set dish availability', error) }
+  if (data.length === 0) return { error: DISH_NOT_FOUND }
   revalidatePath(MENU)
+  return {}
 }
 
-export async function moveDish(itemId: string, direction: Direction): Promise<void> {
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function moveDish(itemId: string, direction: Direction, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(itemId)
-  if (!id || !isDirection(direction)) return
+  if (!id || !isDirection(direction)) return { error: DISH_NOT_FOUND }
 
   const supabase = await createClient()
   const { data: dish, error: dishError } = await supabase
@@ -193,11 +193,8 @@ export async function moveDish(itemId: string, direction: Direction): Promise<vo
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
     .maybeSingle()
-  if (dishError) {
-    fail('read dish', dishError)
-    return
-  }
-  if (!dish) return
+  if (dishError) return { error: fail('read dish', dishError) }
+  if (!dish) return { error: DISH_NOT_FOUND }
 
   const { data: siblings, error } = await supabase
     .from('menu_items')
@@ -207,12 +204,9 @@ export async function moveDish(itemId: string, direction: Direction): Promise<vo
     .order('sort')
     .order('created_at')
     .order('id')
-  if (error) {
-    fail('read dishes', error)
-    return
-  }
+  if (error) return { error: fail('read dishes', error) }
   const order = moveInOrder(siblings.map((row) => row.id), id, direction)
-  if (!order) return
+  if (!order) return {} // already first or last
 
   const results = await Promise.all(
     order.map((rowId, sort) =>
@@ -220,17 +214,16 @@ export async function moveDish(itemId: string, direction: Direction): Promise<vo
     ),
   )
   const failed = results.find((result) => result.error)?.error
-  if (failed) {
-    fail('reorder dishes', failed)
-    return
-  }
+  if (failed) return { error: fail('reorder dishes', failed) }
   revalidatePath(MENU)
+  return {}
 }
 
-export async function deleteDish(itemId: string): Promise<void> {
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function deleteDish(itemId: string, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(itemId)
-  if (!id) return
+  if (!id) return { error: DISH_NOT_FOUND }
   const supabase = await createClient()
   // Option groups and options go with it (on delete cascade); the photo object is deleted after.
   const { data, error } = await supabase
@@ -239,11 +232,10 @@ export async function deleteDish(itemId: string): Promise<void> {
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
     .select('photo_path')
-  if (error) {
-    fail('delete dish', error)
-    return
-  }
-  const photo = data[0]?.photo_path
+  if (error) return { error: fail('delete dish', error) }
+  if (data.length === 0) return { error: DISH_NOT_FOUND }
+  const photo = data[0].photo_path
   if (photo) await removeImage(supabase, photo)
   revalidatePath(MENU)
+  return {}
 }

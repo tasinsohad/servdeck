@@ -56,36 +56,39 @@ export async function renameTable(tableId: string, _prev: FormState, form: FormD
   return {}
 }
 
-export async function setTableActive(tableId: string, active: boolean): Promise<void> {
+// useActionState passes (prev, formData) after the bound arguments; both are unused here
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function setTableActive(tableId: string, active: boolean, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(tableId)
-  if (!id) return
+  if (!id || typeof active !== 'boolean') return { error: 'Table not found' }
   const supabase = await createClient()
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('tables')
-    .update({ active: active === true })
+    .update({ active })
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
-  if (error) {
-    fail('set table active', error)
-    return
-  }
+    .select('id')
+  if (error) return { error: fail('set table active', error) }
+  if (data.length === 0) return { error: 'Table not found' }
   revalidatePath('/app/tables')
+  return {}
 }
 
-export async function regenerateQrCode(tableId: string): Promise<void> {
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function regenerateQrCode(tableId: string, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(tableId)
-  if (!id) return
+  if (!id) return { error: 'Table not found' }
   const supabase = await createClient()
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('tables')
     .update({ qr_code: newQrCode() })
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
-  if (error) {
-    fail('regenerate QR code', error)
-    return
-  }
+    .select('label')
+  if (error) return { error: fail('regenerate QR code', error) }
+  if (data.length === 0) return { error: 'Table not found' }
   revalidatePath('/app/tables')
+  return { message: `New code made for ${data[0].label}. Print its new QR card: the old one no longer works.` }
 }

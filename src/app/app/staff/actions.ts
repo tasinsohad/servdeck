@@ -91,30 +91,30 @@ export async function resetStaffPassword(staffId: string, _prev: ResetState, _fo
   return { message: 'Password reset. New temporary password:', tempPassword }
 }
 
-export async function setStaffActive(staffId: string, active: boolean): Promise<void> {
+// useActionState passes (prev, formData) after the bound arguments; both are unused here
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function setStaffActive(staffId: string, active: boolean, _prev: FormState, _form: FormData): Promise<FormState> {
   const manager = await requireStaff(['manager'])
   const id = parseId(staffId)
-  if (!id || id === manager.staffId) return // managers cannot lock themselves out
+  if (!id || typeof active !== 'boolean') return { error: 'Staff member not found' }
+  if (id === manager.staffId) return { error: "You can't deactivate your own account" }
   const supabase = await createClient()
   const { data: member, error: readError } = await supabase
     .from('staff')
-    .select('id, is_owner')
+    .select('id, name, is_owner')
     .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
     .maybeSingle()
-  if (readError) {
-    fail('read staff', readError)
-    return
-  }
-  if (!member || member.is_owner) return // the owner can't be deactivated (also enforced by a DB trigger)
+  if (readError) return { error: fail('read staff', readError) }
+  if (!member) return { error: 'Staff member not found' }
+  // The owner can't be deactivated (also enforced by a DB trigger).
+  if (member.is_owner) return { error: "The restaurant owner can't be deactivated" }
   const { error } = await supabase
     .from('staff')
-    .update({ active: active === true })
+    .update({ active })
     .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
-  if (error) {
-    fail('update staff', error)
-    return
-  }
+  if (error) return { error: fail('update staff', error) }
   revalidatePath('/app/staff')
+  return { message: active ? `${member.name} can log in again.` : `${member.name} can no longer log in.` }
 }

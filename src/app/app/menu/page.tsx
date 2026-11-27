@@ -1,5 +1,6 @@
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
+import { needsOptions } from '@/lib/menu/manager'
 import { AddCategoryForm } from './add-category-form'
 import { AddDishForm } from './add-dish-form'
 import { CategorySection, type DishOptionGroup } from './category-section'
@@ -70,7 +71,22 @@ export default async function MenuPage() {
           category={category}
           dishes={dishes.data
             .filter((dish) => dish.category_id === category.id)
-            .map((dish) => ({ ...dish, groups: groupsByDish.get(dish.id) ?? [] }))}
+            .map((dish) => {
+              const dishGroups = groupsByDish.get(dish.id) ?? []
+              return {
+                ...dish,
+                groups: dishGroups,
+                // Same rule as the customer menu: each group's rules against how many options it has.
+                needsOptions: needsOptions({
+                  ...dish,
+                  groups: dishGroups.map((g) => ({
+                    minSelect: g.min_select,
+                    maxSelect: g.max_select,
+                    optionCount: g.options.length,
+                  })),
+                }),
+              }
+            })}
           isFirst={index === 0}
           isLast={index === categories.data.length - 1}
         />

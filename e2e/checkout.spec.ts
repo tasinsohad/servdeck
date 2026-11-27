@@ -48,8 +48,8 @@ test('a dish sold out after it went into the cart is refused at checkout and the
 
   await manager.goto('/app/menu')
   try {
-    await manager.getByRole('button', { name: 'Mark Fish Curry unavailable', exact: true }).click()
-    await expect(manager.getByRole('button', { name: 'Mark Fish Curry available', exact: true })).toBeVisible()
+    await manager.getByRole('button', { name: 'Mark unavailable: Fish Curry', exact: true }).click()
+    await expect(manager.getByRole('button', { name: 'Mark available: Fish Curry', exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: /^View cart/ }).click()
     const cart = page.getByRole('dialog', { name: 'Your cart' })
@@ -69,9 +69,9 @@ test('a dish sold out after it went into the cart is refused at checkout and the
   } finally {
     // never leave the dish unavailable for later tests, even if an assertion above failed
     await manager.goto('/app/menu')
-    const makeAvailable = manager.getByRole('button', { name: 'Mark Fish Curry available', exact: true })
+    const makeAvailable = manager.getByRole('button', { name: 'Mark available: Fish Curry', exact: true })
     if (await makeAvailable.count()) await makeAvailable.click()
-    await expect(manager.getByRole('button', { name: 'Mark Fish Curry unavailable', exact: true })).toBeVisible()
+    await expect(manager.getByRole('button', { name: 'Mark unavailable: Fish Curry', exact: true })).toBeVisible()
   }
 })
 
