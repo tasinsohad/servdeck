@@ -30,6 +30,6 @@ export type MenuCategory = { id: string; nameEn: string; nameBn: string; items: 
 
 export type CustomerMenu = {
   table: { id: string; label: string }
-  restaurant: { id: string; name: string; logoPath: string | null; orderingPaused: boolean }
+  restaurant: { id: string; name: string; logoPath: string | null; orderingPaused: boolean; defaultWaitMinutes?: number }
   categories: MenuCategory[]
 }

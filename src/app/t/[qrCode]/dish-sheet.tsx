@@ -59,14 +59,15 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
       aria-labelledby="dish-sheet-title"
       className="fixed inset-0 z-30 m-0 h-full max-h-none w-full max-w-none hidden items-end justify-center bg-black/40 p-0 backdrop:bg-transparent open:flex sm:items-center"
     >
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 text-ink shadow-lg sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink shadow-lg sm:rounded-2xl">
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="flex items-start gap-3">
-          <h2 id="dish-sheet-title" className="flex-1 text-xl font-bold">{name}</h2>
-          <button type="button" onClick={onClose} aria-label={t.close} className="-mr-2 inline-flex h-11 w-11 items-center justify-center text-2xl leading-none text-neutral-500">
+          <h2 id="dish-sheet-title" className="flex-1 text-[17px] font-bold leading-snug tracking-tight">{name}</h2>
+          <button type="button" onClick={onClose} aria-label={t.close} className="-mr-2 -mt-1 inline-flex h-11 w-11 items-center justify-center rounded-lg text-2xl leading-none text-neutral-600 hover:bg-mist">
             ×
           </button>
         </div>
-        {description && <p className="mt-1 text-neutral-600">{description}</p>}
+        {description && <p className="mt-0.5 text-[13px] leading-relaxed text-neutral-600">{description}</p>}
 
         <form
           className="mt-4 space-y-5"
@@ -81,13 +82,13 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
             const single = group.maxSelect === 1
             const error = errorFor(group, groupName)
             return (
-              <fieldset key={group.id} className="space-y-2">
-                <legend className="font-medium">
+              <fieldset key={group.id} className="space-y-1.5">
+                <legend className="mb-1 text-[14px] font-semibold">
                   {groupName}{' '}
-                  <span className="text-sm font-normal text-neutral-600">{t.groupRule(group.minSelect, group.maxSelect)}</span>
+                  <span className="chip ml-1 border border-line bg-mist text-[10px] font-medium text-neutral-600">{t.groupRule(group.minSelect, group.maxSelect)}</span>
                 </legend>
                 {single && group.minSelect === 0 && (
-                  <label className="flex min-h-11 items-center gap-2">
+                  <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-[14px]">
                     <input
                       type="radio"
                       name={group.id}
@@ -101,7 +102,7 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
                   const checked = picked.includes(option.id)
                   const full = !single && !checked && picked.length >= group.maxSelect
                   return (
-                    <div key={option.id} className="flex items-center gap-2">
+                    <div key={option.id} className="flex items-center gap-2 rounded-lg border border-line px-3 text-[14px]">
                       <label className="flex min-h-11 flex-1 items-center gap-2">
                         <input
                           type={single ? 'radio' : 'checkbox'}
@@ -113,7 +114,7 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
                         {localized(lang, option.nameEn, option.nameBn)}
                       </label>
                       {option.priceDelta > 0 && (
-                        <span className="whitespace-nowrap text-sm tabular-nums text-neutral-600">+{formatTaka(option.priceDelta)}</span>
+                        <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-neutral-600">+{formatTaka(option.priceDelta)}</span>
                       )}
                     </div>
                   )
@@ -124,7 +125,7 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
           })}
 
           <div className="flex items-center gap-3">
-            <span className="font-medium">{t.quantity}</span>
+            <span className="text-[14px] font-semibold">{t.quantity}</span>
             <button
               type="button"
               aria-label={t.decrease}
@@ -147,14 +148,14 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-sm font-medium">{t.noteLabel}</span>
+            <span className="mb-1 block text-[14px] font-semibold">{t.noteLabel}</span>
             <textarea
               value={note}
               onChange={(event) => setNote(event.currentTarget.value)}
               maxLength={MAX_NOTE}
               rows={2}
               placeholder={t.notePlaceholder}
-              className="w-full rounded-lg border border-line px-3 py-2"
+              className="input"
             />
           </label>
 

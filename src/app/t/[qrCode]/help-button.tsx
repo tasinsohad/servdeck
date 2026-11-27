@@ -58,14 +58,14 @@ export function HelpButton({ qrCode, lang, calls, onSent }: Props) {
         {/* A live region must exist before its text changes to be announced, so it is always rendered. */}
         <div role="status" aria-label={t.helpRequests} className="flex flex-col items-end gap-1">
           {active.map((call) => (
-            <p key={call.id} className="pointer-events-auto rounded-lg border border-line border-l-4 border-l-red-600 bg-white px-3 py-2 text-sm font-medium text-ink shadow-lg">
+            <p key={call.id} className={`pointer-events-auto rounded-lg border border-line border-l-4 bg-white px-3 py-2 text-[13px] font-medium text-ink shadow-lg ${call.status === 'claimed' ? 'border-l-brand' : 'border-l-red-600'}`}>
               {typeText(t, call.type)}: {call.status === 'claimed' ? t.helpOnTheWay : t.helpNotified}
             </p>
           ))}
         </div>
         <button
           type="button"
-          className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full border border-ink bg-white px-5 font-semibold text-ink shadow-lg"
+          className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full border border-ink bg-white px-5 text-[14px] font-semibold text-ink shadow-lg"
           onClick={(event) => {
             setOpener(event.currentTarget)
             setOpen(true)
@@ -122,10 +122,11 @@ function HelpDialog({ qrCode, lang, opener, onClose, onSent }: DialogProps) {
       aria-labelledby="help-title"
       className="fixed inset-0 z-30 m-0 h-full max-h-none w-full max-w-none hidden items-end justify-center bg-black/40 p-0 backdrop:bg-transparent open:flex sm:items-center"
     >
-      <div className="w-full max-w-lg rounded-t-2xl bg-white p-4 text-ink shadow-lg sm:rounded-2xl">
+      <div className="w-full max-w-lg rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink shadow-lg sm:rounded-2xl">
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="flex items-start gap-3">
-          <h2 id="help-title" className="flex-1 text-xl font-bold">{t.helpTitle}</h2>
-          <button type="button" onClick={onClose} aria-label={t.close} className="-mr-2 inline-flex h-11 w-11 items-center justify-center text-2xl leading-none text-neutral-500">
+          <h2 id="help-title" className="flex-1 text-[17px] font-bold tracking-tight">{t.helpTitle}</h2>
+          <button type="button" onClick={onClose} aria-label={t.close} className="-mr-2 -mt-1 inline-flex h-11 w-11 items-center justify-center rounded-lg text-2xl leading-none text-neutral-600 hover:bg-mist">
             ×
           </button>
         </div>
@@ -136,7 +137,7 @@ function HelpDialog({ qrCode, lang, opener, onClose, onSent }: DialogProps) {
               type="button"
               disabled={sending !== null}
               onClick={() => void send(type)}
-              className="btn-secondary min-h-14 justify-center text-base font-semibold"
+              className="btn-secondary min-h-14 justify-center text-[15px] font-semibold"
             >
               {typeText(t, type)}
             </button>

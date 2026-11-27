@@ -1,7 +1,7 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test'
+import { test, expect, type BrowserContext, type Dialog, type Page } from '@playwright/test'
 import { signUpManager } from './helpers'
 import {
-  logInAndEnrol,
+  logInAdmin,
   openRestaurant,
   removePlatformAdmin,
   restorePlatformSettings,
@@ -25,7 +25,7 @@ test.beforeAll(async ({ browser }) => {
   await signUpManager(manager, restaurantName)
   adminContext = await browser.newContext()
   admin = await adminContext.newPage()
-  await logInAndEnrol(admin, owner)
+  await logInAdmin(admin, owner)
 })
 
 test.afterAll(async () => {
@@ -41,8 +41,12 @@ async function saveSettings(change: (form: ReturnType<Page['getByRole']>) => Pro
   const form = admin.getByRole('form', { name: 'Save settings' })
   await change(form)
   await form.getByLabel('Reason').fill(reason)
+  // Closing sign-ups asks for a browser confirmation; accept it (other saves raise no dialog).
+  const accept = (dialog: Dialog) => dialog.accept()
+  admin.on('dialog', accept)
   await form.getByRole('button', { name: 'Save settings' }).click()
   await expect(form.getByRole('status')).toHaveText('Settings saved.')
+  admin.off('dialog', accept)
 }
 
 test('the audit log lists admin actions and failed admin logins', async ({ browser }) => {

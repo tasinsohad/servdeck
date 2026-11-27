@@ -32,7 +32,14 @@ const menuCategorySchema = z.object({ id, nameEn: z.string(), nameBn: z.string()
 /** public.get_menu_by_qr()'s JSON. Prices are computed from it, so it is parsed, never cast. */
 export const customerMenuSchema = z.object({
   table: z.object({ id, label: z.string() }),
-  restaurant: z.object({ id, name: z.string(), logoPath: z.string().nullable(), orderingPaused: z.boolean() }),
+  restaurant: z.object({
+    id,
+    name: z.string(),
+    logoPath: z.string().nullable(),
+    orderingPaused: z.boolean(),
+    // Added by migration 20261201000100; absent from an older database.
+    defaultWaitMinutes: z.number().int().positive().optional(),
+  }),
   categories: z.array(menuCategorySchema),
 }) satisfies z.ZodType<CustomerMenu>
 

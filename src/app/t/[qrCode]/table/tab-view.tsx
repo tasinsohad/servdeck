@@ -40,7 +40,7 @@ export function TabView({ qrCode, lang, initial }: Props) {
   if (inactive) {
     return (
       <section aria-labelledby="my-table-heading" className="space-y-4 px-4 pt-4">
-        <h2 id="my-table-heading" className="text-xl font-bold text-ink">{t.myTable}</h2>
+        <h2 id="my-table-heading" className="text-[17px] font-bold tracking-tight text-ink">{t.myTable}</h2>
         <div role="alert" className="card border-amber-200 bg-amber-50 p-3 text-amber-900">
           <p className="font-semibold">{t.codeInactive}</p>
           <p>{t.askStaff}</p>
@@ -51,20 +51,20 @@ export function TabView({ qrCode, lang, initial }: Props) {
 
   return (
     <section aria-labelledby="my-table-heading" className="space-y-4 px-4 pt-4">
-      <h2 id="my-table-heading" className="text-xl font-bold text-ink">{t.myTable}</h2>
+      <h2 id="my-table-heading" className="text-[17px] font-bold tracking-tight text-ink">{t.myTable}</h2>
       {/* Always rendered so screen readers announce each round's new status. */}
       <p role="status" aria-label={t.orderUpdates} className="sr-only">
         {changes.map((change) => t.roundNowStatus(change.roundNo, statusText(t, change.status))).join('. ')}
       </p>
       {failed && <p className="text-sm text-amber-800">{t.refreshFailed}</p>}
       {!tab || tab.orders.length === 0 ? (
-        <p className="text-neutral-600">{view.settled ? t.billSettled : t.noOrdersYet}</p>
+        <p className="card p-4 text-[14px] text-neutral-600 shadow-xs">{view.settled ? t.billSettled : t.noOrdersYet}</p>
       ) : (
         <>
           {tab.orders.map((order) => (
             <Round key={order.id} order={order} lang={lang} serverNow={serverNow} />
           ))}
-          <p className="card flex items-center justify-between p-4 text-lg font-bold tabular-nums text-ink">
+          <p className="card flex items-center justify-between bg-white p-4 text-[16px] font-bold tabular-nums text-ink shadow-xs">
             {t.totalSoFar}: {formatTaka(tabTotal(tab.orders))}
           </p>
         </>
@@ -87,32 +87,49 @@ function Round({ order, lang, serverNow }: { order: TabOrder; lang: Lang; server
       ? remainingMs(order.acceptedAt, order.etaMinutes, serverNow)
       : null
 
+  const chip =
+    order.status === 'rejected'
+      ? 'border-red-200 bg-red-50 text-red-700'
+      : order.status === 'pending_confirm'
+        ? 'border-amber-200 bg-amber-50 text-amber-800'
+        : order.status === 'served'
+          ? 'border-line bg-mist text-neutral-600'
+          : 'border-emerald-200 bg-brand-tint text-brand-strong'
+
   return (
-    <section aria-labelledby={headingId} className="card space-y-3 p-4">
-      <div className="flex items-baseline gap-2">
-        <h3 id={headingId} className="font-semibold text-ink">{t.round(order.roundNo)}</h3>
-        <span className="text-sm font-semibold tabular-nums text-neutral-600">{t.orderNumber(order.orderNo)}</span>
-        <span className={`ml-auto font-semibold tabular-nums ${order.status === 'rejected' ? 'text-neutral-500 line-through' : ''}`}>
-          {formatTaka(order.total)}
-        </span>
+    <section aria-labelledby={headingId} className="card space-y-3 p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <h3 id={headingId} className="text-[15px] font-bold tracking-tight text-ink">{t.round(order.roundNo)}</h3>
+        <span aria-hidden="true" className="text-neutral-400">·</span>
+        <span className="text-[13px] font-semibold tabular-nums text-neutral-600">{t.orderNumber(order.orderNo)}</span>
+        <span className={`chip ml-auto border text-[11px] ${chip}`}>{statusText(t, order.status)}</span>
       </div>
-      {order.status === 'pending_confirm' && <p className="chip bg-amber-50 text-amber-800">{t.waitingForConfirm}</p>}
-      {order.status === 'rejected' && <p className="chip bg-red-50 text-red-700">{t.rejected(order.rejectReason ?? '')}</p>}
+      {order.status === 'rejected' && <p className="text-[13px] text-red-700">{t.rejected(order.rejectReason ?? '')}</p>}
       {step >= 0 && (
-        <ol aria-label={t.progress} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <ol aria-label={t.progress} className="grid grid-cols-4 gap-1 text-[11px]">
           {PROGRESS_STEPS.map((name, index) => (
             <li
               key={name}
               aria-current={index === step ? 'step' : undefined}
-              className={index <= step ? 'font-semibold text-brand' : 'text-neutral-500'}
+              className={`border-t-4 pt-1.5 text-center leading-tight ${
+                index < step
+                  ? 'border-brand/50 text-neutral-600'
+                  : index === step
+                    ? 'border-brand font-bold text-brand-strong'
+                    : 'border-line text-neutral-500'
+              }`}
             >
               {stepLabels[index]}
             </li>
           ))}
         </ol>
       )}
-      {left !== null && <p className="text-2xl font-bold tabular-nums text-brand">{left > 0 ? t.readyIn(formatCountdown(left)) : t.takingLonger}</p>}
-      <ul className="space-y-1 border-t border-line pt-3 text-sm">
+      {left !== null && (
+        <p className="rounded-lg bg-brand-tint px-3 py-3 text-center text-2xl font-bold tabular-nums text-brand-strong ring-2 ring-brand/30">
+          {left > 0 ? t.readyIn(formatCountdown(left)) : t.takingLonger}
+        </p>
+      )}
+      <ul className="space-y-1 border-t border-line pt-3 text-[13px]">
         {order.items.map((item, index) => (
           <li key={index}>
             {item.qty} × {localized(lang, item.nameEn, item.nameBn)}
@@ -126,6 +143,9 @@ function Round({ order, lang, serverNow }: { order: TabOrder; lang: Lang; server
           </li>
         ))}
       </ul>
+      <p className={`flex items-center justify-between border-t border-line pt-2 text-[14px] font-bold tabular-nums ${order.status === 'rejected' ? 'text-neutral-500 line-through' : 'text-ink'}`}>
+        {formatTaka(order.total)}
+      </p>
     </section>
   )
 }

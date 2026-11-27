@@ -34,6 +34,14 @@ export function localized(lang: Lang, en: string, bn: string): string {
 export type Dictionary = {
   languageLabel: string
   sections: string
+  dineIn: string
+  averageWait: string
+  waitMinutes: (n: number) => string
+  noLogin: string
+  optionsChip: string
+  unavailable: string
+  itemsCount: (n: number) => string
+  viewCartWord: string
   table: (label: string) => string
   logoAlt: (name: string) => string
   pausedBanner: string
@@ -121,6 +129,14 @@ export type Dictionary = {
 const en: Dictionary = {
   languageLabel: 'Language',
   sections: 'Menu sections',
+  dineIn: 'Servdeck Dine-in',
+  averageWait: 'Average wait',
+  waitMinutes: (n) => `~${n} min`,
+  noLogin: 'No login required',
+  optionsChip: 'Options',
+  unavailable: 'Unavailable',
+  itemsCount: (n) => `${n} ${n === 1 ? 'item' : 'items'}`,
+  viewCartWord: 'View cart',
   table: (label) => `Table ${label}`,
   logoAlt: (name) => `${name} logo`,
   pausedBanner: 'Ordering is paused right now. You can still browse the menu.',
@@ -205,6 +221,14 @@ const en: Dictionary = {
 const bn: Dictionary = {
   languageLabel: 'ভাষা',
   sections: 'মেনুর বিভাগ',
+  dineIn: 'Servdeck ডাইন-ইন',
+  averageWait: 'গড় অপেক্ষা',
+  waitMinutes: (n) => `~${n} মিনিট`,
+  noLogin: 'লগইন লাগবে না',
+  optionsChip: 'অপশন',
+  unavailable: 'পাওয়া যাচ্ছে না',
+  itemsCount: (n) => `${n}টি আইটেম`,
+  viewCartWord: 'কার্ট দেখুন',
   table: (label) => `টেবিল ${label}`,
   logoAlt: (name) => `${name} লোগো`,
   pausedBanner: 'এই মুহূর্তে অর্ডার নেওয়া বন্ধ আছে। আপনি মেনু দেখতে পারেন।',

@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { logIn, PASSWORD, signUpManager } from './helpers'
 import {
-  logInAndEnrol,
+  enrolFromHeader,
+  logInAdmin,
   logInWithCode,
   removePlatformAdmin,
   seedPlatformAdmin,
@@ -42,8 +43,9 @@ test('the admin area is closed to restaurant staff and to wrong passwords', asyn
   await expect(page).toHaveURL(/\/admin\/login$/)
 })
 
-test('an owner admin sets up an authenticator and reaches the overview', async ({ page }) => {
-  await logInAndEnrol(page, owner)
+test('with 2FA off the password opens the overview, and an authenticator can be added from the header', async ({ page }) => {
+  await logInAdmin(page, owner)
+  await enrolFromHeader(page, owner)
   await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Restaurants' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Restaurants', exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Sign-ups, last 30 days' }).getByRole('img')).toHaveAccessibleName(
@@ -52,7 +54,7 @@ test('an owner admin sets up an authenticator and reaches the overview', async (
   await expect(page.getByRole('banner')).toContainText(`${owner.email} · Owner admin`)
 })
 
-test('logging in again asks for a code from the authenticator', async ({ page }) => {
+test('once an authenticator is set up, logging in asks for its code even with 2FA off', async ({ page }) => {
   await logInWithCode(page, owner)
   await page.getByRole('banner').getByRole('button', { name: 'Log out', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/login$/)

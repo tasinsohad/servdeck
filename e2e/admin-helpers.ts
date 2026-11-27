@@ -82,9 +82,18 @@ export async function submitAdminLogin(page: Page, admin: { email: string; passw
   await form.getByRole('button', { name: 'Log in' }).click()
 }
 
-/** First login of a seeded admin: password, then authenticator setup. Returns (and remembers) the setup key. */
-export async function logInAndEnrol(page: Page, admin: SeededAdmin): Promise<string> {
+/**
+ * Login with ADMIN_REQUIRE_2FA off (the dev default): the password alone opens the overview. (With it on, the same
+ * specs would first meet /admin/enroll; these specs do not cover that mode.)
+ */
+export async function logInAdmin(page: Page, admin: SeededAdmin) {
   await submitAdminLogin(page, admin)
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible()
+}
+
+/** Opts in to two-step login through the optional header link. Returns (and remembers) the setup key. */
+export async function enrolFromHeader(page: Page, admin: SeededAdmin): Promise<string> {
+  await page.getByRole('banner').getByRole('link', { name: 'Set up two-step login' }).click()
   await expect(page).toHaveURL(/\/admin\/enroll$/)
   await page.getByRole('button', { name: 'Set up authenticator' }).click()
   const secret = (await page.getByLabel('Setup key').inputValue()).replace(/\s+/g, '')
@@ -112,4 +121,35 @@ export async function openRestaurant(page: Page, name: string) {
   await page.goto(`/admin/restaurants?q=${encodeURIComponent(name)}`)
   await page.getByRole('link', { name, exact: true }).click()
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+}
+
+/**
+ * Clears what a crashed run left behind (runs before the suite): test admins `admin-*@example.com` older than an
+ * hour (newer ones may belong to a run in progress) and, if sign-ups are closed or the banner is on and nobody
+ * changed settings for 30 minutes, the default platform settings. Never touches any other account.
+ */
+export async function cleanupAdminLeftovers() {
+  const db = serviceClient()
+  const hourAgo = Date.now() - 60 * 60 * 1000
+  for (let page = 1; page < 20; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 200 })
+    if (error) throw error
+    for (const user of data.users) {
+      const email = user.email ?? ''
+      if (!/^admin-[a-z-]+-\d+-[a-z0-9]+@example\.com$/.test(email) || Date.parse(user.created_at) > hourAgo) continue
+      const { error: deleteError } = await db.auth.admin.deleteUser(user.id)
+      if (deleteError) console.error('cleanup: deleting a leftover test admin failed', deleteError.code)
+    }
+    if (data.users.length < 200) break
+  }
+  const { data: settings, error } = await db.rpc('admin_get_settings')
+  if (error) throw error
+  const current = settings as { signupsOpen: boolean; bannerEnabled: boolean; updatedAt: string }
+  if ((current.signupsOpen && !current.bannerEnabled) || Date.parse(current.updatedAt) > Date.now() - 30 * 60 * 1000) return
+  const helper = await seedPlatformAdmin('owner')
+  try {
+    await restorePlatformSettings(helper)
+  } finally {
+    await removePlatformAdmin(helper)
+  }
 }

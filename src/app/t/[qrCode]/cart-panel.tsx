@@ -75,10 +75,11 @@ export function CartPanel(props: Props) {
       aria-labelledby="cart-title"
       className="fixed inset-0 z-30 m-0 h-full max-h-none w-full max-w-none hidden items-end justify-center bg-black/40 p-0 backdrop:bg-transparent open:flex sm:items-center"
     >
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 text-ink shadow-lg sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink shadow-lg sm:rounded-2xl">
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="flex items-start gap-3">
-          <h2 id="cart-title" className="flex-1 text-xl font-bold">{t.yourCart}</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={t.close} className="-mr-2 inline-flex h-11 w-11 items-center justify-center text-2xl leading-none text-neutral-500">
+          <h2 id="cart-title" className="flex-1 text-[17px] font-bold tracking-tight">{t.yourCart}</h2>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={t.close} className="-mr-2 -mt-1 inline-flex h-11 w-11 items-center justify-center rounded-lg text-2xl leading-none text-neutral-600 hover:bg-mist">
             ×
           </button>
         </div>
@@ -95,11 +96,11 @@ export function CartPanel(props: Props) {
                 <li key={line.key} aria-label={name} className="py-3">
                   <div className="flex gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium">{name}</p>
-                      {options && <p className="text-sm text-neutral-600">{options}</p>}
-                      {line.note && <p className="text-sm text-neutral-600">{t.note(line.note)}</p>}
+                      <p className="text-[14px] font-semibold">{name}</p>
+                      {options && <p className="text-[12px] text-neutral-600">{options}</p>}
+                      {line.note && <p className="text-[12px] text-neutral-600">{t.note(line.note)}</p>}
                     </div>
-                    <p className="whitespace-nowrap font-semibold tabular-nums">{formatTaka(line.lineTotal)}</p>
+                    <p className="whitespace-nowrap text-[14px] font-bold tabular-nums">{formatTaka(line.lineTotal)}</p>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
                     <button
@@ -136,7 +137,7 @@ export function CartPanel(props: Props) {
           </ul>
         )}
 
-        <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-lg font-bold">
+        <div className="mt-4 flex items-center justify-between rounded-lg bg-mist px-3 py-3 text-[15px] font-bold">
           <span>{t.total}</span>
           <span className="whitespace-nowrap tabular-nums">{formatTaka(total)}</span>
         </div>

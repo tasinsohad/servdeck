@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 import { addFirstTable, createStaff, logIn, openStaffSession, signUpManager } from './helpers'
-import { logInAndEnrol, openRestaurant, removePlatformAdmin, seedPlatformAdmin, type SeededAdmin } from './admin-helpers'
+import { logInAdmin, openRestaurant, removePlatformAdmin, seedPlatformAdmin, type SeededAdmin } from './admin-helpers'
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
@@ -23,7 +23,7 @@ test.beforeAll(async ({ browser }) => {
   waiter = await openStaffSession(browser, manager, 'Wahid Waiter', 'waiter')
   adminContext = await browser.newContext()
   admin = await adminContext.newPage()
-  await logInAndEnrol(admin, owner)
+  await logInAdmin(admin, owner)
 })
 
 test.afterAll(async () => {
@@ -111,7 +111,7 @@ test('an owner admin resets a staff password, deactivates the account and releas
 test('a support admin can read and export, but not change the account', async ({ browser, request }) => {
   const context = await browser.newContext()
   const page = await context.newPage()
-  await logInAndEnrol(page, support)
+  await logInAdmin(page, support)
   await openRestaurant(page, restaurantName)
   await expect(page.getByRole('form', { name: 'Suspend restaurant' })).toHaveCount(0)
   await expect(page.getByRole('form', { name: 'Save plan and limits' })).toHaveCount(0)
