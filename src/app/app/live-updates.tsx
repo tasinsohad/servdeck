@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 export type LiveTable = 'orders' | 'table_sessions' | 'help_calls' | 'menu_items'
 
@@ -29,8 +28,8 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
   const watched = tables.join(',')
 
   useEffect(() => {
-    const supabase = createBrowserSupabase()
     let cancelled = false
+    let removeChannel: (() => void) | undefined
     let pending: ReturnType<typeof setTimeout> | undefined
     // A new order writes several rows at once: refresh once for the burst. Every trigger goes through here.
     const refresh = () => {
@@ -41,28 +40,35 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
       }, 250)
     }
 
-    // A topic of its own per mount, so a fast remount never reuses a channel that is still leaving.
-    const topic = `staff-live:${restaurantId}:${watched}:${Math.random().toString(36).slice(2)}`
-    const channel = supabase.channel(topic, {
-      config: { postgres_changes_options: { wait: true } },
-    })
-    for (const table of watched.split(',') as LiveTable[]) {
-      const filter = `restaurant_id=eq.${restaurantId}`
-      if (INSERTS_AND_UPDATES_ONLY.has(table)) {
-        channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter }, refresh)
-        channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter }, refresh)
-      } else {
-        channel.on('postgres_changes', { event: '*', schema: 'public', table, filter }, refresh)
-      }
-    }
-    channel.subscribe((state) => {
+    // The Supabase client (and its Realtime socket code) loads after the page is on screen, keeping it out of
+    // the first download; the page is already current from the server render.
+    void import('@/lib/supabase/browser').then(({ createBrowserSupabase }) => {
       if (cancelled) return
-      if (state === 'SUBSCRIBED') {
-        setStatus('live')
-        refresh() // catch up on anything that changed while (re)connecting
-      } else {
-        setStatus('offline') // CHANNEL_ERROR, TIMED_OUT and CLOSED all mean the client is trying again
+      const supabase = createBrowserSupabase()
+      // A topic of its own per mount, so a fast remount never reuses a channel that is still leaving.
+      const topic = `staff-live:${restaurantId}:${watched}:${Math.random().toString(36).slice(2)}`
+      const channel = supabase.channel(topic, {
+        config: { postgres_changes_options: { wait: true } },
+      })
+      for (const table of watched.split(',') as LiveTable[]) {
+        const filter = `restaurant_id=eq.${restaurantId}`
+        if (INSERTS_AND_UPDATES_ONLY.has(table)) {
+          channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter }, refresh)
+          channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter }, refresh)
+        } else {
+          channel.on('postgres_changes', { event: '*', schema: 'public', table, filter }, refresh)
+        }
       }
+      channel.subscribe((state) => {
+        if (cancelled) return
+        if (state === 'SUBSCRIBED') {
+          setStatus('live')
+          refresh() // catch up on anything that changed while (re)connecting
+        } else {
+          setStatus('offline') // CHANNEL_ERROR, TIMED_OUT and CLOSED all mean the client is trying again
+        }
+      })
+      removeChannel = () => void supabase.removeChannel(channel)
     })
 
     // Fallbacks for a socket that drops silently: on focus and every 30 s.
@@ -77,7 +83,7 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
       clearTimeout(pending)
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisible)
-      void supabase.removeChannel(channel)
+      removeChannel?.()
     }
   }, [restaurantId, watched, router])
 

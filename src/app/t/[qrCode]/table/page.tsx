@@ -15,10 +15,9 @@ export default async function MyTablePage({ params }: { params: Promise<{ qrCode
   const { qrCode } = await params
   const lang = await getLang()
   const t = dictionaries[lang]
-  const loaded = await loadCustomerMenu(qrCode, lang)
+  // Both reads at once: one round trip of waiting instead of two.
+  const [loaded, snapshot] = await Promise.all([loadCustomerMenu(qrCode, lang), loadTab(qrCode)])
   if (loaded.kind === 'notice') return <Notice title={loaded.title} body={loaded.body} lang={lang} />
-
-  const snapshot = await loadTab(qrCode)
   if (!snapshot) return <Notice title={t.codeInactive} body={t.askStaff} lang={lang} />
 
   return (
