@@ -19,7 +19,7 @@ Spec: `docs/superpowers/specs/2026-11-26-servdeck-design.md` (§2 "Menu items" a
 - Package manager: **npm**. Node ≥ 20 (machine has v24). Read `AGENTS.md`: this Next.js has breaking changes; check `node_modules/next/dist/docs/` before using an API this plan does not already show. Docs this plan relies on: `01-app/03-api-reference/04-functions/after.md` (`after()` in server functions; runs even when the action redirects; limited by the route's max duration), `01-app/03-api-reference/03-file-conventions/02-route-segment-config/maxDuration.md` ("set the `maxDuration` at the page level to change the default timeout of all Server Actions used on the page"), `01-app/02-guides/server-actions.md` (invoking from an event handler in `startTransition`; `redirect` navigates the caller; body size limit), `01-app/02-guides/data-security.md` (`import 'server-only'`), plus the Plan 4 and Plan 6 lists. If `next dev` re-adds its block to `AGENTS.md`, commit that change with the task that produced it.
 - **Claude API reference.** SDK code in this plan was checked against the bundled `claude-api` skill (`typescript/claude-api/README.md`, `tool-use.md` → Structured Outputs, `shared/error-codes.md`, `shared/prompt-caching.md`, `shared/model-migration.md` → Claude Opus 5.5 / refusal fallbacks) and against the type definitions of `@anthropic-ai/sdk@1.8.0`. Do not change SDK calls from memory; if a name does not compile, look it up in `node_modules/@anthropic-ai/sdk` (`resources/beta/messages/messages.d.ts`, `helpers/beta/zod.d.ts`, `lib/beta-parser.d.ts`, `core/error.d.ts`).
 - **How the project runs (hosted Supabase dev project, no Docker):** `npm run db:push` applies migrations via `scripts/supabase-remote.sh` (user-approved `--yes` for this dev project only). `npm run test:db` runs `scripts/run-pgtap.mjs` over `supabase/tests/*.test.sql`. `npm run db:types` writes `src/lib/supabase/database.types.ts`; always follow it with `npx prettier --write src/lib/supabase/database.types.ts`. `npm test` = Vitest (`tests/unit/**/*.test.ts`; `npx tsc --noEmit` type-checks them too). `npm run test:e2e` = Playwright; needs `NEXT_PUBLIC_SITE_URL=http://localhost:3000` in `.env.local`; always run it with `--workers=1`. Every spec signs up **one** restaurant per file in `beforeAll` and shares it (`test.describe.configure({ mode: 'serial' })`).
-- The latest applied migration is Plan 6's `20261130000160_storage_hygiene.sql`. **Never edit an applied migration.** This plan adds `20261201000100_menu_imports.sql`, `20261201000110_menu_import_apply.sql` and `20261201000120_admin_ai_imports.sql` (all `202612010001xx_*.sql`).
+- The latest applied migration is Plan 6's `20261130000160_storage_hygiene.sql`. **Never edit an applied migration.** This plan adds `20261201000200_menu_imports.sql`, `20261201000210_menu_import_apply.sql` and `20261201000220_admin_ai_imports.sql` (all `202612010002xx_*.sql`).
 - Every pgTAP file starts with `begin;` and ends with `rollback;` with **no transaction control in between**. "Service role" pgTAP tests set `request.jwt.claims` explicitly (`reset role` does **not** clear the claims). Ids a role cannot read are passed with `set_config('test.x', …, true)` / `current_setting('test.x')`. Fixture ids use a prefix per file (`c5…` imports, `d5…` apply, `e5…` admin); fixture phones are `+8801866500…` (imports) and `+8801866510…` (apply). Restaurants created in fixtures get Plan 6's default limits from `platform_settings`, so every file sets the limits it relies on explicitly.
 - Supabase grants `EXECUTE` on every new `public` function to `anon`, `authenticated` and `service_role`, and `ALL` on every new table to all three. Every migration revokes explicitly and grants back only what is needed. New RPCs are `security definer`, `set search_path = ''`, fully qualified; manager RPCs check role, restaurant and active status through `public.acting_staff_id(restaurant_id, array['manager']::public.staff_role[])` (Plan 6 makes it refuse suspended/closed restaurants with `restaurant_inactive`). Internal helpers (`menu_import_paths_ok`, `ai_imports_this_month`, `menu_import_text_ok`, `menu_import_money_ok`, `menu_import_payload_ok`, `admin_overview_base`, `admin_restaurant_detail_base`) are revoked from every role, `service_role` included.
 - **Service role / admin client.** `SUPABASE_SECRET_KEY` is read only where Plan 6 left it (`src/lib/supabase/admin.ts`, `scripts/add-admin.mjs`, `e2e/admin-helpers.ts`). After this plan `createAdminClient()` is called from Plan 6's list **plus `src/lib/ai/run-import.ts`** (claims, downloads photos, finishes and cleans up an import — managers must not be able to write a result or token usage). Nothing client-side imports `src/lib/ai/*` except `type` imports.
@@ -47,12 +47,12 @@ playwright.config.ts                             webServer env SERVDECK_FAKE_AI=
 README.md                                        + AI menu import section; createAdminClient call sites
 docs/superpowers/plans/2026-11-26-servdeck-roadmap.md   Plan 5 row → this file; carry-forward marked done
 supabase/migrations/
-  20261201000100_menu_imports.sql                menu_import_status, menu_imports (+ RLS, indexes), menu_import_paths_ok,
+  20261201000200_menu_imports.sql                menu_import_status, menu_imports (+ RLS, indexes), menu_import_paths_ok,
                                                  ai_imports_this_month, get_menu_import_quota, create/claim/finish/discard
                                                  RPCs, can_upload_menu_image + imports/, admin_orphan_objects keeps live imports
-  20261201000110_menu_import_apply.sql           menu_import_text_ok, menu_import_money_ok, menu_import_payload_ok,
+  20261201000210_menu_import_apply.sql           menu_import_text_ok, menu_import_money_ok, menu_import_payload_ok,
                                                  apply_menu_import
-  20261201000120_admin_ai_imports.sql            admin_overview / admin_restaurant_detail wrappers adding aiImportsThisMonth
+  20261201000220_admin_ai_imports.sql            admin_overview / admin_restaurant_detail wrappers adding aiImportsThisMonth
 supabase/tests/
   menu_imports.test.sql (35) · menu_import_apply.test.sql (22) · menu_import_admin.test.sql (7) — new
 src/lib/
@@ -100,7 +100,7 @@ Task order and dependencies: 1 → 2 (database), 3 → 4 (pure review model), 5 
 A manager can start an import only while Servdeck's switch is on, under the monthly limit, with 1–5 photos in the restaurant's own `imports/` folder and no other import running; only the server can claim it and store its result; managers read their own imports and nothing else.
 
 **Files:**
-- Create: `supabase/migrations/20261201000100_menu_imports.sql`
+- Create: `supabase/migrations/20261201000200_menu_imports.sql`
 - Create: `supabase/tests/menu_imports.test.sql`
 - Modify: `src/lib/supabase/database.types.ts` (regenerated)
 
@@ -348,13 +348,13 @@ Expected: `menu_imports.test.sql` errors with `relation "public.menu_imports" do
 
 - [ ] **Step 3: Write the migration**
 
-`supabase/migrations/20261201000100_menu_imports.sql`:
+`supabase/migrations/20261201000200_menu_imports.sql`:
 
 ```sql
 -- Servdeck Plan 5: AI menu import. A manager uploads 1–5 photos of the printed menu into
 -- <restaurant_id>/imports/ of menu-images; the server reads them with Claude in the background (service role:
 -- claim_menu_import → finish_menu_import) and stores a review draft; the manager reviews it and applies it
--- (20261201000110_menu_import_apply.sql). Plan 6's switch (restaurants.ai_import_enabled) and monthly limit
+-- (20261201000210_menu_import_apply.sql). Plan 6's switch (restaurants.ai_import_enabled) and monthly limit
 -- (restaurants.ai_imports_per_month, calendar month in Asia/Dhaka) are enforced here.
 
 create type public.menu_import_status as enum ('pending', 'processing', 'ready', 'failed', 'applied', 'discarded');
@@ -625,7 +625,7 @@ Expected: `menu_imports.test.sql` 35/35; `storage_hygiene.test.sql` still 17/17;
 - [ ] **Step 5: Commit**
 
 ```bash
-git add supabase/migrations/20261201000100_menu_imports.sql supabase/tests/menu_imports.test.sql src/lib/supabase/database.types.ts
+git add supabase/migrations/20261201000200_menu_imports.sql supabase/tests/menu_imports.test.sql src/lib/supabase/database.types.ts
 git commit -m "feat: menu_imports with the AI-import switch, monthly limit, one-at-a-time rule and the server-only claim and finish RPCs" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
@@ -636,7 +636,7 @@ git commit -m "feat: menu_imports with the AI-import switch, monthly limit, one-
 "Add to menu" is one call: the database re-checks every reviewed line with the same limits as the manual forms, respects the plan's dish limit, inserts categories, dishes, option groups and options in one transaction, marks the import applied, and refuses to do it twice.
 
 **Files:**
-- Create: `supabase/migrations/20261201000110_menu_import_apply.sql`
+- Create: `supabase/migrations/20261201000210_menu_import_apply.sql`
 - Create: `supabase/tests/menu_import_apply.test.sql`
 - Modify: `src/lib/supabase/database.types.ts` (regenerated)
 
@@ -818,7 +818,7 @@ Expected: `menu_import_apply.test.sql` errors with `function public.apply_menu_i
 
 - [ ] **Step 3: Write the migration**
 
-`supabase/migrations/20261201000110_menu_import_apply.sql`:
+`supabase/migrations/20261201000210_menu_import_apply.sql`:
 
 ```sql
 -- Servdeck Plan 5: add a reviewed menu import to the menu in one transaction. The payload is checked again here
@@ -1051,7 +1051,7 @@ Expected: `menu_import_apply.test.sql` 22/22; `RESULT: PASS` (baseline + 57).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add supabase/migrations/20261201000110_menu_import_apply.sql supabase/tests/menu_import_apply.test.sql src/lib/supabase/database.types.ts
+git add supabase/migrations/20261201000210_menu_import_apply.sql supabase/tests/menu_import_apply.test.sql src/lib/supabase/database.types.ts
 git commit -m "feat: apply_menu_import adds a reviewed import in one idempotent transaction with the menu forms' rules" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
@@ -1402,7 +1402,7 @@ and in `limitMessage`, right after the `ordering_locked` line:
   if (error.message === 'limit_ai_imports') return aiImportLimitMessage(error.details ? Number(error.details) : Number.NaN)
 ```
 
-Also add `20261201000100_menu_imports.sql` to the file's first comment line, which lists where these refusals come from.
+Also add `20261201000200_menu_imports.sql` to the file's first comment line, which lists where these refusals come from.
 
 - [ ] **Step 4: Write the reader's answer schema and the canned answer**
 
@@ -1588,7 +1588,7 @@ import { limitMessage } from '@/lib/limits'
 import { staffOrderError } from '@/lib/orders/errors'
 
 // Menu import statuses and failure codes as public.menu_imports stores them
-// (supabase/migrations/20261201000100_menu_imports.sql), and every sentence a manager reads about an import.
+// (supabase/migrations/20261201000200_menu_imports.sql), and every sentence a manager reads about an import.
 
 export const IMPORT_STATUSES = ['pending', 'processing', 'ready', 'failed', 'applied', 'discarded'] as const
 export type ImportStatus = (typeof IMPORT_STATUSES)[number]
@@ -2322,7 +2322,7 @@ import {
 
 // The reviewed draft → apply_menu_import()'s payload, with the manual menu forms' zod schemas (names, lengths,
 // taka → poisha, choice limits) so an import can never store what the forms would refuse. Anything wrong becomes
-// an issue on its line; the database checks it all again (20261201000110_menu_import_apply.sql).
+// an issue on its line; the database checks it all again (20261201000210_menu_import_apply.sql).
 
 export type ApplyOption = { nameEn: string; nameBn: string; priceDelta: number }
 export type ApplyGroup = { nameEn: string; nameBn: string; minSelect: number; maxSelect: number; options: ApplyOption[] }
@@ -4899,7 +4899,7 @@ git commit -m "feat: menu import review screen: edit every line, fix flagged pri
 Plan 6 stored the switch and the monthly limit and showed "Not available yet" for AI imports. Now the overview counts this month's imports across Servdeck and each restaurant's detail page shows its own count against its limit — with the same counting rule the limit uses.
 
 **Files:**
-- Create: `supabase/migrations/20261201000120_admin_ai_imports.sql`
+- Create: `supabase/migrations/20261201000220_admin_ai_imports.sql`
 - Create: `supabase/tests/menu_import_admin.test.sql`
 - Modify: `src/lib/admin/schemas.ts`, `tests/unit/admin-schemas.test.ts`, `src/app/admin/(panel)/page.tsx`, `src/app/admin/(panel)/restaurants/[id]/page.tsx` (all Plan 6), `src/lib/supabase/database.types.ts` (regenerated)
 
@@ -4977,7 +4977,7 @@ Expected: `menu_import_admin.test.sql` fails (`function public.admin_overview_ba
 
 - [ ] **Step 3: Write the migration**
 
-`supabase/migrations/20261201000120_admin_ai_imports.sql`:
+`supabase/migrations/20261201000220_admin_ai_imports.sql`:
 
 ```sql
 -- Servdeck Plan 5: the admin overview and restaurant detail (Plan 6, 20261130000140_admin_read_rpcs.sql) now show
@@ -5081,7 +5081,7 @@ Expected: PASS (`admin-schemas` +1 test); no type or lint errors; `grep -rn "Not
 - [ ] **Step 8: Commit**
 
 ```bash
-git add supabase/migrations/20261201000120_admin_ai_imports.sql supabase/tests/menu_import_admin.test.sql src/lib/supabase/database.types.ts src/lib/admin/schemas.ts tests/unit/admin-schemas.test.ts "src/app/admin/(panel)/page.tsx" "src/app/admin/(panel)/restaurants/[id]/page.tsx"
+git add supabase/migrations/20261201000220_admin_ai_imports.sql supabase/tests/menu_import_admin.test.sql src/lib/supabase/database.types.ts src/lib/admin/schemas.ts tests/unit/admin-schemas.test.ts "src/app/admin/(panel)/page.tsx" "src/app/admin/(panel)/restaurants/[id]/page.tsx"
 git commit -m "feat: admin overview and restaurant detail show AI menu imports this month" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
@@ -5108,7 +5108,7 @@ This replaces "the key lives only in `.env.local`". Build it as **Task 5A** (aft
 Tasks 5, 6, 9 and 10 to read the provider from it. Everything in Plan 5 not contradicted here stands.
 
 ### Settings (database, owner admins only)
-- New migration `202612010001xx_ai_provider_settings.sql`: single-row table `public.ai_settings`
+- New migration `20261201000215_ai_provider_settings.sql`: single-row table `public.ai_settings`
   (`id boolean primary key default true check (id)`, `enabled boolean not null default false` — the **platform-wide AI
   import switch**, `provider text not null default 'anthropic' check (provider in ('anthropic','openai','google',
   'nvidia','openrouter','xai','custom'))`, `model text` (1–120 chars), `base_url text` (https only, ≤ 300),
@@ -5315,7 +5315,7 @@ git commit -m "chore: plan 5 verification fixes" -m "Co-Authored-By: Claude Opus
 | Import photos through `can_upload_menu_image` and the quota; extend that function and its pgTAP for an `imports/` folder | Task 1 (function + `menu_imports.test.sql`), Task 6 (`uploadImage` with Plan 6's quota pre-check) |
 | "Later": dish-editor void actions | Already done by Plan 6 Task 14 Step 8; nothing here |
 
-**Decisions given for this plan** — Menu → "Import from photo" (Task 7) · 1–5 photos, JPEG/PNG/WebP, ≤ 4 MB, `useImageSizeGuard`, `<rid>/imports/<uuid>.<ext>`, storage policy and path checks (Tasks 1, 6, 7) · `menu_imports` with statuses `pending|processing|ready|failed|applied|discarded`, photo paths, result JSON, error, token usage, `created_by`, timestamps (Task 1) · extraction off the request path with `after()`, 3-second polling, "Reading your menu…", typically 20–60 s (Tasks 6, 7) · review lists categories → dishes with EN/BN name and description, ৳ price, option groups with options and deltas, all editable; flagged prices amber and blocking; drop lines/sections; merge into existing categories by name or create new ones (Tasks 3, 4, 8) · one-transaction definer RPC `apply_menu_import(import_id, payload jsonb)` re-validating names ≤ 80, integer poisha, option-group min/max; idempotent; dishes available; no photos (Task 2) · `src/lib/ai/menu-extract.ts` server-only, key only in `src/lib/ai/config.ts`, configured-or-null with "AI import isn't set up yet" (Task 5, Task 7 page) · `claude-opus-5-5`, no `thinking`, `effort: high`, base64 images then text, `messages.parse` + Zod helper (beta endpoint: `beta.messages.parse` + `betaZodOutputFormat`), prices as printed text + numeric taka + confidence converted with the money helpers, `server-side-fallback-2026-07-01` + `fallbacks: "default"` (composes with `parse`: the SDK merges its structured-outputs beta header with ours, `fallbacks` is a typed body field, and the API lists no conflict), `refusal`/`max_tokens`/typed errors handled without leaking text, cached system prompt with its size noted, usage recorded (Tasks 3, 5, 6) · prompt for mixed Bangla/English menus, faithful text, marked generated translations, no invented dishes, flagged prices (Task 5) · switch and monthly limit in the create RPC, one processing import per restaurant, max 5 photos, managers only, `created_by` audit (Task 1) · unit tests with a mocked SDK, pgTAP for RLS, RPCs, limits, switch, one-at-a-time and idempotent apply, e2e with `SERVDECK_FAKE_AI=1` (non-production only) covering upload → review → fix a flagged price → apply → dishes with options on the menu, and the disabled switch hiding the feature; one manual check with the user's key (Tasks 1–10) · speed: upload returns at once, client-side editing of one JSON document, one apply RPC, no N+1 (Tasks 6–8) · `ANTHROPIC_API_KEY` name in `.env.example`, the user adds the value (Task 5, Task 10 Step 6) · migrations `202612010001xx_*.sql`, this file's path (Tasks 1, 2, 9).
+**Decisions given for this plan** — Menu → "Import from photo" (Task 7) · 1–5 photos, JPEG/PNG/WebP, ≤ 4 MB, `useImageSizeGuard`, `<rid>/imports/<uuid>.<ext>`, storage policy and path checks (Tasks 1, 6, 7) · `menu_imports` with statuses `pending|processing|ready|failed|applied|discarded`, photo paths, result JSON, error, token usage, `created_by`, timestamps (Task 1) · extraction off the request path with `after()`, 3-second polling, "Reading your menu…", typically 20–60 s (Tasks 6, 7) · review lists categories → dishes with EN/BN name and description, ৳ price, option groups with options and deltas, all editable; flagged prices amber and blocking; drop lines/sections; merge into existing categories by name or create new ones (Tasks 3, 4, 8) · one-transaction definer RPC `apply_menu_import(import_id, payload jsonb)` re-validating names ≤ 80, integer poisha, option-group min/max; idempotent; dishes available; no photos (Task 2) · `src/lib/ai/menu-extract.ts` server-only, key only in `src/lib/ai/config.ts`, configured-or-null with "AI import isn't set up yet" (Task 5, Task 7 page) · `claude-opus-5-5`, no `thinking`, `effort: high`, base64 images then text, `messages.parse` + Zod helper (beta endpoint: `beta.messages.parse` + `betaZodOutputFormat`), prices as printed text + numeric taka + confidence converted with the money helpers, `server-side-fallback-2026-07-01` + `fallbacks: "default"` (composes with `parse`: the SDK merges its structured-outputs beta header with ours, `fallbacks` is a typed body field, and the API lists no conflict), `refusal`/`max_tokens`/typed errors handled without leaking text, cached system prompt with its size noted, usage recorded (Tasks 3, 5, 6) · prompt for mixed Bangla/English menus, faithful text, marked generated translations, no invented dishes, flagged prices (Task 5) · switch and monthly limit in the create RPC, one processing import per restaurant, max 5 photos, managers only, `created_by` audit (Task 1) · unit tests with a mocked SDK, pgTAP for RLS, RPCs, limits, switch, one-at-a-time and idempotent apply, e2e with `SERVDECK_FAKE_AI=1` (non-production only) covering upload → review → fix a flagged price → apply → dishes with options on the menu, and the disabled switch hiding the feature; one manual check with the user's key (Tasks 1–10) · speed: upload returns at once, client-side editing of one JSON document, one apply RPC, no N+1 (Tasks 6–8) · `ANTHROPIC_API_KEY` name in `.env.example`, the user adds the value (Task 5, Task 10 Step 6) · migrations `202612010002xx_*.sql`, this file's path (Tasks 1, 2, 9).
 
 **Placeholder scan** — every code step has the complete file or the exact lines to change, every command has its expected output. Edits to Plan 6 files quote Plan 6's planned text and tell the implementer to apply the same change to the current file if it moved (Addendum-aware note).
 
