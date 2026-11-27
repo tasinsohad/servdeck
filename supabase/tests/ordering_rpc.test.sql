@@ -384,8 +384,8 @@ select throws_ok(
   'P0001', 'tab_not_open',
   'a closed tab cannot be closed again');
 select lives_ok(
-  $$ select public.close_session((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000002' and status = 'open')) $$,
-  'a tab whose only order was rejected can be closed');
+  $$ select public.close_session_unpaid((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000002' and status = 'open')) $$,
+  'a tab whose only order was rejected is closed without payment');
 reset role;
 
 -- The next scan starts a new tab

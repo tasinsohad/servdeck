@@ -709,11 +709,18 @@ export type Database = {
         };
         Returns: string;
       };
+      call_help: { Args: { p_code: string; p_type: string }; Returns: Json };
+      claim_help_call: { Args: { p_call_id: string }; Returns: undefined };
       clear_must_change_password: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
       close_session: { Args: { p_session_id: string }; Returns: undefined };
+      close_session_unpaid: {
+        Args: { p_session_id: string };
+        Returns: undefined;
+      };
+      complete_help_call: { Args: { p_call_id: string }; Returns: undefined };
       confirm_order: { Args: { p_order_id: string }; Returns: undefined };
       create_restaurant_with_manager: {
         Args: {
@@ -722,6 +729,10 @@ export type Database = {
           p_slug: string;
         };
         Returns: string;
+      };
+      get_active_help_calls: {
+        Args: { p_restaurant_id: string };
+        Returns: Json;
       };
       get_menu_by_qr: { Args: { p_code: string }; Returns: Json };
       get_open_tabs: { Args: { p_restaurant_id: string }; Returns: Json };
@@ -739,6 +750,10 @@ export type Database = {
       };
       is_manager_of: { Args: { r: string }; Returns: boolean };
       is_staff_of: { Args: { r: string }; Returns: boolean };
+      join_or_open_tab: {
+        Args: { p_restaurant_id: string; p_table_id: string };
+        Returns: string;
+      };
       manages_storage_folder: { Args: { p_name: string }; Returns: boolean };
       mark_order_ready: { Args: { p_order_id: string }; Returns: undefined };
       mark_order_served: { Args: { p_order_id: string }; Returns: undefined };
@@ -755,6 +770,7 @@ export type Database = {
         Args: { p_available: boolean; p_item_id: string };
         Returns: undefined;
       };
+      set_my_on_shift: { Args: { p_on_shift: boolean }; Returns: undefined };
     };
     Enums: {
       help_call_status: "open" | "claimed" | "done" | "cancelled";
