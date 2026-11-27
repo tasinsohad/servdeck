@@ -34,6 +34,96 @@ export type Database = {
   };
   public: {
     Tables: {
+      admin_audit_log: {
+        Row: {
+          action: string;
+          admin_email: string | null;
+          admin_role: Database["public"]["Enums"]["platform_admin_role"] | null;
+          admin_user_id: string | null;
+          after: Json | null;
+          before: Json | null;
+          created_at: string;
+          id: number;
+          ip: unknown;
+          reason: string | null;
+          restaurant_id: string | null;
+          restaurant_name: string | null;
+          target_label: string | null;
+          target_user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          admin_email?: string | null;
+          admin_role?:
+            Database["public"]["Enums"]["platform_admin_role"] | null;
+          admin_user_id?: string | null;
+          after?: Json | null;
+          before?: Json | null;
+          created_at?: string;
+          id?: never;
+          ip?: unknown;
+          reason?: string | null;
+          restaurant_id?: string | null;
+          restaurant_name?: string | null;
+          target_label?: string | null;
+          target_user_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          admin_email?: string | null;
+          admin_role?:
+            Database["public"]["Enums"]["platform_admin_role"] | null;
+          admin_user_id?: string | null;
+          after?: Json | null;
+          before?: Json | null;
+          created_at?: string;
+          id?: never;
+          ip?: unknown;
+          reason?: string | null;
+          restaurant_id?: string | null;
+          restaurant_name?: string | null;
+          target_label?: string | null;
+          target_user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      admin_notes: {
+        Row: {
+          admin_email: string;
+          admin_user_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          restaurant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admin_email: string;
+          admin_user_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          restaurant_id: string;
+        };
+        Update: {
+          admin_email?: string;
+          admin_user_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          restaurant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "admin_notes_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       help_calls: {
         Row: {
           claimed_at: string | null;
@@ -447,14 +537,63 @@ export type Database = {
       };
       platform_admins: {
         Row: {
+          created_at: string;
+          last_login_at: string | null;
+          role: Database["public"]["Enums"]["platform_admin_role"];
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          created_at?: string;
+          last_login_at?: string | null;
+          role?: Database["public"]["Enums"]["platform_admin_role"];
           user_id: string;
         };
         Update: {
+          created_at?: string;
+          last_login_at?: string | null;
+          role?: Database["public"]["Enums"]["platform_admin_role"];
           user_id?: string;
+        };
+        Relationships: [];
+      };
+      platform_settings: {
+        Row: {
+          banner_enabled: boolean;
+          banner_text_en: string;
+          default_ai_imports_per_month: number;
+          default_max_dishes: number;
+          default_max_staff: number;
+          default_max_tables: number;
+          default_storage_mb: number;
+          id: boolean;
+          signups_open: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          banner_enabled?: boolean;
+          banner_text_en?: string;
+          default_ai_imports_per_month?: number;
+          default_max_dishes?: number;
+          default_max_staff?: number;
+          default_max_tables?: number;
+          default_storage_mb?: number;
+          id?: boolean;
+          signups_open?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          banner_enabled?: boolean;
+          banner_text_en?: string;
+          default_ai_imports_per_month?: number;
+          default_max_dishes?: number;
+          default_max_staff?: number;
+          default_max_tables?: number;
+          default_storage_mb?: number;
+          id?: boolean;
+          signups_open?: boolean;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -509,41 +648,71 @@ export type Database = {
       };
       restaurants: {
         Row: {
+          ai_import_enabled: boolean;
+          ai_imports_per_month: number;
           confirm_first_order: boolean;
           created_at: string;
           currency: string;
           default_wait_minutes: number;
           id: string;
           logo_path: string | null;
+          max_dishes: number;
+          max_staff: number;
+          max_tables: number;
           name: string;
+          ordering_locked: boolean;
           ordering_paused: boolean;
+          plan: Database["public"]["Enums"]["restaurant_plan"];
           slug: string;
           status: Database["public"]["Enums"]["restaurant_status"];
+          status_changed_at: string | null;
+          status_reason: string | null;
+          storage_mb: number;
         };
         ComputedFields: never;
         Insert: {
+          ai_import_enabled?: boolean;
+          ai_imports_per_month?: number;
           confirm_first_order?: boolean;
           created_at?: string;
           currency?: string;
           default_wait_minutes?: number;
           id?: string;
           logo_path?: string | null;
+          max_dishes?: number;
+          max_staff?: number;
+          max_tables?: number;
           name: string;
+          ordering_locked?: boolean;
           ordering_paused?: boolean;
+          plan?: Database["public"]["Enums"]["restaurant_plan"];
           slug: string;
           status?: Database["public"]["Enums"]["restaurant_status"];
+          status_changed_at?: string | null;
+          status_reason?: string | null;
+          storage_mb?: number;
         };
         Update: {
+          ai_import_enabled?: boolean;
+          ai_imports_per_month?: number;
           confirm_first_order?: boolean;
           created_at?: string;
           currency?: string;
           default_wait_minutes?: number;
           id?: string;
           logo_path?: string | null;
+          max_dishes?: number;
+          max_staff?: number;
+          max_tables?: number;
           name?: string;
+          ordering_locked?: boolean;
           ordering_paused?: boolean;
+          plan?: Database["public"]["Enums"]["restaurant_plan"];
           slug?: string;
           status?: Database["public"]["Enums"]["restaurant_status"];
+          status_changed_at?: string | null;
+          status_reason?: string | null;
+          storage_mb?: number;
         };
         Relationships: [];
       };
@@ -709,6 +878,45 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_action_role: { Args: { p_action: string }; Returns: string };
+      admin_actor: {
+        Args: { p_admin_id: string; p_owner_only: boolean };
+        Returns: {
+          created_at: string;
+          last_login_at: string | null;
+          role: Database["public"]["Enums"]["platform_admin_role"];
+          user_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "platform_admins";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_check_reason: { Args: { p_reason: string }; Returns: string };
+      admin_record: {
+        Args: {
+          p_action: string;
+          p_admin_id: string;
+          p_after?: Json;
+          p_before?: Json;
+          p_ip?: unknown;
+          p_reason?: string;
+          p_restaurant_id?: string;
+          p_target_label?: string;
+          p_target_user_id?: string;
+        };
+        Returns: undefined;
+      };
+      admin_record_failed_login: {
+        Args: { p_email: string; p_ip?: unknown; p_stage: string };
+        Returns: boolean;
+      };
+      admin_record_login: {
+        Args: { p_admin_id: string; p_ip?: unknown };
+        Returns: undefined;
+      };
       call_help: { Args: { p_code: string; p_type: string }; Returns: Json };
       claim_help_call: { Args: { p_call_id: string }; Returns: undefined };
       clear_must_change_password: {
@@ -744,6 +952,7 @@ export type Database = {
       };
       get_menu_by_qr: { Args: { p_code: string }; Returns: Json };
       get_open_tabs: { Args: { p_restaurant_id: string }; Returns: Json };
+      get_public_settings: { Args: Record<PropertyKey, never>; Returns: Json };
       get_tab_by_qr: { Args: { p_code: string }; Returns: Json };
       get_table_by_qr: {
         Args: { p_code: string };
@@ -795,6 +1004,23 @@ export type Database = {
       };
       set_my_on_shift: { Args: { p_on_shift: boolean }; Returns: undefined };
       take_escalations: { Args: Record<PropertyKey, never>; Returns: Json };
+      write_admin_audit: {
+        Args: {
+          p_action: string;
+          p_admin: Omit<
+            Database["public"]["Tables"]["platform_admins"]["Row"],
+            Database["public"]["Tables"]["platform_admins"]["ComputedFields"]
+          >;
+          p_after: Json;
+          p_before: Json;
+          p_ip: unknown;
+          p_reason: string;
+          p_restaurant_id: string;
+          p_target_label: string;
+          p_target_user_id: string;
+        };
+        Returns: undefined;
+      };
     };
     Enums: {
       help_call_status: "open" | "claimed" | "done" | "cancelled";
@@ -806,7 +1032,9 @@ export type Database = {
         | "ready"
         | "served"
         | "rejected";
-      restaurant_status: "active" | "suspended";
+      platform_admin_role: "owner" | "support";
+      restaurant_plan: "free" | "pro" | "custom";
+      restaurant_status: "active" | "suspended" | "closed";
       session_status: "open" | "closed";
       staff_role: "manager" | "kitchen" | "waiter";
     };
@@ -949,7 +1177,9 @@ export const Constants = {
         "served",
         "rejected",
       ],
-      restaurant_status: ["active", "suspended"],
+      platform_admin_role: ["owner", "support"],
+      restaurant_plan: ["free", "pro", "custom"],
+      restaurant_status: ["active", "suspended", "closed"],
       session_status: ["open", "closed"],
       staff_role: ["manager", "kitchen", "waiter"],
     },
