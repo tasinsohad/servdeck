@@ -894,6 +894,15 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_add_note: {
+        Args: {
+          p_admin_id: string;
+          p_body: string;
+          p_ip?: unknown;
+          p_restaurant_id: string;
+        };
+        Returns: undefined;
+      };
       admin_attention: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -919,7 +928,35 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_begin_restaurant_delete: {
+        Args: {
+          p_admin_id: string;
+          p_confirm_name: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_restaurant_id: string;
+        };
+        Returns: Json;
+      };
       admin_check_reason: { Args: { p_reason: string }; Returns: string };
+      admin_finish_restaurant_delete: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_restaurant_id: string;
+        };
+        Returns: undefined;
+      };
+      admin_flag_staff_password_reset: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_staff_id: string;
+        };
+        Returns: undefined;
+      };
       admin_get_settings: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_admins: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_restaurants: {
@@ -960,6 +997,93 @@ export type Database = {
       admin_restaurant_detail: {
         Args: { p_restaurant_id: string };
         Returns: Json;
+      };
+      admin_set_restaurant_features: {
+        Args: {
+          p_admin_id: string;
+          p_ai_import_enabled: boolean;
+          p_ip?: unknown;
+          p_ordering_locked: boolean;
+          p_reason: string;
+          p_restaurant_id: string;
+        };
+        Returns: undefined;
+      };
+      admin_set_restaurant_limits: {
+        Args: {
+          p_admin_id: string;
+          p_ai_imports_per_month: number;
+          p_ip?: unknown;
+          p_max_dishes: number;
+          p_max_staff: number;
+          p_max_tables: number;
+          p_plan: string;
+          p_reason: string;
+          p_restaurant_id: string;
+          p_storage_mb: number;
+        };
+        Returns: undefined;
+      };
+      admin_set_restaurant_status: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_restaurant_id: string;
+          p_status: string;
+        };
+        Returns: undefined;
+      };
+      admin_set_staff_active: {
+        Args: {
+          p_active: boolean;
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_staff_id: string;
+        };
+        Returns: undefined;
+      };
+      admin_sign_out_restaurant: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_restaurant_id: string;
+        };
+        Returns: number;
+      };
+      admin_staff_target: {
+        Args: { p_admin_id: string; p_purpose: string; p_staff_id: string };
+        Returns: Json;
+      };
+      admin_update_restaurant_profile: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_name: string;
+          p_owner_name: string;
+          p_reason: string;
+          p_restaurant_id: string;
+          p_slug: string;
+        };
+        Returns: undefined;
+      };
+      admin_update_settings: {
+        Args: {
+          p_admin_id: string;
+          p_banner_enabled: boolean;
+          p_banner_text_en: string;
+          p_default_ai_imports_per_month: number;
+          p_default_max_dishes: number;
+          p_default_max_staff: number;
+          p_default_max_tables: number;
+          p_default_storage_mb: number;
+          p_ip?: unknown;
+          p_reason: string;
+          p_signups_open: boolean;
+        };
+        Returns: undefined;
       };
       call_help: { Args: { p_code: string; p_type: string }; Returns: Json };
       claim_help_call: { Args: { p_call_id: string }; Returns: undefined };
