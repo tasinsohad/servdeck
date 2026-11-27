@@ -34,6 +34,84 @@ export type Database = {
   };
   public: {
     Tables: {
+      help_calls: {
+        Row: {
+          claimed_at: string | null;
+          claimed_by: string | null;
+          created_at: string;
+          done_at: string | null;
+          escalated_at: string | null;
+          escalation_count: number;
+          escalation_pushed_at: string | null;
+          id: string;
+          restaurant_id: string;
+          session_id: string;
+          status: Database["public"]["Enums"]["help_call_status"];
+          table_id: string;
+          type: Database["public"]["Enums"]["help_call_type"];
+        };
+        ComputedFields: never;
+        Insert: {
+          claimed_at?: string | null;
+          claimed_by?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          escalated_at?: string | null;
+          escalation_count?: number;
+          escalation_pushed_at?: string | null;
+          id?: string;
+          restaurant_id: string;
+          session_id: string;
+          status?: Database["public"]["Enums"]["help_call_status"];
+          table_id: string;
+          type: Database["public"]["Enums"]["help_call_type"];
+        };
+        Update: {
+          claimed_at?: string | null;
+          claimed_by?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          escalated_at?: string | null;
+          escalation_count?: number;
+          escalation_pushed_at?: string | null;
+          id?: string;
+          restaurant_id?: string;
+          session_id?: string;
+          status?: Database["public"]["Enums"]["help_call_status"];
+          table_id?: string;
+          type?: Database["public"]["Enums"]["help_call_type"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "help_calls_claimed_by_fkey";
+            columns: ["claimed_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "help_calls_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "help_calls_session_id_restaurant_id_fkey";
+            columns: ["session_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "table_sessions";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+          {
+            foreignKeyName: "help_calls_table_id_restaurant_id_fkey";
+            columns: ["table_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "tables";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+        ];
+      };
       menu_categories: {
         Row: {
           created_at: string;
@@ -380,6 +458,55 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          last_success_at: string | null;
+          p256dh: string;
+          restaurant_id: string;
+          staff_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          last_success_at?: string | null;
+          p256dh: string;
+          restaurant_id: string;
+          staff_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          last_success_at?: string | null;
+          p256dh?: string;
+          restaurant_id?: string;
+          staff_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "push_subscriptions_staff_id_restaurant_id_fkey";
+            columns: ["staff_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+        ];
+      };
       restaurants: {
         Row: {
           confirm_first_order: boolean;
@@ -630,6 +757,8 @@ export type Database = {
       };
     };
     Enums: {
+      help_call_status: "open" | "claimed" | "done" | "cancelled";
+      help_call_type: "waiter" | "bill" | "water";
       order_status:
         | "pending_confirm"
         | "placed"
@@ -770,6 +899,8 @@ export const Constants = {
   },
   public: {
     Enums: {
+      help_call_status: ["open", "claimed", "done", "cancelled"],
+      help_call_type: ["waiter", "bill", "water"],
       order_status: [
         "pending_confirm",
         "placed",
