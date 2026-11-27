@@ -3,7 +3,8 @@ import { Inter, Noto_Sans_Bengali } from 'next/font/google'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
-const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--font-bengali' })
+// Bangla glyphs load only when Bangla text is on screen, so English pages don't download them up front.
+const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--font-bengali', preload: false })
 
 export const metadata: Metadata = {
   title: 'Servdeck',
