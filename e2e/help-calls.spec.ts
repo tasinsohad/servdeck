@@ -1,12 +1,15 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { callHelp, setUpOrderingRestaurant } from './helpers'
+import { callHelp, openLiveScreen, openStaffSession, setUpOrderingRestaurant } from './helpers'
 
-// One restaurant for the whole file (sign-ups are rate limited); each test uses its own table.
+// One restaurant with a waiter login for the whole file (sign-ups are rate limited); one table per test.
 test.describe.configure({ mode: 'serial' })
+// Tests drive the customer, the waiter and the manager in separate browsers through Realtime and polling.
 test.setTimeout(120_000)
 
 let managerContext: BrowserContext
 let manager: Page
+let waiterContext: BrowserContext
+let waiter: Page
 let tables: string[]
 
 test.beforeAll(async ({ browser }) => {
@@ -14,9 +17,11 @@ test.beforeAll(async ({ browser }) => {
   managerContext = await browser.newContext()
   manager = await managerContext.newPage()
   tables = await setUpOrderingRestaurant(manager, 'Help Cafe', 3)
+  ;({ context: waiterContext, page: waiter } = await openStaffSession(browser, manager, 'Wasi Waiter', 'waiter'))
 })
 
 test.afterAll(async () => {
+  await waiterContext.close()
   await managerContext.close()
 })
 
@@ -41,4 +46,45 @@ test('a customer calls for help from the menu; another call within 20 seconds is
   await page.goto(`${tables[1]}/table`)
   await expect(page.getByRole('status', { name: 'Help requests' })).toHaveText('Bring the bill: Waiter notified')
   await expect(page.getByText('No orders yet.')).toBeVisible()
+})
+
+test('a waiter goes on shift from the header', async () => {
+  await waiter.goto('/app/live')
+  const shift = waiter.getByRole('banner').getByRole('button', { name: 'On shift', exact: true })
+  const calls = waiter.getByRole('region', { name: 'Help calls' })
+  await expect(shift).toHaveAttribute('aria-pressed', 'false')
+  await expect(calls).toContainText('You are off shift')
+
+  await shift.click()
+  await expect(shift).toHaveAttribute('aria-pressed', 'true')
+  await waiter.reload()
+  await expect(shift).toHaveAttribute('aria-pressed', 'true')
+  await expect(calls).not.toContainText('You are off shift')
+
+  // Only waiters have the switch.
+  await manager.goto('/app/live')
+  await expect(manager.getByRole('banner').getByRole('button', { name: 'On shift' })).toHaveCount(0)
+})
+
+test('a customer calls a waiter; the waiter takes the call and finishes it', async ({ page }) => {
+  await openLiveScreen(waiter, '/app/live')
+  await page.goto(tables[0])
+  await callHelp(page, 'Call waiter')
+  const status = page.getByRole('status', { name: 'Help requests' })
+  await expect(status).toHaveText('Call waiter: Waiter notified')
+
+  // Pushed by Realtime: no reload, well inside the 30 s fallback refresh.
+  const call = waiter.getByRole('region', { name: 'Help calls' }).getByRole('article', { name: 'Table T1: Needs a waiter' })
+  await expect(call).toBeVisible({ timeout: 15_000 })
+  await call.getByRole('button', { name: "I'm on it" }).click()
+  await expect(call).toContainText('You are on it')
+  await expect(status).toHaveText('Call waiter: On the way', { timeout: 15_000 })
+
+  // The manager sees who took it.
+  await openLiveScreen(manager, '/app/live')
+  await expect(manager.getByRole('article', { name: 'Table T1: Needs a waiter' })).toContainText('Wasi Waiter is on it')
+
+  await call.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(call).toHaveCount(0)
+  await expect(status).toHaveText('', { timeout: 15_000 })
 })

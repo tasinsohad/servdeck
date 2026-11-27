@@ -4,12 +4,16 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
-export type LiveTable = 'orders' | 'table_sessions'
+export type LiveTable = 'orders' | 'table_sessions' | 'help_calls' | 'menu_items'
 
 type Status = 'connecting' | 'live' | 'offline'
 
 const LABEL: Record<Status, string> = { connecting: 'Connecting…', live: 'Live', offline: 'Reconnecting…' }
 const FALLBACK_MS = 30_000
+
+// menu_items rows are hard-deleted (deleteDish), and Realtime filters DELETE events neither by RLS nor by
+// column, so for dishes only inserts and updates are subscribed. The other tables are never hard-deleted.
+const INSERTS_AND_UPDATES_ONLY: ReadonlySet<LiveTable> = new Set(['menu_items'])
 
 /**
  * Keeps a staff screen current: any change to these tables for this restaurant re-renders the page from
@@ -38,12 +42,14 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
     const channel = supabase.channel(topic, {
       config: { postgres_changes_options: { wait: true } },
     })
-    for (const table of watched.split(',')) {
-      channel.on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table, filter: `restaurant_id=eq.${restaurantId}` },
-        refresh,
-      )
+    for (const table of watched.split(',') as LiveTable[]) {
+      const filter = `restaurant_id=eq.${restaurantId}`
+      if (INSERTS_AND_UPDATES_ONLY.has(table)) {
+        channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter }, refresh)
+        channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter }, refresh)
+      } else {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table, filter }, refresh)
+      }
     }
     channel.subscribe((state) => {
       if (cancelled) return
@@ -51,7 +57,7 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
         setStatus('live')
         refresh() // catch up on anything that changed while (re)connecting
       } else {
-        setStatus(state === 'CLOSED' ? 'connecting' : 'offline')
+        setStatus('offline') // CHANNEL_ERROR, TIMED_OUT and CLOSED all mean the client is trying again
       }
     })
 

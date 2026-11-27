@@ -1,4 +1,4 @@
-import type { CustomerCall, HelpStatus } from './schemas'
+import type { CustomerCall, HelpStatus, StaffCall } from './schemas'
 
 const ACTIVE: readonly HelpStatus[] = ['open', 'claimed']
 
@@ -29,4 +29,17 @@ export function activeCalls(calls: CustomerCall[]): CustomerCall[] {
 export function mergeCalls(polled: CustomerCall[], sent: CustomerCall[]): CustomerCall[] {
   const known = new Set(polled.map((call) => call.id))
   return [...polled, ...sent.filter((call) => !known.has(call.id))]
+}
+
+/** Staff list order: open calls first (escalated ones before the rest), then claimed ones; oldest first. */
+export function sortStaffCalls(calls: StaffCall[]): StaffCall[] {
+  const rank = (call: StaffCall) => (call.status === 'open' ? 0 : 1)
+  return [...calls].sort(
+    (a, b) => rank(a) - rank(b) || b.escalationCount - a.escalationCount || oldestFirst(a, b),
+  )
+}
+
+/** Keys that are new whenever a call needs attention: a new open call, or another escalation of one. */
+export function callChimeKeys(calls: StaffCall[]): string[] {
+  return calls.filter((call) => call.status === 'open').map((call) => `${call.id}:${call.escalationCount}`)
 }

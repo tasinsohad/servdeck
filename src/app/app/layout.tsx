@@ -5,6 +5,7 @@ import { publicImageUrl } from '@/lib/images'
 import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
 import { GateRedirect } from './gate-redirect'
+import { OnShiftToggle } from './on-shift-toggle'
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff(undefined, { allowMustChangePassword: true })
@@ -55,6 +56,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           )}
         </nav>
         <span className="ml-auto text-sm text-neutral-600">{staff.name} · {staff.role}</span>
+        {staff.role === 'waiter' && <OnShiftToggle onShift={staff.onShift} />}
         <form action={signOut}>
           <button className="text-sm underline">Log out</button>
         </form>

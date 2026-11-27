@@ -15,23 +15,22 @@ import {
   type Ticket,
 } from '@/lib/orders/status'
 import { useNow } from '@/lib/use-now'
+import { ChimeButton } from '../chime-button'
+import { useArrivalChime } from '../use-chime'
 import { acceptOrder, markOrderReady, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
-import { useOrderChime } from './use-order-chime'
 
 type Props = { columns: KitchenColumns; defaultEta: number }
 
 export function KitchenBoard({ columns, defaultEta }: Props) {
   const now = useNow(15_000)
-  const chime = useOrderChime(columns.new.map((ticket) => ticket.id))
+  const chime = useArrivalChime(columns.new.map((ticket) => ticket.id))
 
   return (
     <div className="space-y-4">
-      <button type="button" aria-pressed={chime.enabled} onClick={chime.toggle} className="btn-secondary">
-        {chime.enabled ? 'Sound on' : 'Enable sound'}
-      </button>
+      <ChimeButton chime={chime} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Column label="New orders" count={columns.new.length} empty="No new orders.">
           {columns.new.map((ticket) => (

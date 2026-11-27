@@ -22,7 +22,10 @@ export default async function StaffHome() {
     return (
       <section className="space-y-3">
         <h1 className="text-xl font-semibold">Welcome, {staff.name}</h1>
-        <p className="text-neutral-600">Confirm new tables, serve ready orders and close paid tables from live tables.</p>
+        <p className="text-neutral-600">
+          Answer help calls, confirm new tables, serve ready orders and close paid tables from live tables. Switch
+          <strong> On shift</strong> on at the top to get call alerts on your phone.
+        </p>
         <Link href="/app/live" className="btn">
           Open live tables
         </Link>

@@ -26,7 +26,7 @@ export default async function KitchenPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Kitchen</h1>
-        <LiveUpdates restaurantId={staff.restaurantId} tables={['orders']} />
+        <LiveUpdates restaurantId={staff.restaurantId} tables={['orders', 'menu_items']} />
       </div>
       <KitchenBoard columns={kitchenColumns(tabs)} defaultEta={restaurant.data.default_wait_minutes} />
       <SoldOutList dishes={dishes.data} />
