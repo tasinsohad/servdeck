@@ -7,7 +7,8 @@ class Redirect extends Error {
 }
 
 const state = vi.hoisted(() => ({
-  user: null as { id: string; email: string } | null,
+  claims: null as { sub: string; email: string; session_id: string } | null,
+  alive: true,
   row: null as Record<string, unknown> | null,
 }))
 
@@ -19,17 +20,27 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: state.user } }) },
+    auth: {
+      getClaims: async () => ({ data: state.claims ? { claims: state.claims } : null }),
+      getUser: async () => ({ data: { user: state.claims ? { id: state.claims.sub, email: state.claims.email } : null } }),
+    },
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.row, error: null }) }) }),
     }),
   }),
 }))
 
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({
+    rpc: async () => ({ data: state.alive, error: null }),
+  }),
+}))
+
 import { requireStaff } from '@/lib/auth/staff'
 
 function setUser(role: 'manager' | 'waiter', mustChange: boolean, status: 'active' | 'suspended' | 'closed' = 'active') {
-  state.user = { id: 'u1', email: 'a@b.co' }
+  state.claims = { sub: 'u1', email: 'a@b.co', session_id: 'sess-1' }
+  state.alive = true
   state.row = {
     id: 's1',
     name: 'Sam',
@@ -53,7 +64,8 @@ async function redirectTarget(p: Promise<unknown>) {
 }
 
 beforeEach(() => {
-  state.user = null
+  state.claims = null
+  state.alive = true
   state.row = null
 })
 
@@ -88,6 +100,19 @@ describe('requireStaff password gate', () => {
 
   it('redirects a logged-out user to /login', async () => {
     expect(await redirectTarget(requireStaff())).toBe('/login')
+  })
+
+  it('redirects a user with a revoked session to /login', async () => {
+    setUser('manager', false)
+    state.alive = false
+    expect(await redirectTarget(requireStaff())).toBe('/login')
+  })
+
+  it('redirects an active user with no staff row to /login?error=no-access', async () => {
+    state.claims = { sub: 'u1', email: 'a@b.co', session_id: 'sess-1' }
+    state.alive = true
+    state.row = null
+    expect(await redirectTarget(requireStaff())).toBe('/login?error=no-access')
   })
 })
 

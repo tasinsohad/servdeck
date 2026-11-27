@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   removed: [] as string[],
 }))
 
-vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
+vi.mock('next/cache', () => ({ revalidatePath: () => {}, revalidateTag: () => {} }))
 vi.mock('@/lib/auth/staff', () => ({
   requireStaff: async () => ({ staffId: 's1', restaurantId: 'r1r1r1r1-0000-4000-8000-000000000001', role: 'manager' }),
 }))

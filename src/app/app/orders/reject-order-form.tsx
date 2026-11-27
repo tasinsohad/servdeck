@@ -10,9 +10,20 @@ import { rejectOrder } from './actions'
 const QUICK_REASONS = ['Sold out', 'Kitchen is closing', 'Duplicate order']
 
 /** "Reject" opens a reason field (type one or pick a suggestion). The customer sees the reason. */
-export function RejectOrderForm({ orderId, dark = false }: { orderId: string; dark?: boolean }) {
+export function RejectOrderForm({
+  orderId,
+  dark = false,
+  onReject,
+}: {
+  orderId: string
+  dark?: boolean
+  onReject?: () => void
+}) {
   const [open, setOpen] = useState(false)
-  const [state, action, pending] = useActionState<FormState, FormData>(rejectOrder.bind(null, orderId), {})
+  const [state, action, pending] = useActionState<FormState, FormData>(async (prev, form) => {
+    onReject?.()
+    return rejectOrder(orderId, prev, form)
+  }, {})
   if (!open) {
     return (
       <button

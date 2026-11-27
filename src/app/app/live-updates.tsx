@@ -40,6 +40,7 @@ export function LiveUpdates({
     let cancelled = false;
     let removeChannel: (() => void) | undefined;
     let pending: ReturnType<typeof setTimeout> | undefined;
+    let wasOffline = false;
     // A new order writes several rows at once: refresh once for the burst. Every trigger goes through here.
     const refresh = () => {
       if (cancelled) return;
@@ -85,8 +86,13 @@ export function LiveUpdates({
           if (cancelled) return;
           if (state === "SUBSCRIBED") {
             setStatus("live");
-            refresh(); // catch up on anything that changed while (re)connecting
+            // Only catch up on reconnect; the initial SSR render already reflects current DB state.
+            if (wasOffline) {
+              wasOffline = false;
+              refresh();
+            }
           } else {
+            wasOffline = true;
             setStatus("offline"); // CHANNEL_ERROR, TIMED_OUT and CLOSED all mean the client is trying again
           }
         });

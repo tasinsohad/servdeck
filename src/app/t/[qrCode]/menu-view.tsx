@@ -11,6 +11,7 @@ import { isOrderable } from '@/lib/menu/pricing'
 import type { CustomerMenu, MenuItem } from '@/lib/menu/types'
 import { CartPanel } from './cart-panel'
 import { DishSheet } from './dish-sheet'
+import { useCustomerLang } from './lang-context'
 import { useCart } from './use-cart'
 import { usePlaceOrder } from './use-place-order'
 
@@ -25,7 +26,8 @@ export type MenuViewProps = {
 
 const ADDED_MS = 3000
 
-export function MenuView({ menu, lang, qrCode, header, banner }: MenuViewProps) {
+export function MenuView({ menu, lang: fallbackLang, qrCode, header, banner }: MenuViewProps) {
+  const lang = useCustomerLang()?.lang ?? fallbackLang
   const t = dictionaries[lang]
   const router = useRouter()
   const cart = useCart(qrCode, menu)
@@ -101,7 +103,12 @@ export function MenuView({ menu, lang, qrCode, header, banner }: MenuViewProps) 
           </nav>
         )}
       </div>
-      {banner}
+      {banner ??
+        (menu.restaurant.orderingPaused ? (
+          <p role="status" className="mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            {t.pausedBanner}
+          </p>
+        ) : null)}
       {cart.dropped > 0 && (
         <p role="status" className="mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {t.cartChanged}
@@ -126,12 +133,18 @@ export function MenuView({ menu, lang, qrCode, header, banner }: MenuViewProps) 
                 <span className="text-[11px] font-medium text-neutral-600">{t.itemsCount(category.items.length)}</span>
               </div>
               <ul className="space-y-2.5">
-                {category.items.map((item) => (
+                {category.items.map((item, itemIndex) => (
                   <li key={item.id}>
-                    <DishCard item={item} lang={lang} canOrder={canOrder} onOpen={(trigger) => {
+                    <DishCard
+                      item={item}
+                      lang={lang}
+                      canOrder={canOrder}
+                      priority={itemIndex < 4}
+                      onOpen={(trigger) => {
                         setOpener(trigger)
                         setOpenItemId(item.id)
-                      }} />
+                      }}
+                    />
                   </li>
                 ))}
               </ul>
@@ -219,9 +232,15 @@ export function MenuView({ menu, lang, qrCode, header, banner }: MenuViewProps) 
   )
 }
 
-type DishCardProps = { item: MenuItem; lang: Lang; canOrder: boolean; onOpen: (trigger: HTMLElement) => void }
+type DishCardProps = {
+  item: MenuItem
+  lang: Lang
+  canOrder: boolean
+  priority?: boolean
+  onOpen: (trigger: HTMLElement) => void
+}
 
-function DishCard({ item, lang, canOrder, onOpen }: DishCardProps) {
+function DishCard({ item, lang, canOrder, priority = false, onOpen }: DishCardProps) {
   const t = dictionaries[lang]
   const name = localized(lang, item.nameEn, item.nameBn)
   const description = localized(lang, item.descriptionEn, item.descriptionBn)
@@ -239,6 +258,8 @@ function DishCard({ item, lang, canOrder, onOpen }: DishCardProps) {
           alt=""
           width={88}
           height={88}
+          sizes="88px"
+          priority={priority}
           className={`order-last h-22 w-22 shrink-0 rounded-lg border border-line object-cover ${orderable ? '' : 'grayscale'}`}
         />
       ) : (

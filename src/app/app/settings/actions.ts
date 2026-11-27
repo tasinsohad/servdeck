@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { CUSTOMER_MENU_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { parseSettingsForm } from '@/lib/validation'
@@ -28,6 +29,7 @@ export async function updateSettings(_prev: FormState, form: FormData): Promise<
     .eq('id', staff.restaurantId)
   if (error) return { error: limitMessage(error) ?? fail('update settings', error), values: formValues(form) }
 
+  invalidateTag(CUSTOMER_MENU_TAG)
   revalidatePath('/app', 'layout')
   return { message: 'Settings saved' }
 }
@@ -61,6 +63,7 @@ export async function uploadLogo(_prev: FormState, form: FormData): Promise<Form
   }
   if (restaurant.logo_path) await removeImage(supabase, restaurant.logo_path) // replaced: delete the old object
 
+  invalidateTag(CUSTOMER_MENU_TAG)
   revalidatePath('/app', 'layout')
   return { message: 'Logo saved' }
 }
@@ -81,6 +84,7 @@ export async function removeLogo(_prev: FormState, _form: FormData): Promise<For
   const { error } = await supabase.from('restaurants').update({ logo_path: null }).eq('id', staff.restaurantId)
   if (error) return { error: fail('clear logo', error) }
   await removeImage(supabase, restaurant.logo_path)
+  invalidateTag(CUSTOMER_MENU_TAG)
   revalidatePath('/app', 'layout')
   return { message: 'Logo removed' }
 }

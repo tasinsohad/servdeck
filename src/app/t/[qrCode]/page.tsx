@@ -3,6 +3,7 @@ import { Notice } from '@/components/notice'
 import { dictionaries } from '@/lib/i18n'
 import { getLang } from '@/lib/i18n-server'
 import { CustomerHeader } from './customer-header'
+import { CustomerLangProvider, CustomerMain } from './lang-context'
 import { MenuView } from './menu-view'
 import { MenuHelp } from './menu-help'
 import { loadCustomerMenu, loadTab } from './load'
@@ -22,21 +23,23 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
 
   const { menu } = loaded
   return (
-    <main lang={lang} className="mx-auto min-h-dvh max-w-lg bg-paper pb-40">
-      <MenuView
-        menu={menu}
-        lang={lang}
-        qrCode={qrCode}
-        header={<CustomerHeader menu={menu} lang={lang} link={{ href: `/t/${qrCode}/table`, label: t.myTable }} sticky={false} />}
-        banner={
-          menu.restaurant.orderingPaused ? (
-            <p role="status" className="mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              {t.pausedBanner}
-            </p>
-          ) : null
-        }
-      />
-      {snapshot && <MenuHelp qrCode={qrCode} lang={lang} initial={snapshot} />}
-    </main>
+    <CustomerLangProvider initialLang={lang}>
+      <CustomerMain fallbackLang={lang} className="mx-auto min-h-dvh max-w-lg bg-paper pb-40">
+        <MenuView
+          menu={menu}
+          lang={lang}
+          qrCode={qrCode}
+          header={
+            <CustomerHeader
+              menu={menu}
+              lang={lang}
+              link={{ href: `/t/${qrCode}/table`, label: t.myTable, kind: 'table' }}
+              sticky={false}
+            />
+          }
+        />
+        {snapshot && <MenuHelp qrCode={qrCode} lang={lang} initial={snapshot} />}
+      </CustomerMain>
+    </CustomerLangProvider>
   )
 }

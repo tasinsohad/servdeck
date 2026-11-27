@@ -24,6 +24,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: (path: string) => {
     state.revalidated.push(path)
   },
+  revalidateTag: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({ redirect: () => {} }))
 vi.mock('@/lib/admin/auth', async () => {

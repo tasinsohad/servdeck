@@ -7,6 +7,7 @@ import type { OrderStatus, TabOrder, TabSnapshot } from '@/lib/orders/schemas'
 import { IDLE_POLL_MS, PROGRESS_STEPS, formatCountdown, progressIndex, remainingMs, tabTotal } from '@/lib/orders/status'
 import { useNow } from '@/lib/use-now'
 import { HelpButton } from '../help-button'
+import { useCustomerLang } from '../lang-context'
 import { useTabPolling } from '../use-tab-polling'
 
 type Props = { qrCode: string; lang: Lang; initial: TabSnapshot }
@@ -30,7 +31,8 @@ function statusText(t: Dictionary, status: OrderStatus): string {
 }
 
 /** Every round of this table's tab, kept current by polling (every 5 s while anything is in progress). */
-export function TabView({ qrCode, lang, initial }: Props) {
+export function TabView({ qrCode, lang: fallbackLang, initial }: Props) {
+  const lang = useCustomerLang()?.lang ?? fallbackLang
   const t = dictionaries[lang]
   const { view, calls, failed, inactive, changes, addSentCall } = useTabPolling(qrCode, initial, { idleMs: IDLE_POLL_MS })
   const now = useNow(1000)

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { CUSTOMER_MENU_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { fail, parseId } from '@/lib/actions'
@@ -18,6 +19,7 @@ export async function setDishAvailability(itemId: string, available: boolean, _p
   const { error } = await supabase.rpc('set_dish_available', { p_item_id: id, p_available: available })
   if (error) return { error: staffOrderError(error) ?? fail('set dish availability', error) }
 
+  invalidateTag(CUSTOMER_MENU_TAG)
   revalidatePath('/app/kitchen')
   revalidatePath('/app/menu')
   return {}

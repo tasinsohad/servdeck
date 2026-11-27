@@ -1,3 +1,5 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
 import { ClockIcon } from '@/components/icons'
@@ -5,19 +7,22 @@ import { LogoMark } from '@/components/logo'
 import { dictionaries, type Lang } from '@/lib/i18n'
 import { publicImageUrl } from '@/lib/images'
 import type { CustomerMenu } from '@/lib/menu/types'
+import { useCustomerLang } from './lang-context'
 import { LanguageToggle } from './language-toggle'
 
 type Props = {
   menu: CustomerMenu
   lang: Lang
-  link: { href: string; label: string }
+  link: { href: string; label: string; kind?: 'table' | 'menu' }
   /** The menu page makes the header and its category tabs sticky together, so it turns this off. */
   sticky?: boolean
 }
 
 /** Restaurant logo and name, table pill, EN/বাংলা toggle, the average wait, and a link to the other customer page. */
-export function CustomerHeader({ menu, lang, link, sticky = true }: Props) {
+export function CustomerHeader({ menu, lang: fallbackLang, link, sticky = true }: Props) {
+  const lang = useCustomerLang()?.lang ?? fallbackLang
   const t = dictionaries[lang]
+  const linkLabel = link.kind === 'table' ? t.myTable : link.kind === 'menu' ? t.menuLink : link.label
   const { restaurant, table } = menu
   return (
     <header className={`border-b border-line bg-white ${sticky ? 'sticky top-0 z-30' : ''}`}>
@@ -30,6 +35,8 @@ export function CustomerHeader({ menu, lang, link, sticky = true }: Props) {
                 alt={t.logoAlt(restaurant.name)}
                 width={32}
                 height={32}
+                sizes="32px"
+                priority
                 className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover"
               />
             ) : (
@@ -66,7 +73,7 @@ export function CustomerHeader({ menu, lang, link, sticky = true }: Props) {
           <div className="flex items-center gap-2">
             <span className="rounded border border-line bg-white px-1.5 py-0.5 text-[11px]">{t.noLogin}</span>
             <Link href={link.href} className="inline-flex min-h-6 items-center text-[12px] font-semibold text-brand underline">
-              {link.label}
+              {linkLabel}
             </Link>
           </div>
         </div>

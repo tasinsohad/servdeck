@@ -71,6 +71,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
               alt={`${staff.restaurantName} logo`}
               width={32}
               height={32}
+              sizes="32px"
+              priority
               className="h-8 w-8 rounded-md border border-line object-contain"
             />
           )}

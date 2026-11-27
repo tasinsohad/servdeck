@@ -2,6 +2,9 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  const hasAuthCookie = request.cookies.getAll().some((cookie) => cookie.name.startsWith('sb-'))
+  if (!hasAuthCookie) return NextResponse.next({ request })
+
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -19,7 +22,7 @@ export async function proxy(request: NextRequest) {
       },
     },
   )
-  await supabase.auth.getUser()
+  await supabase.auth.getClaims()
   return response
 }
 

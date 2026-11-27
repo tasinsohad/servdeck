@@ -63,6 +63,7 @@ export default async function PrintQrCodesPage() {
                   alt={`${staff.restaurantName} logo`}
                   width={64}
                   height={64}
+                  sizes="64px"
                   loading="eager"
                   className="mx-auto mb-2 h-16 w-16 object-contain"
                 />

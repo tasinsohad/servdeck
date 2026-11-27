@@ -60,6 +60,7 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
               alt={`${d.name} logo`}
               width={48}
               height={48}
+              sizes="48px"
               className="h-12 w-12 shrink-0 rounded-lg border border-line bg-white object-contain"
             />
           ) : (

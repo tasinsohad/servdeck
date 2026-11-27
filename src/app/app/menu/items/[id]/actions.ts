@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { CUSTOMER_MENU_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
@@ -24,6 +25,11 @@ const OPTION_NOT_FOUND = 'Option not found'
 
 function dishPath(itemId: string): string {
   return `/app/menu/items/${itemId}`
+}
+
+function revalidateDish(itemId: string) {
+  invalidateTag(CUSTOMER_MENU_TAG)
+  revalidatePath(dishPath(itemId))
 }
 
 export async function updateDish(itemId: string, _prev: FormState, form: FormData): Promise<FormState> {
@@ -53,7 +59,7 @@ export async function updateDish(itemId: string, _prev: FormState, form: FormDat
   }
   if (data.length === 0) return { error: DISH_NOT_FOUND }
 
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   revalidatePath(MENU)
   return { message: 'Dish saved' }
 }
@@ -94,7 +100,7 @@ export async function uploadDishPhoto(itemId: string, _prev: FormState, form: Fo
   }
   if (dish.photo_path) await removeImage(supabase, dish.photo_path) // replaced: delete the old object
 
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   return { message: 'Photo saved' }
 }
 
@@ -121,7 +127,7 @@ export async function removeDishPhoto(itemId: string, _prev: FormState, _form: F
     .eq('restaurant_id', staff.restaurantId)
   if (error) return { error: fail('clear dish photo', error) }
   await removeImage(supabase, dish.photo_path)
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   return { message: 'Photo removed' }
 }
 
@@ -157,7 +163,7 @@ export async function addOptionGroup(itemId: string, _prev: FormState, form: For
     return { error: error.code === '23503' ? DISH_NOT_FOUND : fail('insert option group', error), values: formValues(form) }
   }
 
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   return { message: `Added ${group.nameEn}` }
 }
 
@@ -186,7 +192,7 @@ export async function updateOptionGroup(
   if (error) return { error: fail('update option group', error), values: formValues(form) }
   if (data.length === 0) return { error: GROUP_NOT_FOUND }
 
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   return { message: 'Group saved' }
 }
 
@@ -208,7 +214,7 @@ export async function deleteOptionGroup(itemId: string, groupId: string, _prev: 
     .select('id')
   if (error) return { error: fail('delete option group', error) }
   if (data.length === 0) return { error: GROUP_NOT_FOUND }
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   return { message: 'Group deleted' }
 }
 
@@ -244,7 +250,7 @@ export async function addOption(itemId: string, groupId: string, _prev: FormStat
     return { error: error.code === '23503' ? GROUP_NOT_FOUND : fail('insert option', error), values: formValues(form) }
   }
 
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   return { message: `Added ${option.nameEn}` }
 }
 
@@ -272,7 +278,7 @@ export async function updateOption(
   if (error) return { error: fail('update option', error), values: formValues(form) }
   if (data.length === 0) return { error: OPTION_NOT_FOUND }
 
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   return { message: 'Option saved' }
 }
 
@@ -292,6 +298,6 @@ export async function deleteOption(itemId: string, optionId: string, _prev: Form
     .select('id')
   if (error) return { error: fail('delete option', error) }
   if (data.length === 0) return { error: OPTION_NOT_FOUND }
-  revalidatePath(dishPath(id))
+  revalidateDish(id)
   return { message: 'Option deleted' }
 }

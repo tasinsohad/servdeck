@@ -1,5 +1,6 @@
 'use client'
 
+import { useOptimistic } from 'react'
 import { AlertIcon, CheckIcon, DropletIcon, HandIcon, ReceiptIcon } from '@/components/icons'
 import { STAFF_HELP_LABEL, type StaffCall } from '@/lib/help/schemas'
 import { callChimeKeys, sortStaffCalls } from '@/lib/help/status'
@@ -17,11 +18,27 @@ type Props = {
   onShift: boolean
 }
 
+type OptimisticCall = StaffCall & { optimistic?: boolean; done?: boolean }
+type CallOptimisticAction = { type: 'claim'; id: string; staffId: string } | { type: 'done'; id: string }
+
+function reduceCalls(state: OptimisticCall[], action: CallOptimisticAction): OptimisticCall[] {
+  if (action.type === 'claim') {
+    return state.map((call) =>
+      call.id === action.id
+        ? { ...call, status: 'claimed', claimedBy: action.staffId, claimedByName: 'You', optimistic: true }
+        : call,
+    )
+  }
+  return state.map((call) => (call.id === action.id ? { ...call, done: true, optimistic: true } : call))
+}
+
 /** Customers' help calls, live: "I'm on it" takes one (the first tap wins), "Done" finishes it. */
 export function HelpCallsPanel({ calls, staffId, isManager, onShift }: Props) {
   const now = useNow(15_000)
   const chime = useArrivalChime(callChimeKeys(calls))
-  const sorted = sortStaffCalls(calls)
+  const [optimisticCalls, applyCallAction] = useOptimistic<OptimisticCall[], CallOptimisticAction>(calls, reduceCalls)
+  const sorted = sortStaffCalls(optimisticCalls)
+  const visibleCount = sorted.filter((call) => !call.done).length
 
   return (
     <section aria-label="Help calls" className="space-y-3">
@@ -29,7 +46,7 @@ export function HelpCallsPanel({ calls, staffId, isManager, onShift }: Props) {
         <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink">
           Calls
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded bg-red-700 px-1 text-xs font-bold text-white">
-            {calls.length}
+            {visibleCount}
           </span>
         </h2>
         <span className="text-xs font-medium text-neutral-600">Most urgent first</span>
@@ -40,13 +57,19 @@ export function HelpCallsPanel({ calls, staffId, isManager, onShift }: Props) {
           You are off shift: calls still show here, but your phone won&apos;t get notifications.
         </p>
       )}
-      {sorted.length === 0 ? (
-        <p className="card p-4 text-sm text-neutral-500">No one is calling right now.</p>
-      ) : (
+      {visibleCount === 0 && <p className="card p-4 text-sm text-neutral-500">No one is calling right now.</p>}
+      {sorted.length > 0 && (
         <ul className="grid gap-3 md:grid-cols-2">
           {sorted.map((call) => (
-            <li key={call.id}>
-              <CallCard call={call} now={now} mine={call.claimedBy === staffId} isManager={isManager} />
+            <li key={call.id} className={call.done ? 'hidden' : undefined}>
+              <CallCard
+                call={call}
+                now={now}
+                mine={call.claimedBy === staffId}
+                isManager={isManager}
+                onClaim={() => applyCallAction({ type: 'claim', id: call.id, staffId })}
+                onDone={() => applyCallAction({ type: 'done', id: call.id })}
+              />
             </li>
           ))}
         </ul>
@@ -58,13 +81,15 @@ export function HelpCallsPanel({ calls, staffId, isManager, onShift }: Props) {
 const CALL_ICON = { waiter: HandIcon, bill: ReceiptIcon, water: DropletIcon }
 
 type CallCardProps = {
-  call: StaffCall
+  call: OptimisticCall
   now: number | null
   mine: boolean
   isManager: boolean
+  onClaim: () => void
+  onDone: () => void
 }
 
-function CallCard({ call, now, mine, isManager }: CallCardProps) {
+function CallCard({ call, now, mine, isManager, onClaim, onDone }: CallCardProps) {
   const label = `Table ${call.tableLabel}: ${STAFF_HELP_LABEL[call.type]}`
   const escalated = call.status === 'open' && call.escalationCount > 0
   // complete_help_call(): the waiter on the call or a manager; an untaken call only by a manager.
@@ -124,6 +149,7 @@ function CallCard({ call, now, mine, isManager }: CallCardProps) {
             <OrderActionButton
               action={claimHelpCall.bind(null, call.id)}
               label="I'm on it"
+              onSubmit={onClaim}
               className="btn-action min-h-11 w-full"
               formClassName="w-full"
               icon={<CheckIcon className="h-4 w-4" />}
@@ -133,6 +159,8 @@ function CallCard({ call, now, mine, isManager }: CallCardProps) {
             <OrderActionButton
               action={completeHelpCall.bind(null, call.id)}
               label="Done"
+              disabled={call.optimistic}
+              onSubmit={onDone}
               className={`${call.status === 'claimed' ? 'btn-action' : 'btn-secondary'} min-h-11 w-full`}
               formClassName="w-full"
             />

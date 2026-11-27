@@ -29,17 +29,16 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
   const { data } = await supabase.auth.getClaims()
   const claims = data?.claims
   if (!claims?.sub) return null
-  const { data: row, error } = await createAdminClient()
-    .from('platform_admins')
-    .select('role')
-    .eq('user_id', claims.sub)
-    .maybeSingle()
-  if (error) throw error
-  if (!row) return null
   // A stolen access token outlives "log out everywhere" until it expires, so confirm its session still exists.
   const sessionId = typeof claims.session_id === 'string' ? claims.session_id : null
   if (!sessionId) return null
-  const { data: alive, error: aliveError } = await createAdminClient().rpc('admin_session_alive', { p_session_id: sessionId })
+  const admin = createAdminClient()
+  const [{ data: row, error }, { data: alive, error: aliveError }] = await Promise.all([
+    admin.from('platform_admins').select('role').eq('user_id', claims.sub).maybeSingle(),
+    admin.rpc('admin_session_alive', { p_session_id: sessionId }),
+  ])
+  if (error) throw error
+  if (!row) return null
   if (aliveError) throw aliveError
   if (alive !== true) return null
   return {

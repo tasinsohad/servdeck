@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useId, useState } from 'react'
+import { useActionState, useId, useOptimistic, useState } from 'react'
 import { ChevronDownIcon } from '@/components/icons'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
@@ -13,6 +13,14 @@ import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
 
+type OptimisticOrder = TabOrder & { optimistic?: boolean }
+type OrderOptimisticAction = { type: 'confirm' | 'served' | 'reject'; id: string }
+
+function reduceTabOrders(state: OptimisticOrder[], action: OrderOptimisticAction): OptimisticOrder[] {
+  const nextStatus = action.type === 'confirm' ? 'placed' : action.type === 'served' ? 'served' : 'rejected'
+  return state.map((order) => (order.id === action.id ? { ...order, status: nextStatus, optimistic: true } : order))
+}
+
 /** One open table: its rounds, what needs doing, the bill and "Mark paid & close table". */
 export function TabCard({ tab }: { tab: OpenTab }) {
   const [paidState, paidAction, closingPaid] = useActionState<FormState, FormData>(closeTab.bind(null, tab.id), {})
@@ -20,17 +28,19 @@ export function TabCard({ tab }: { tab: OpenTab }) {
     closeTabUnpaid.bind(null, tab.id),
     {},
   )
-  const total = tabTotal(tab.orders)
-  const closable = canCloseTab(tab.orders)
-  const payable = hasPayableOrders(tab.orders)
-  const waiting = tab.orders.some((order) => order.status === 'pending_confirm')
-  const ready = tab.orders.some((order) => order.status === 'ready')
-  const cooking = tab.orders.some((order) => order.status === 'accepted' || order.status === 'placed')
+  const [orders, applyOrderAction] = useOptimistic<OptimisticOrder[], OrderOptimisticAction>(tab.orders, reduceTabOrders)
+  const hasOptimistic = orders.some((order) => order.optimistic)
+  const total = tabTotal(orders)
+  const closable = canCloseTab(orders)
+  const payable = hasPayableOrders(orders)
+  const waiting = orders.some((order) => order.status === 'pending_confirm')
+  const ready = orders.some((order) => order.status === 'ready')
+  const cooking = orders.some((order) => order.status === 'accepted' || order.status === 'placed')
   const [chosen, setChosen] = useState<boolean | null>(null)
   const bodyId = useId()
   // Rows that need the waiter (or can be closed) open by themselves; a tap on the row overrides that.
   const open = chosen ?? (waiting || ready || closable || !payable)
-  const rounds = tab.orders.length
+  const rounds = orders.length
   const status = waiting
     ? { text: 'New table — confirm', cls: 'bg-amber-50 text-amber-800' }
     : ready
@@ -92,15 +102,15 @@ export function TabCard({ tab }: { tab: OpenTab }) {
         inert={!open}
         className={open ? 'space-y-3 border-t border-line p-4' : 'max-h-0 overflow-hidden'}
       >
-      {tab.orders.map((order) => (
-        <RoundRow key={order.id} order={order} />
+      {orders.map((order) => (
+        <RoundRow key={order.id} order={order} onAction={applyOrderAction} />
       ))}
-      {tab.orders.length === 0 && <p className="text-sm text-neutral-500">No orders yet.</p>}
+      {orders.length === 0 && <p className="text-sm text-neutral-500">No orders yet.</p>}
       {payable ? (
         <form action={paidAction}>
           <ConfirmSubmit
             message={`Mark Table ${tab.tableLabel} paid (${formatTaka(total)}) and close it?`}
-            disabled={!closable || closingPaid}
+            disabled={!closable || hasOptimistic || closingPaid}
             className="btn min-h-11 w-full sm:w-auto"
           >
             Mark paid & close table
@@ -110,7 +120,7 @@ export function TabCard({ tab }: { tab: OpenTab }) {
         <form action={unpaidAction}>
           <ConfirmSubmit
             message={`Close Table ${tab.tableLabel} without payment? Nothing on it is to be paid for.`}
-            disabled={closingUnpaid}
+            disabled={hasOptimistic || closingUnpaid}
             className="btn-secondary min-h-11 w-full sm:w-auto"
           >
             Close without payment
@@ -135,7 +145,13 @@ const STATUS_CHIP: Record<string, string> = {
   rejected: 'bg-red-50 text-red-700',
 }
 
-function RoundRow({ order }: { order: TabOrder }) {
+function RoundRow({
+  order,
+  onAction,
+}: {
+  order: OptimisticOrder
+  onAction: (action: OrderOptimisticAction) => void
+}) {
   return (
     <article aria-label={`Round ${order.roundNo}`} className="space-y-2 border-t border-line pt-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -157,15 +173,17 @@ function RoundRow({ order }: { order: TabOrder }) {
           <OrderActionButton
             action={confirmOrder.bind(null, order.id)}
             label="Confirm"
+            onSubmit={() => onAction({ type: 'confirm', id: order.id })}
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-500 bg-white px-4 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-50 disabled:opacity-50"
           />
-          <RejectOrderForm orderId={order.id} />
+          <RejectOrderForm orderId={order.id} onReject={() => onAction({ type: 'reject', id: order.id })} />
         </div>
       )}
       {order.status === 'ready' && (
         <OrderActionButton
           action={markOrderServed.bind(null, order.id)}
           label="Mark served"
+          onSubmit={() => onAction({ type: 'served', id: order.id })}
           className="btn-action min-h-11 w-full sm:w-auto"
         />
       )}

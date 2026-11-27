@@ -104,8 +104,13 @@ export function useTabPolling(qrCode: string, initial: TabSnapshot, { idleMs }: 
       void poll()
     }
 
-    // Right away (this also measures the server clock), unless there is nothing to follow yet.
-    if (idleMs !== null || nextPollDelay(snapshot, 0, null) !== null) void poll()
+    // Avoid a duplicate request right after SSR; only poll immediately if initial came from a stale router cache.
+    const initialAgeMs = Date.now() - Date.parse(snapshot.now)
+    const shouldPoll = idleMs !== null || nextPollDelay(snapshot, 0, null) !== null
+    if (shouldPoll) {
+      if (!Number.isFinite(initialAgeMs) || initialAgeMs > 3000) void poll()
+      else schedule()
+    }
 
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return

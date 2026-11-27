@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useActionState, useState, type ReactNode } from 'react'
+import { useActionState, useOptimistic, useState, type ReactNode } from 'react'
 import {
   AlarmIcon,
   AlertIcon,
@@ -59,12 +59,64 @@ const DHAKA_TIME = new Intl.DateTimeFormat('en-GB', {
   hour12: false,
 })
 
+type OptimisticTicket = Ticket & { optimistic?: boolean; hidden?: boolean }
+type OptimisticColumns = {
+  new: OptimisticTicket[]
+  preparing: OptimisticTicket[]
+  ready: OptimisticTicket[]
+}
+type KitchenOptimisticAction =
+  | { type: 'accept'; orderId: string; etaMinutes: number; acceptedAt: string }
+  | { type: 'ready'; orderId: string }
+  | { type: 'remove'; orderId: string }
+
+function reduceKitchenColumns(state: OptimisticColumns, action: KitchenOptimisticAction): OptimisticColumns {
+  if (action.type === 'accept') {
+    const ticket = state.new.find((item) => item.id === action.orderId)
+    if (!ticket) return state
+    const moved: OptimisticTicket = {
+      ...ticket,
+      status: 'accepted',
+      etaMinutes: action.etaMinutes,
+      acceptedAt: action.acceptedAt,
+      optimistic: true,
+    }
+    return {
+      new: state.new.filter((item) => item.id !== action.orderId),
+      preparing: [...state.preparing, moved],
+      ready: state.ready,
+    }
+  }
+  if (action.type === 'ready') {
+    const ticket = state.preparing.find((item) => item.id === action.orderId)
+    if (!ticket) return state
+    const moved: OptimisticTicket = { ...ticket, status: 'ready', optimistic: true }
+    return {
+      new: state.new,
+      preparing: state.preparing.filter((item) => item.id !== action.orderId),
+      ready: [...state.ready, moved],
+    }
+  }
+  return {
+    new: state.new.map((item) => (item.id === action.orderId ? { ...item, hidden: true } : item)),
+    preparing: state.preparing.map((item) => (item.id === action.orderId ? { ...item, hidden: true } : item)),
+    ready: state.ready.map((item) => (item.id === action.orderId ? { ...item, hidden: true } : item)),
+  }
+}
+
 export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount, live, children }: Props) {
   const router = useRouter()
   const now = useNow(15_000)
   const clock = useNow(1_000)
+  const [optimistic, moveTicket] = useOptimistic<OptimisticColumns, KitchenOptimisticAction>(
+    columns,
+    reduceKitchenColumns,
+  )
   const chime = useArrivalChime(columns.new.map((ticket) => ticket.id))
-  const active = columns.new.length + columns.preparing.length + columns.ready.length
+  const newCount = optimistic.new.filter((ticket) => !ticket.hidden).length
+  const preparingCount = optimistic.preparing.filter((ticket) => !ticket.hidden).length
+  const readyCount = optimistic.ready.filter((ticket) => !ticket.hidden).length
+  const active = newCount + preparingCount + readyCount
   const showSoldOut = () => {
     const list = document.getElementById('sold-out')
     list?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -111,10 +163,22 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
       </div>
 
       <div className="grid items-start gap-6 px-4 py-6 sm:px-6 md:grid-cols-2 xl:grid-cols-3">
-        <Column label="New orders" title="New" dot="bg-slate-400" count={columns.new.length} empty="No new orders.">
-          {columns.new.map((ticket) => (
-            <TicketCard key={ticket.id} ticket={ticket} now={now}>
-              <AcceptForm orderId={ticket.id} defaultEta={defaultEta} />
+        <Column label="New orders" title="New" dot="bg-slate-400" count={newCount} empty="No new orders.">
+          {optimistic.new.map((ticket) => (
+            <TicketCard key={ticket.id} ticket={ticket} now={now} hidden={ticket.hidden}>
+              <AcceptForm
+                orderId={ticket.id}
+                defaultEta={defaultEta}
+                onAccept={(etaMinutes) =>
+                  moveTicket({
+                    type: 'accept',
+                    orderId: ticket.id,
+                    etaMinutes,
+                    acceptedAt: new Date().toISOString(),
+                  })
+                }
+                onReject={() => moveTicket({ type: 'remove', orderId: ticket.id })}
+              />
             </TicketCard>
           ))}
         </Column>
@@ -122,14 +186,16 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
           label="Preparing"
           title="Preparing"
           dot="bg-blue-500"
-          count={columns.preparing.length}
+          count={preparingCount}
           empty="Nothing cooking."
         >
-          {columns.preparing.map((ticket) => (
-            <TicketCard key={ticket.id} ticket={ticket} now={now}>
+          {optimistic.preparing.map((ticket) => (
+            <TicketCard key={ticket.id} ticket={ticket} now={now} hidden={ticket.hidden}>
               <OrderActionButton
                 action={markOrderReady.bind(null, ticket.id)}
                 label="Mark ready"
+                disabled={ticket.optimistic}
+                onSubmit={() => moveTicket({ type: 'ready', orderId: ticket.id })}
                 icon={<CheckIcon className="h-5 w-5" />}
                 className="btn-action min-h-14 w-full !rounded-xl !text-lg"
                 formClassName="w-full"
@@ -141,14 +207,16 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
           label="Ready"
           title="Ready"
           dot="bg-emerald-500"
-          count={columns.ready.length}
+          count={readyCount}
           empty="Nothing waiting to be served."
         >
-          {columns.ready.map((ticket) => (
-            <TicketCard key={ticket.id} ticket={ticket} now={now} ready>
+          {optimistic.ready.map((ticket) => (
+            <TicketCard key={ticket.id} ticket={ticket} now={now} ready hidden={ticket.hidden}>
               <OrderActionButton
                 action={markOrderServed.bind(null, ticket.id)}
                 label="Mark served"
+                disabled={ticket.optimistic}
+                onSubmit={() => moveTicket({ type: 'remove', orderId: ticket.id })}
                 icon={<UtensilsIcon className="h-5 w-5" />}
                 className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border border-slate-600 px-4 text-base font-semibold text-slate-100 transition-colors hover:bg-slate-800 disabled:opacity-50"
                 formClassName="w-full"
@@ -212,7 +280,8 @@ function Column({
           <span className="sr-only"> tickets</span>
         </span>
       </h2>
-      {count === 0 ? <p className="text-sm text-slate-400">{empty}</p> : children}
+      {count === 0 && <p className="text-sm text-slate-400">{empty}</p>}
+      {children}
     </section>
   )
 }
@@ -237,10 +306,11 @@ type TicketCardProps = {
   ticket: Ticket
   now: number | null
   ready?: boolean
+  hidden?: boolean
   children: ReactNode
 }
 
-function TicketCard({ ticket, now, ready = false, children }: TicketCardProps) {
+function TicketCard({ ticket, now, ready = false, hidden = false, children }: TicketCardProps) {
   const due = now === null ? null : dueInfo(ticket, now)
   const minutes = now === null ? null : elapsedMinutes(ticket.placedAt, now)
   const level = ready || minutes === null ? 'ok' : minutes >= 20 ? 'red' : minutes >= 10 ? 'amber' : 'ok'
@@ -255,7 +325,7 @@ function TicketCard({ ticket, now, ready = false, children }: TicketCardProps) {
   return (
     <article
       aria-label={`Table ${ticket.tableLabel}, round ${ticket.roundNo}`}
-      className={`space-y-4 rounded-xl bg-[#111827] p-5 ${border}`}
+      className={`${hidden ? 'hidden' : 'space-y-4 rounded-xl bg-[#111827] p-5'} ${border}`}
     >
       <header className="flex items-center gap-2 border-b border-[#1F2937] pb-4">
         <h3 className="flex items-center gap-2.5 text-3xl font-bold text-slate-50">
@@ -295,8 +365,21 @@ function TicketCard({ ticket, now, ready = false, children }: TicketCardProps) {
   )
 }
 
-function AcceptForm({ orderId, defaultEta }: { orderId: string; defaultEta: number }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(acceptOrder.bind(null, orderId), {})
+function AcceptForm({
+  orderId,
+  defaultEta,
+  onAccept,
+  onReject,
+}: {
+  orderId: string
+  defaultEta: number
+  onAccept: (etaMinutes: number) => void
+  onReject: () => void
+}) {
+  const [state, action, pending] = useActionState<FormState, FormData>(async (prev, form) => {
+    onAccept(clampEta(Number(form.get('eta')) || defaultEta))
+    return acceptOrder(orderId, prev, form)
+  }, {})
   const [eta, setEta] = useState(String(defaultEta))
   const formId = `accept-${orderId}`
   const step = (delta: number) => setEta((value) => String(clampEta((Number(value) || defaultEta) + delta)))
@@ -337,7 +420,7 @@ function AcceptForm({ orderId, defaultEta }: { orderId: string; defaultEta: numb
           <CheckIcon className="h-5 w-5" />
           Accept
         </button>
-        <RejectOrderForm orderId={orderId} dark />
+        <RejectOrderForm orderId={orderId} dark onReject={onReject} />
       </div>
       <FormMessage state={state} />
     </div>

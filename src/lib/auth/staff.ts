@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { makeRestaurantSlug } from '@/lib/slug'
 import { signUpSchema } from '@/lib/validation'
 import type { Database } from '@/lib/supabase/database.types'
@@ -37,23 +38,42 @@ async function loadStaffRow(supabase: Client, userId: string) {
   return data
 }
 
-export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return null
+type ResolvedStaff = { staff: CurrentStaff | null; hasLiveSession: boolean }
 
-  let row = await loadStaffRow(supabase, user.id)
+const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  const claims = data?.claims
+  if (!claims?.sub) return { staff: null, hasLiveSession: false }
+
+  const sessionId = typeof claims.session_id === 'string' ? claims.session_id : null
+  if (!sessionId) return { staff: null, hasLiveSession: false }
+
+  const userId = claims.sub
+  const email = typeof claims.email === 'string' ? claims.email : ''
+
+  // Verify the session was not revoked (sign-out / password reset) in parallel with loading the staff row.
+  const [loadedRow, aliveResult] = await Promise.all([
+    loadStaffRow(supabase, userId),
+    createAdminClient().rpc('admin_session_alive', { p_session_id: sessionId }),
+  ])
+  if (aliveResult.error) throw aliveResult.error
+  if (aliveResult.data !== true) return { staff: null, hasLiveSession: false }
+
+  let row = loadedRow
 
   // A manager who signed up with email confirmation on has no restaurant yet:
   // finish creating it on their first authenticated visit.
   if (!row) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return { staff: null, hasLiveSession: false }
     const pending = signUpSchema.pick({ restaurantName: true, managerName: true }).safeParse({
       restaurantName: user.user_metadata?.restaurant_name,
       managerName: user.user_metadata?.full_name,
     })
-    if (!pending.success) return null
+    if (!pending.success) return { staff: null, hasLiveSession: true }
     const { error } = await supabase.rpc('create_restaurant_with_manager', {
       p_restaurant_name: pending.data.restaurantName,
       p_slug: makeRestaurantSlug(pending.data.restaurantName),
@@ -61,29 +81,36 @@ export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
     })
     if (error) {
       console.error('create_restaurant_with_manager failed', error.code, error.message)
-      return null
+      return { staff: null, hasLiveSession: true }
     }
-    row = await loadStaffRow(supabase, user.id)
-    if (!row) return null
+    row = await loadStaffRow(supabase, userId)
+    if (!row) return { staff: null, hasLiveSession: true }
   }
 
-  if (!row.active) return null
+  if (!row.active) return { staff: null, hasLiveSession: true }
 
   return {
-    userId: user.id,
-    email: user.email ?? '',
-    staffId: row.id,
-    name: row.name,
-    role: row.role,
-    restaurantId: row.restaurant_id,
-    restaurantName: row.restaurants?.name ?? '',
-    restaurantLogoPath: row.restaurants?.logo_path ?? null,
-    // The restaurant row is readable by its active members whatever its status (is_member_of); if it is somehow
-    // missing, treat the restaurant as not active rather than letting the user in.
-    restaurantStatus: row.restaurants?.status ?? 'suspended',
-    mustChangePassword: row.must_change_password,
-    onShift: row.on_shift,
+    hasLiveSession: true,
+    staff: {
+      userId,
+      email,
+      staffId: row.id,
+      name: row.name,
+      role: row.role,
+      restaurantId: row.restaurant_id,
+      restaurantName: row.restaurants?.name ?? '',
+      restaurantLogoPath: row.restaurants?.logo_path ?? null,
+      // The restaurant row is readable by its active members whatever its status (is_member_of); if it is somehow
+      // missing, treat the restaurant as not active rather than letting the user in.
+      restaurantStatus: row.restaurants?.status ?? 'suspended',
+      mustChangePassword: row.must_change_password,
+      onShift: row.on_shift,
+    },
   }
+})
+
+export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
+  return (await resolveStaff()).staff
 })
 
 export type RequireStaffOptions = {
@@ -96,13 +123,9 @@ export type RequireStaffOptions = {
 }
 
 export async function requireStaff(roles?: StaffRole[], options: RequireStaffOptions = {}): Promise<CurrentStaff> {
-  const staff = await getCurrentStaff()
+  const { staff, hasLiveSession } = await resolveStaff()
   if (!staff) {
-    const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    redirect(user ? '/login?error=no-access' : '/login')
+    redirect(hasLiveSession ? '/login?error=no-access' : '/login')
   }
   // A suspended or closed restaurant: nothing in the staff app opens (the database refuses its staff anyway).
   if (staff.restaurantStatus !== 'active') redirect('/suspended')

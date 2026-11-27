@@ -181,6 +181,7 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
               alt=""
               width={40}
               height={40}
+              sizes="40px"
               className="h-10 w-10 shrink-0 rounded-md border border-line object-cover"
             />
           ) : (

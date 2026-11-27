@@ -22,6 +22,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: (path: string) => {
     state.revalidated.push(path)
   },
+  revalidateTag: () => {},
 }))
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {

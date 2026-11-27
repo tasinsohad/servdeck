@@ -11,6 +11,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: (path: string) => {
     state.revalidated.push(path)
   },
+  revalidateTag: () => {},
 }))
 vi.mock('@/lib/admin/auth', async () => {
   const { can, OWNER_ONLY_MESSAGE } = await vi.importActual<typeof import('@/lib/admin/permissions')>('@/lib/admin/permissions')

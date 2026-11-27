@@ -32,7 +32,7 @@ export function mergeCalls(polled: CustomerCall[], sent: CustomerCall[]): Custom
 }
 
 /** Staff list order: open calls first (escalated ones before the rest), then claimed ones; oldest first. */
-export function sortStaffCalls(calls: StaffCall[]): StaffCall[] {
+export function sortStaffCalls<T extends StaffCall>(calls: T[]): T[] {
   const rank = (call: StaffCall) => (call.status === 'open' ? 0 : 1)
   return [...calls].sort(
     (a, b) => rank(a) - rank(b) || b.escalationCount - a.escalationCount || oldestFirst(a, b),

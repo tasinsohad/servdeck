@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { PUBLIC_SETTINGS_TAG, invalidateTag } from '@/lib/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { adminFor, requestIp } from '@/lib/admin/auth'
 import { recordAdminAction } from '@/lib/admin/audit'
@@ -38,6 +39,7 @@ export async function updatePlatformSettings(_prev: AdminFormState, form: FormDa
     p_ip: await requestIp(),
   })
   if (error) return { error: adminRpcFailure('admin_update_settings', error), values: formValues(form) }
+  invalidateTag(PUBLIC_SETTINGS_TAG)
   revalidatePath('/admin/settings')
   revalidatePath('/signup')
   revalidatePath('/login')
