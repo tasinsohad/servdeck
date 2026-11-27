@@ -44,7 +44,7 @@ if (!clear && secret.length < 32) {
   process.exit(1);
 }
 
-// Dev pooler certificate chain is not in Node's trust store.
+// Dev pooler certificate chain is not in Node's trust store. Production needs Supabase's CA instead of this bypass.
 const client = new pg.Client({
   connectionString: dbUrl,
   ssl: { rejectUnauthorized: false },

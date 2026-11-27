@@ -780,6 +780,7 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string };
         Returns: undefined;
       };
+      reset_shifts: { Args: Record<PropertyKey, never>; Returns: number };
       run_help_call_escalation: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;

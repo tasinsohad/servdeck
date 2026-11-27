@@ -45,6 +45,8 @@ try {
   for (const file of files) {
     console.log(`# ${file}`)
     const sql = readFileSync(join(dir, file), 'utf8')
+    // Fail fast instead of hanging when a test stalls against the live cron jobs' locks.
+    await client.query("set lock_timeout = '10s'; set statement_timeout = '60s'")
     let results
     try {
       results = await client.query(sql)
