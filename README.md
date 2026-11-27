@@ -51,3 +51,16 @@ Staff sign in with their mobile number, which maps to a hidden login email `8801
 - Staff change orders only through role-checked RPCs (`accept_order`, `reject_order`, `mark_order_ready`, `mark_order_served`, `confirm_order`, `close_session`, `set_dish_available`); `orders`, `order_items` and `table_sessions` are read-only for signed-in staff and invisible to anon.
 - `npm run db:push` adds `orders` and `table_sessions` to the `supabase_realtime` publication; the kitchen board and live tables subscribe to them (RLS decides who receives what) and re-render from the server. Customers' My table page polls every 5 seconds.
 - Anyone holding a table's QR code sees that table's open tab (the printed code is the secret); regenerate a table's code if a printout leaks.
+
+## Help-call escalation
+
+- `npm run db:push` enables `pg_cron` and `pg_net` and schedules the job `servdeck-escalate-help-calls` (every minute). It runs `public.run_help_call_escalation()`: a call still open 2 minutes after it was made (or after its last escalation) escalates again, for at most an hour. Staff screens show it as **Escalated** through Realtime.
+- To re-push escalated calls, the job POSTs to `<app>/api/push/escalations` with `Authorization: Bearer <CRON_SECRET>`, using two Supabase Vault secrets, `servdeck_app_url` and `servdeck_cron_secret`. Without them (the dev setup: hosted Supabase cannot reach `localhost`) calls still escalate, they just aren't re-pushed.
+- Production: set `CRON_SECRET` (32+ characters, the same value) on the host and in Vault:
+
+  ```bash
+  SUPABASE_DB_URL='<production session pooler URL>' CRON_SECRET='<production secret>' npm run cron:target -- https://<your app host>
+  ```
+
+  `npm run cron:target -- --clear` removes both secrets. The script never prints the secret.
+- The route answers `503` until `CRON_SECRET` and the VAPID keys are set, `401` for a wrong bearer secret, and otherwise takes each pending escalation once (`take_escalations()`, safe under concurrent calls) and pushes it to the floor.

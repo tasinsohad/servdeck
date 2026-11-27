@@ -734,6 +734,10 @@ export type Database = {
         Args: { p_endpoint: string };
         Returns: undefined;
       };
+      escalate_help_calls: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       get_active_help_calls: {
         Args: { p_restaurant_id: string };
         Returns: Json;
@@ -776,6 +780,10 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string };
         Returns: undefined;
       };
+      run_help_call_escalation: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
         Returns: undefined;
@@ -785,6 +793,7 @@ export type Database = {
         Returns: undefined;
       };
       set_my_on_shift: { Args: { p_on_shift: boolean }; Returns: undefined };
+      take_escalations: { Args: Record<PropertyKey, never>; Returns: Json };
     };
     Enums: {
       help_call_status: "open" | "claimed" | "done" | "cancelled";
