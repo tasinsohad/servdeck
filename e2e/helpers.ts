@@ -188,3 +188,11 @@ export async function openLiveScreen(page: Page, path: '/app/kitchen' | '/app/li
   await page.goto(path)
   await expect(page.getByRole('status', { name: 'Live updates' })).toHaveText('Live', { timeout: 20_000 })
 }
+
+/** On a customer page: Help → one of the three choices; waits for the dialog to close (the call went through). */
+export async function callHelp(page: Page, choice: 'Call waiter' | 'Bring the bill' | 'Water') {
+  await page.getByRole('button', { name: 'Help', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'How can we help?' })
+  await dialog.getByRole('button', { name: choice, exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+}

@@ -1,3 +1,4 @@
+import { isActiveCall } from '@/lib/help/status'
 import type { OpenTab, OrderStatus, TabOrder, TabSnapshot } from './schemas'
 
 /** The customer's step bar. Orders waiting for confirmation or rejected are not on it. */
@@ -96,4 +97,36 @@ export function applySnapshot(prev: TabViewState, next: TabSnapshot, receivedAt:
       ? prev.offsetMs
       : 0
   return { snapshot: next, offsetMs, settled }
+}
+
+/** A round whose status changed between two polls (announced to screen readers on My table). */
+export type StatusChange = { roundNo: number; status: OrderStatus }
+
+/** Rounds of `next` whose status differs from the same round in `prev`. A round that just appeared is not a change. */
+export function statusChanges(
+  prev: Pick<TabOrder, 'id' | 'status'>[],
+  next: Pick<TabOrder, 'id' | 'roundNo' | 'status'>[],
+): StatusChange[] {
+  const before = new Map(prev.map((order) => [order.id, order.status]))
+  return next
+    .filter((order) => before.has(order.id) && before.get(order.id) !== order.status)
+    .map(({ roundNo, status }) => ({ roundNo, status }))
+}
+
+/** Customer polling: fast while an order or a help call is in progress, slower once everything is settled. */
+export const BUSY_POLL_MS = 5000
+export const IDLE_POLL_MS = 20_000
+
+/**
+ * Milliseconds until the next poll of the customer's tab, or null for "don't poll". Busy while an order is in
+ * progress, a help call is open or claimed, or a call this page just sent has not come back from a poll yet;
+ * otherwise idleMs (null on the menu page, which only polls for help calls).
+ */
+export function nextPollDelay(snapshot: TabSnapshot, pendingCalls: number, idleMs: number | null): number | null {
+  const tab = snapshot.tab
+  const busy =
+    pendingCalls > 0 ||
+    (tab !== null &&
+      (tab.orders.some((order) => ACTIVE_STATUSES.includes(order.status)) || tab.calls.some(isActiveCall)))
+  return busy ? BUSY_POLL_MS : idleMs
 }

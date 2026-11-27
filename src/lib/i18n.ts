@@ -98,6 +98,23 @@ export type Dictionary = {
   orderMore: string
   billSettled: string
   refreshFailed: string
+  // Help
+  help: string
+  helpTitle: string
+  helpWaiter: string
+  helpBill: string
+  helpWater: string
+  helpNotified: string
+  helpOnTheWay: string
+  helpRequests: string
+  helpTooSoon: string
+  helpRateLimited: string
+  helpInactive: string
+  helpFailed: string
+  // My table announcements
+  orderUpdates: string
+  roundNowStatus: (n: number, status: string) => string
+  notAccepted: string
 }
 
 const en: Dictionary = {
@@ -166,6 +183,21 @@ const en: Dictionary = {
   orderMore: 'Order more',
   billSettled: 'Your bill is settled. Thank you!',
   refreshFailed: "Couldn't refresh. Trying again…",
+  help: 'Help',
+  helpTitle: 'How can we help?',
+  helpWaiter: 'Call waiter',
+  helpBill: 'Bring the bill',
+  helpWater: 'Water',
+  helpNotified: 'Waiter notified',
+  helpOnTheWay: 'On the way',
+  helpRequests: 'Help requests',
+  helpTooSoon: 'Please wait a moment before calling again.',
+  helpRateLimited: "You've called several times. A staff member will be with you soon.",
+  helpInactive: "This table can't call for help right now. Please ask a staff member.",
+  helpFailed: "Couldn't send. Check your connection and try again.",
+  orderUpdates: 'Order updates',
+  roundNowStatus: (n, status) => `Round ${n}: ${status}`,
+  notAccepted: 'Not accepted',
 }
 
 const bn: Dictionary = {
@@ -234,6 +266,21 @@ const bn: Dictionary = {
   orderMore: 'আরও অর্ডার করুন',
   billSettled: 'আপনার বিল পরিশোধ হয়েছে। ধন্যবাদ!',
   refreshFailed: 'হালনাগাদ করা যায়নি। আবার চেষ্টা হচ্ছে…',
+  help: 'সাহায্য',
+  helpTitle: 'কীভাবে সাহায্য করতে পারি?',
+  helpWaiter: 'ওয়েটার ডাকুন',
+  helpBill: 'বিল আনুন',
+  helpWater: 'পানি',
+  helpNotified: 'ওয়েটারকে জানানো হয়েছে',
+  helpOnTheWay: 'আসছেন',
+  helpRequests: 'সাহায্যের অনুরোধ',
+  helpTooSoon: 'আবার ডাকার আগে একটু অপেক্ষা করুন।',
+  helpRateLimited: 'আপনি কয়েকবার ডেকেছেন। একজন কর্মী শিগগিরই আসছেন।',
+  helpInactive: 'এই টেবিল থেকে এখন সাহায্য চাওয়া যাচ্ছে না। একজন কর্মীকে বলুন।',
+  helpFailed: 'পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+  orderUpdates: 'অর্ডারের আপডেট',
+  roundNowStatus: (n, status) => `রাউন্ড ${n}: ${status}`,
+  notAccepted: 'গ্রহণ করা হয়নি',
 }
 
 export const dictionaries: Record<Lang, Dictionary> = { en, bn }

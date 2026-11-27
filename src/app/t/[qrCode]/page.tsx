@@ -4,7 +4,8 @@ import { dictionaries } from '@/lib/i18n'
 import { getLang } from '@/lib/i18n-server'
 import { CustomerHeader } from './customer-header'
 import { MenuView } from './menu-view'
-import { loadCustomerMenu } from './load'
+import { MenuHelp } from './menu-help'
+import { loadCustomerMenu, loadTab } from './load'
 
 // Table pages are reached by scanning a QR code; they must never show up in search results.
 export const metadata: Metadata = {
@@ -16,12 +17,12 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
   const { qrCode } = await params
   const lang = await getLang()
   const t = dictionaries[lang]
-  const loaded = await loadCustomerMenu(qrCode, lang)
+  const [loaded, snapshot] = await Promise.all([loadCustomerMenu(qrCode, lang), loadTab(qrCode)])
   if (loaded.kind === 'notice') return <Notice title={loaded.title} body={loaded.body} lang={lang} />
 
   const { menu } = loaded
   return (
-    <main lang={lang} className="mx-auto max-w-2xl pb-28">
+    <main lang={lang} className="mx-auto max-w-2xl pb-40">
       <CustomerHeader menu={menu} lang={lang} link={{ href: `/t/${qrCode}/table`, label: t.myTable }} />
       {menu.restaurant.orderingPaused && (
         <p role="status" className="mx-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
@@ -29,6 +30,7 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
         </p>
       )}
       <MenuView menu={menu} lang={lang} qrCode={qrCode} />
+      {snapshot && <MenuHelp qrCode={qrCode} lang={lang} initial={snapshot} />}
     </main>
   )
 }

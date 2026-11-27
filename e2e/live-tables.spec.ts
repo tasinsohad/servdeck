@@ -70,7 +70,7 @@ test('full loop: order, cook, serve, mark paid; the next order opens a new tab',
   waiter.once('dialog', (dialog) => dialog.accept())
   await card.getByRole('button', { name: 'Mark paid & close table' }).click()
   await expect(waiter.getByRole('region', { name: 'Table T1', exact: true })).toHaveCount(0)
-  await expect(page.getByText('Your bill is settled. Thank you!')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Your bill is settled. Thank you!')).toBeVisible({ timeout: 30_000 })
 
   // The next order at T1 starts a new tab: round 1 again, and only the new amount on the bill.
   await orderDishes(page, tables[0], ['Mango Lassi'])

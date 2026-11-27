@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  BUSY_POLL_MS,
+  IDLE_POLL_MS,
   applySnapshot,
   canCloseTab,
   clampEta,
@@ -7,8 +9,10 @@ import {
   formatCountdown,
   kitchenColumns,
   newArrivals,
+  nextPollDelay,
   progressIndex,
   remainingMs,
+  statusChanges,
   tabTotal,
   type TabViewState,
 } from '@/lib/orders/status'
@@ -218,5 +222,43 @@ describe('bad input stays finite', () => {
       },
     ]
     expect(kitchenColumns(tabs).new.map((ticket) => ticket.id)).toEqual(['ok', 'bad'])
+  })
+})
+
+describe('statusChanges', () => {
+  it('lists the rounds whose status changed', () => {
+    const prev = [order({ id: 'o1', roundNo: 1, status: 'placed' }), order({ id: 'o2', roundNo: 2, status: 'accepted' })]
+    const next = [order({ id: 'o1', roundNo: 1, status: 'accepted' }), order({ id: 'o2', roundNo: 2, status: 'accepted' })]
+    expect(statusChanges(prev, next)).toEqual([{ roundNo: 1, status: 'accepted' }])
+  })
+
+  it('does not announce a round that just appeared', () => {
+    expect(statusChanges([], [order({ id: 'o1', roundNo: 1, status: 'placed' })])).toEqual([])
+  })
+})
+
+describe('nextPollDelay', () => {
+  const helpCall = (status: 'open' | 'claimed' | 'done') => ({
+    id: 'c1',
+    type: 'waiter' as const,
+    status,
+    createdAt: '2026-11-29T10:00:00.000Z',
+    claimedAt: null,
+    doneAt: null,
+  })
+  const snap = (orders: TabOrder[], calls: ReturnType<typeof helpCall>[] = []): TabSnapshot => ({
+    now: '2026-11-29T10:00:00.000Z',
+    tab: { id: 't1', openedAt: '2026-11-29T10:00:00.000Z', orders, calls },
+  })
+  const noTab: TabSnapshot = { now: '2026-11-29T10:00:00.000Z', tab: null }
+
+  it.each<[string, TabSnapshot, number, number | null, number | null]>([
+    ['an order in progress', snap([order({ status: 'accepted' })]), 0, IDLE_POLL_MS, BUSY_POLL_MS],
+    ['an open help call', snap([order({ status: 'served' })], [helpCall('open')]), 0, IDLE_POLL_MS, BUSY_POLL_MS],
+    ['a call the page just sent', noTab, 1, null, BUSY_POLL_MS],
+    ['everything settled', snap([order({ status: 'served' })], [helpCall('done')]), 0, IDLE_POLL_MS, IDLE_POLL_MS],
+    ['nothing to follow on the menu page', noTab, 0, null, null],
+  ])('%s', (_label, snapshot, pending, idleMs, expected) => {
+    expect(nextPollDelay(snapshot, pending, idleMs)).toBe(expected)
   })
 })

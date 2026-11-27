@@ -1,81 +1,61 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
-import { dictionaries, localized, type Lang } from '@/lib/i18n'
+import { dictionaries, localized, type Dictionary, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
-import type { TabOrder, TabSnapshot } from '@/lib/orders/schemas'
-import {
-  PROGRESS_STEPS,
-  applySnapshot,
-  formatCountdown,
-  progressIndex,
-  remainingMs,
-  tabTotal,
-  type TabViewState,
-} from '@/lib/orders/status'
+import type { OrderStatus, TabOrder, TabSnapshot } from '@/lib/orders/schemas'
+import { IDLE_POLL_MS, PROGRESS_STEPS, formatCountdown, progressIndex, remainingMs, tabTotal } from '@/lib/orders/status'
 import { useNow } from '@/lib/use-now'
-import { fetchTab } from '../order-actions'
-
-const POLL_MS = 5000
+import { HelpButton } from '../help-button'
+import { useTabPolling } from '../use-tab-polling'
 
 type Props = { qrCode: string; lang: Lang; initial: TabSnapshot }
 
-/** Every round of this table's tab, refreshed every 5 s while the page is visible. */
+/** The customer's words for an order's status, as announced when a round changes. */
+function statusText(t: Dictionary, status: OrderStatus): string {
+  switch (status) {
+    case 'pending_confirm':
+      return t.waitingForConfirm
+    case 'placed':
+      return t.stepPlaced
+    case 'accepted':
+      return t.stepPreparing
+    case 'ready':
+      return t.stepReady
+    case 'served':
+      return t.stepServed
+    case 'rejected':
+      return t.notAccepted
+  }
+}
+
+/** Every round of this table's tab, kept current by polling (every 5 s while anything is in progress). */
 export function TabView({ qrCode, lang, initial }: Props) {
   const t = dictionaries[lang]
-  const [view, setView] = useState<TabViewState>({ snapshot: initial, offsetMs: 0, settled: false })
-  const [failed, setFailed] = useState(false)
+  const { view, calls, failed, inactive, changes, addSentCall } = useTabPolling(qrCode, initial, { idleMs: IDLE_POLL_MS })
   const now = useNow(1000)
-
-  const initialRef = useRef(initial)
-  const inFlight = useRef(false)
-  const latestSeq = useRef(0)
-
-  useEffect(() => {
-    let cancelled = false
-    // Seed the server-clock offset from the page's own snapshot (after render, from a timer).
-    const seed = setTimeout(() => {
-      if (!cancelled) setView((prev) => ({ ...prev, offsetMs: applySnapshot(prev, initialRef.current, Date.now()).offsetMs }))
-    }, 0)
-    async function poll() {
-      if (document.visibilityState === 'hidden' || inFlight.current) return
-      inFlight.current = true
-      const seq = ++latestSeq.current
-      try {
-        const result = await fetchTab(qrCode)
-        if (cancelled || seq !== latestSeq.current) return
-        if (result.ok) {
-          const receivedAt = Date.now()
-          setView((prev) => applySnapshot(prev, result.snapshot, receivedAt))
-        }
-        setFailed(!result.ok)
-      } catch {
-        if (!cancelled && seq === latestSeq.current) setFailed(true)
-      } finally {
-        inFlight.current = false
-      }
-    }
-    void poll() // right away: also measures the server clock for the countdown
-    const timer = setInterval(poll, POLL_MS)
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void poll()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      cancelled = true
-      clearTimeout(seed)
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [qrCode])
-
   const tab = view.snapshot.tab
   const serverNow = now === null ? null : now + view.offsetMs
+
+  if (inactive) {
+    return (
+      <section aria-labelledby="my-table-heading" className="space-y-4 px-4">
+        <h2 id="my-table-heading" className="text-xl font-semibold">{t.myTable}</h2>
+        <div role="alert" className="rounded-md bg-amber-50 p-3 text-amber-900">
+          <p className="font-semibold">{t.codeInactive}</p>
+          <p>{t.askStaff}</p>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section aria-labelledby="my-table-heading" className="space-y-4 px-4">
       <h2 id="my-table-heading" className="text-xl font-semibold">{t.myTable}</h2>
+      {/* Always rendered so screen readers announce each round's new status. */}
+      <p role="status" aria-label={t.orderUpdates} className="sr-only">
+        {changes.map((change) => t.roundNowStatus(change.roundNo, statusText(t, change.status))).join('. ')}
+      </p>
       {failed && <p className="text-sm text-amber-800">{t.refreshFailed}</p>}
       {!tab || tab.orders.length === 0 ? (
         <p className="text-neutral-600">{view.settled ? t.billSettled : t.noOrdersYet}</p>
@@ -92,6 +72,7 @@ export function TabView({ qrCode, lang, initial }: Props) {
       <Link href={`/t/${qrCode}`} className="btn">
         {t.orderMore}
       </Link>
+      <HelpButton qrCode={qrCode} lang={lang} calls={calls} onSent={addSentCall} />
     </section>
   )
 }
