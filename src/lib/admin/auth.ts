@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { adminRequires2fa } from './config'
 import { clientIpFrom } from './ip'
 import { can, OWNER_ONLY_MESSAGE, type AdminAction, type AdminRole } from './permissions'
 import { isSessionExpired, sessionStartedAt } from './session'
@@ -35,6 +36,12 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
     .maybeSingle()
   if (error) throw error
   if (!row) return null
+  // A stolen access token outlives "log out everywhere" until it expires, so confirm its session still exists.
+  const sessionId = typeof claims.session_id === 'string' ? claims.session_id : null
+  if (!sessionId) return null
+  const { data: alive, error: aliveError } = await createAdminClient().rpc('admin_session_alive', { p_session_id: sessionId })
+  if (aliveError) throw aliveError
+  if (alive !== true) return null
   return {
     userId: claims.sub,
     email: typeof claims.email === 'string' ? claims.email : '',
@@ -44,15 +51,27 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
   }
 })
 
+/** True when this session's user has a verified authenticator (so an aal2 step exists for them). */
+async function hasVerifiedFactor(): Promise<boolean> {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  return data?.nextLevel === 'aal2'
+}
+
 export type AdminGate =
   | { ok: true; admin: AdminSession }
   | { ok: false; redirectTo: '/admin/login' | '/admin/login/verify' | '/admin/session-expired' }
 
-/** The admin gate without redirecting (route handlers answer 404 instead). */
+/**
+ * The admin gate without redirecting (route handlers answer 404 instead). With ADMIN_REQUIRE_2FA off, aal1 is
+ * enough unless the admin has a verified authenticator.
+ */
 export async function checkAdmin(nowMs: number = Date.now()): Promise<AdminGate> {
   const session = await getAdminSession()
   if (!session) return { ok: false, redirectTo: '/admin/login' }
-  if (session.aal !== 'aal2') return { ok: false, redirectTo: '/admin/login/verify' }
+  if (session.aal !== 'aal2' && (adminRequires2fa() || (await hasVerifiedFactor()))) {
+    return { ok: false, redirectTo: '/admin/login/verify' }
+  }
   if (isSessionExpired(session.startedAt, nowMs)) return { ok: false, redirectTo: '/admin/session-expired' }
   return { ok: true, admin: session }
 }

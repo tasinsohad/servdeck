@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdminSession, requestIp } from '@/lib/admin/auth'
+import { afterPasswordPath } from '@/lib/admin/config'
 import { isLoginBlocked, recordFailedLogin, recordLogin } from '@/lib/admin/audit'
 import { adminLoginSchema, totpCodeSchema } from '@/lib/admin/forms'
 import { LOCKED_OUT_MESSAGE } from '@/lib/admin/errors'
@@ -41,7 +42,10 @@ export async function adminLogIn(_prev: FormState, form: FormData): Promise<Form
     return { error: WRONG_LOGIN }
   }
   const { data: factors } = await supabase.auth.mfa.listFactors()
-  redirect(factors && factors.totp.length > 0 ? '/admin/login/verify' : '/admin/enroll')
+  const next = afterPasswordPath(factors !== null && factors.totp.length > 0)
+  // Without the authenticator step this is the end of the login, so record it here (with the step, verifyAdminCode does).
+  if (next === '/admin') await recordLogin(data.user.id, ip)
+  redirect(next)
 }
 
 /** Step 2: the 6-digit code. Success upgrades the cookie session to aal2. */

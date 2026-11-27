@@ -92,6 +92,7 @@ async function redirectTarget(p: Promise<unknown>) {
 const LOGIN = { email: 'olive@example.com', password: 'correct-horse-42' }
 
 beforeEach(() => {
+  delete process.env.ADMIN_REQUIRE_2FA
   state.signInError = null
   state.adminRow = { role: 'owner' }
   state.totpFactors = []
@@ -104,6 +105,30 @@ beforeEach(() => {
   state.verified = []
   state.failed = []
   state.logins = []
+})
+
+describe('adminLogIn after the password', () => {
+  it('goes straight to the overview and records the login when 2FA is off and there is no authenticator', async () => {
+    expect(await redirectTarget(adminLogIn({}, form(LOGIN)))).toBe('/admin')
+    expect(state.logins).toEqual([['u1', '203.0.113.5']])
+  })
+
+  it('still asks for the code when 2FA is off but an authenticator is set up', async () => {
+    state.totpFactors = [{ id: 'f1' }]
+    expect(await redirectTarget(adminLogIn({}, form(LOGIN)))).toBe('/admin/login/verify')
+    expect(state.logins).toEqual([])
+  })
+
+  it('goes to setup when 2FA is required and none exists', async () => {
+    process.env.ADMIN_REQUIRE_2FA = 'true'
+    expect(await redirectTarget(adminLogIn({}, form(LOGIN)))).toBe('/admin/enroll')
+  })
+
+  it('asks for the code when 2FA is required and one exists', async () => {
+    process.env.ADMIN_REQUIRE_2FA = 'true'
+    state.totpFactors = [{ id: 'f1' }]
+    expect(await redirectTarget(adminLogIn({}, form(LOGIN)))).toBe('/admin/login/verify')
+  })
 })
 
 describe('adminLogIn', () => {
@@ -143,7 +168,8 @@ describe('adminLogIn', () => {
     expect(await redirectTarget(adminLogIn({}, form(LOGIN)))).toBe('/admin/login/verify')
   })
 
-  it('sends an admin without an authenticator to set one up', async () => {
+  it('sends an admin without an authenticator to set one up (2FA required)', async () => {
+    process.env.ADMIN_REQUIRE_2FA = 'true'
     expect(await redirectTarget(adminLogIn({}, form(LOGIN)))).toBe('/admin/enroll')
   })
 })

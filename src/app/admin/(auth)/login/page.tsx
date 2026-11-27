@@ -2,15 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { AuthShell } from '@/components/auth-shell'
-import { getAdminSession } from '@/lib/admin/auth'
+import { checkAdmin } from '@/lib/admin/auth'
 import { AdminLoginForm } from './login-form'
 
 export const metadata: Metadata = { title: 'Servdeck admin', robots: { index: false, follow: false } }
 
 export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams
-  const session = await getAdminSession()
-  if (session?.aal === 'aal2') redirect('/admin')
+  if ((await checkAdmin()).ok) redirect('/admin')
   return (
     <AuthShell
       title="Servdeck admin"

@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import { Logo } from '@/components/logo'
 import { LogOutIcon } from '@/components/icons'
 import { ConfirmSubmit } from '@/components/confirm-submit'
+import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin/auth'
+import { adminRequires2fa } from '@/lib/admin/config'
 import { ADMIN_ROLE_LABEL } from '@/lib/admin/permissions'
 import { adminLogOut } from '../(auth)/login/actions'
 import { logOutEverywhere } from './actions'
@@ -39,6 +41,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <span className="ml-auto truncate text-sm text-neutral-600">
           {admin.email} · {role}
         </span>
+        {!adminRequires2fa() && admin.aal !== 'aal2' && (
+          <Link href="/admin/enroll" className="btn-secondary">
+            Set up two-step login
+          </Link>
+        )}
         <form action={logOutEverywhere}>
           <ConfirmSubmit message="Sign this admin account out on every device?" className="btn-secondary">
             Log out everywhere

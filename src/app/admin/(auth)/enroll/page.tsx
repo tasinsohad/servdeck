@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { AuthShell } from '@/components/auth-shell'
+import Link from 'next/link'
 import { getAdminSession } from '@/lib/admin/auth'
+import { adminRequires2fa } from '@/lib/admin/config'
 import { createClient } from '@/lib/supabase/server'
 import { EnrollForm } from './enroll-form'
 
@@ -18,6 +20,13 @@ export default async function EnrollPage() {
     <AuthShell
       title="Turn on two-step login"
       subtitle="Servdeck admins sign in with a password and a 6-digit code from an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password."
+      footer={
+        adminRequires2fa() ? undefined : (
+          <Link href="/admin" className="font-medium text-brand underline-offset-4 hover:underline">
+            Not now
+          </Link>
+        )
+      }
     >
       <EnrollForm />
     </AuthShell>
