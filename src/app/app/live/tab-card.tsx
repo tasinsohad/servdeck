@@ -6,17 +6,22 @@ import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
 import { formatTaka } from '@/lib/money'
 import type { OpenTab, TabOrder } from '@/lib/orders/schemas'
-import { STAFF_STATUS_LABEL, canCloseTab, tabTotal } from '@/lib/orders/status'
-import { closeTab, confirmOrder, markOrderServed } from '../orders/actions'
+import { STAFF_STATUS_LABEL, canCloseTab, hasPayableOrders, tabTotal } from '@/lib/orders/status'
+import { closeTab, closeTabUnpaid, confirmOrder, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
 
 /** One open table: its rounds, what needs doing, the bill and "Mark paid & close table". */
 export function TabCard({ tab }: { tab: OpenTab }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(closeTab.bind(null, tab.id), {})
+  const [paidState, paidAction, closingPaid] = useActionState<FormState, FormData>(closeTab.bind(null, tab.id), {})
+  const [unpaidState, unpaidAction, closingUnpaid] = useActionState<FormState, FormData>(
+    closeTabUnpaid.bind(null, tab.id),
+    {},
+  )
   const total = tabTotal(tab.orders)
   const closable = canCloseTab(tab.orders)
+  const payable = hasPayableOrders(tab.orders)
   const waiting = tab.orders.some((order) => order.status === 'pending_confirm')
 
   return (
@@ -39,17 +44,32 @@ export function TabCard({ tab }: { tab: OpenTab }) {
       {tab.orders.map((order) => (
         <RoundRow key={order.id} order={order} />
       ))}
-      <form action={action}>
-        <ConfirmSubmit
-          message={`Mark Table ${tab.tableLabel} paid (${formatTaka(total)}) and close it?`}
-          disabled={!closable || pending}
-          className="btn min-h-11 w-full sm:w-auto"
-        >
-          Mark paid & close table
-        </ConfirmSubmit>
-      </form>
-      {!closable && <p className="text-sm text-neutral-500">Serve or reject every order before closing the table.</p>}
-      <FormMessage state={state} />
+      {tab.orders.length === 0 && <p className="text-sm text-neutral-500">No orders yet.</p>}
+      {payable ? (
+        <form action={paidAction}>
+          <ConfirmSubmit
+            message={`Mark Table ${tab.tableLabel} paid (${formatTaka(total)}) and close it?`}
+            disabled={!closable || closingPaid}
+            className="btn min-h-11 w-full sm:w-auto"
+          >
+            Mark paid & close table
+          </ConfirmSubmit>
+        </form>
+      ) : (
+        <form action={unpaidAction}>
+          <ConfirmSubmit
+            message={`Close Table ${tab.tableLabel} without payment? Nothing on it is to be paid for.`}
+            disabled={closingUnpaid}
+            className="btn-secondary min-h-11 w-full sm:w-auto"
+          >
+            Close without payment
+          </ConfirmSubmit>
+        </form>
+      )}
+      {payable && !closable && (
+        <p className="text-sm text-neutral-500">Serve or reject every order before closing the table.</p>
+      )}
+      <FormMessage state={payable ? paidState : unpaidState} />
     </section>
   )
 }

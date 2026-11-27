@@ -184,7 +184,7 @@ export async function openStaffSession(
 }
 
 /** Opens a staff screen and waits until its Realtime subscription is live. */
-export async function openLiveScreen(page: Page, path: '/app/kitchen' | '/app/live') {
+export async function openLiveScreen(page: Page, path: '/app/kitchen' | '/app/live' | '/app') {
   await page.goto(path)
   await expect(page.getByRole('status', { name: 'Live updates' })).toHaveText('Live', { timeout: 20_000 })
 }

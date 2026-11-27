@@ -134,3 +134,8 @@ export const InfoIcon = (p: IconProps) => (
     <path d="M12 11v5M12 8h.01" />
   </Icon>
 )
+export const TableIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 8h16M6 8v11M18 8v11M3 8l2-4h14l2 4" />
+  </Icon>
+)

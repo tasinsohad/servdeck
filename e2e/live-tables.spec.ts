@@ -115,7 +115,7 @@ test('with confirm-first-order on, a new table waits for a waiter before reachin
   await expect(settings.getByRole('status')).toHaveText('Settings saved')
 })
 
-test('a table cannot be closed while an order is unfinished; a rejected order does not block it', async ({ page }) => {
+test('a table cannot be closed while an order is unfinished; an all-rejected table closes without payment', async ({ page }) => {
   await openLiveScreen(kitchen, '/app/kitchen')
   await openLiveScreen(waiter, '/app/live')
   await orderDishes(page, tables[2], ['Mango Lassi'])
@@ -133,7 +133,8 @@ test('a table cannot be closed while an order is unfinished; a rejected order do
 
   await expect(card.getByRole('article', { name: 'Round 1' })).toContainText('Rejected', { timeout: 15_000 })
   await expect(card).toContainText('৳ 0')
+  await expect(card.getByRole('button', { name: 'Mark paid & close table' })).toHaveCount(0)
   waiter.once('dialog', (dialog) => dialog.accept())
-  await card.getByRole('button', { name: 'Mark paid & close table' }).click()
+  await card.getByRole('button', { name: 'Close without payment' }).click()
   await expect(waiter.getByRole('region', { name: 'Table T3', exact: true })).toHaveCount(0)
 })

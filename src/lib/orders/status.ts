@@ -130,3 +130,8 @@ export function nextPollDelay(snapshot: TabSnapshot, pendingCalls: number, idleM
       (tab.orders.some((order) => ACTIVE_STATUSES.includes(order.status)) || tab.calls.some(isActiveCall)))
   return busy ? BUSY_POLL_MS : idleMs
 }
+
+/** Something on the tab is to be paid for: any round that was not rejected. */
+export function hasPayableOrders(orders: Pick<TabOrder, 'status'>[]): boolean {
+  return orders.some((order) => order.status !== 'rejected')
+}

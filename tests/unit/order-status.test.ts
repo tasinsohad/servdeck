@@ -7,6 +7,7 @@ import {
   clampEta,
   elapsedMinutes,
   formatCountdown,
+  hasPayableOrders,
   kitchenColumns,
   newArrivals,
   nextPollDelay,
@@ -260,5 +261,13 @@ describe('nextPollDelay', () => {
     ['nothing to follow on the menu page', noTab, 0, null, null],
   ])('%s', (_label, snapshot, pending, idleMs, expected) => {
     expect(nextPollDelay(snapshot, pending, idleMs)).toBe(expected)
+  })
+})
+
+describe('hasPayableOrders', () => {
+  it('is true while any round is not rejected', () => {
+    expect(hasPayableOrders([order({ status: 'rejected' }), order({ status: 'served' })])).toBe(true)
+    expect(hasPayableOrders([order({ status: 'rejected' })])).toBe(false)
+    expect(hasPayableOrders([])).toBe(false)
   })
 })

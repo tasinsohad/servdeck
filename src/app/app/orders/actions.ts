@@ -23,6 +23,8 @@ async function transition(context: string, call: RpcCall, values?: FormValues): 
   const { error } = await call
   revalidatePath('/app/kitchen')
   revalidatePath('/app/live')
+  revalidatePath('/app')
+  revalidatePath('/app/overview')
   if (error) return { error: staffOrderError(error) ?? fail(context, error), values }
   return {}
 }
@@ -90,4 +92,13 @@ export async function closeTab(sessionId: string, _prev: FormState, _form: FormD
   if (!id) return { error: TAB_NOT_FOUND }
   const supabase = await createClient()
   return transition('close tab', supabase.rpc('close_session', { p_session_id: id }))
+}
+
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function closeTabUnpaid(sessionId: string, _prev: FormState, _form: FormData): Promise<FormState> {
+  await requireStaff(['waiter', 'manager'])
+  const id = parseId(sessionId)
+  if (!id) return { error: TAB_NOT_FOUND }
+  const supabase = await createClient()
+  return transition('close tab without payment', supabase.rpc('close_session_unpaid', { p_session_id: id }))
 }

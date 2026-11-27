@@ -6,12 +6,20 @@ import { StaffRow } from './staff-row'
 export default async function StaffPage() {
   const me = await requireStaff(['manager'])
   const supabase = await createClient()
-  const { data: team, error } = await supabase
-    .from('staff')
-    .select('id, name, role, phone, active, must_change_password, is_owner')
-    .eq('restaurant_id', me.restaurantId)
-    .order('created_at')
-  if (error) throw error
+  const [teamResult, push] = await Promise.all([
+    supabase
+      .from('staff')
+      .select('id, name, role, phone, active, must_change_password, is_owner, on_shift')
+      .eq('restaurant_id', me.restaurantId)
+      .order('created_at'),
+    // Managers may read who has push (staff_id), never the endpoints or keys.
+    supabase.from('push_subscriptions').select('staff_id').eq('restaurant_id', me.restaurantId),
+  ])
+  if (teamResult.error) throw teamResult.error
+  if (push.error) throw push.error
+  const team = teamResult.data
+  const devices = new Map<string, number>()
+  for (const row of push.data) devices.set(row.staff_id, (devices.get(row.staff_id) ?? 0) + 1)
 
   return (
     <section className="max-w-4xl space-y-6">
@@ -33,12 +41,19 @@ export default async function StaffPage() {
               <th className="px-4 py-3">Login</th>
               <th className="px-4 py-3">Role</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Shift</th>
+              <th className="px-4 py-3">Push</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {team.map((member) => (
-              <StaffRow key={member.id} member={member} isMe={member.id === me.staffId} />
+              <StaffRow
+                key={member.id}
+                member={member}
+                isMe={member.id === me.staffId}
+                pushDevices={devices.get(member.id) ?? 0}
+              />
             ))}
           </tbody>
         </table>

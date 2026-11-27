@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest'
+import { parseOverview } from '@/lib/overview/schemas'
+import { pushStatusLabel } from '@/lib/push/status'
+
+const overview = {
+  dayStart: '2026-11-28T18:00:00+00:00',
+  ordersToday: 2,
+  revenueToday: 12000,
+  paidTabsToday: 1,
+  unpaidTabsToday: 1,
+  openTabs: 1,
+  calls: [
+    {
+      id: 'c1',
+      tableLabel: 'T1',
+      type: 'waiter',
+      status: 'open',
+      createdAt: '2026-11-29T10:00:00+00:00',
+      claimedAt: null,
+      claimedBy: null,
+      claimedByName: null,
+      escalatedAt: '2026-11-29T10:02:00+00:00',
+      escalationCount: 1,
+    },
+  ],
+  staff: [{ id: 's1', name: 'Wasi', role: 'waiter', onShift: true, pushDevices: 1, lastPushAt: null }],
+}
+
+describe('parseOverview', () => {
+  it('reads get_today_overview()', () => {
+    const parsed = parseOverview(overview)
+    expect(parsed.revenueToday).toBe(12000)
+    expect(parsed.calls[0].escalationCount).toBe(1)
+    expect(parsed.staff[0]).toMatchObject({ name: 'Wasi', onShift: true, pushDevices: 1 })
+  })
+
+  it('refuses revenue that is not whole poisha', () => {
+    expect(() => parseOverview({ ...overview, revenueToday: 1.5 })).toThrow()
+  })
+})
+
+describe('pushStatusLabel', () => {
+  it.each([
+    [0, 'Not enabled'],
+    [1, 'On (1 phone)'],
+    [3, 'On (3 phones)'],
+  ])('%i → %s', (devices, label) => {
+    expect(pushStatusLabel(devices)).toBe(label)
+  })
+})

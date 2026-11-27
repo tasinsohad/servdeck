@@ -4,6 +4,7 @@ import { useActionState } from 'react'
 import { resetStaffPassword, setStaffActive, type ResetState } from './actions'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
+import { pushStatusLabel } from '@/lib/push/status'
 import { formatBdMobile } from '@/lib/phone'
 import type { StaffRole } from '@/lib/auth/staff'
 
@@ -15,6 +16,7 @@ export type StaffRowData = {
   active: boolean
   must_change_password: boolean
   is_owner: boolean
+  on_shift: boolean
 }
 
 function statusOf(member: StaffRowData): string {
@@ -23,7 +25,7 @@ function statusOf(member: StaffRowData): string {
   return 'Active'
 }
 
-export function StaffRow({ member, isMe }: { member: StaffRowData; isMe: boolean }) {
+export function StaffRow({ member, isMe, pushDevices }: { member: StaffRowData; isMe: boolean; pushDevices: number }) {
   const [state, resetAction, pending] = useActionState<ResetState, FormData>(
     resetStaffPassword.bind(null, member.id),
     {},
@@ -42,6 +44,21 @@ export function StaffRow({ member, isMe }: { member: StaffRowData; isMe: boolean
           }`}
         >
           {statusOf(member)}
+        </span>
+      </td>
+      <td className="px-4 py-3">
+        {member.role === 'waiter' ? (
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span aria-hidden className={`h-2 w-2 rounded-full ${member.on_shift ? 'bg-brand' : 'bg-neutral-300'}`} />
+            {member.on_shift ? 'On shift' : 'Off shift'}
+          </span>
+        ) : (
+          '—'
+        )}
+      </td>
+      <td className="px-4 py-3">
+        <span className={`chip ${pushDevices > 0 ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
+          {pushStatusLabel(pushDevices)}
         </span>
       </td>
       <td className="px-4 py-3">
