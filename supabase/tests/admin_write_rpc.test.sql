@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(56);
+select plan(64);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -67,6 +67,9 @@ select throws_ok($$ select public.admin_sign_out_restaurant('e6000000-0000-0000-
 select throws_ok($$ select public.admin_begin_restaurant_delete('e6000000-0000-0000-0000-0000000000a2',
   'e6e6e6e6-0000-0000-0000-000000000001', 'P6 Write Cafe', 'Support trying') $$,
   '42501', 'owner_only', 'support cannot delete restaurants');
+select throws_ok($$ select public.admin_finish_restaurant_delete('e6000000-0000-0000-0000-0000000000a2',
+  'e6e6e6e6-0000-0000-0000-000000000001', 'Support trying') $$,
+  '42501', 'owner_only', 'support cannot finish a delete');
 select throws_ok($$ select public.admin_update_settings('e6000000-0000-0000-0000-0000000000a2',
   false, false, '', 30, 15, 200, 100, 5, 'Support trying') $$,
   '42501', 'owner_only', 'support cannot change platform settings');
@@ -175,6 +178,30 @@ select is(
   'open:none', 'releasing a number reopens the calls still claimed by that member');
 set local role service_role;
 
+-- Reactivating a staff member counts against max_staff
+reset role;
+update public.restaurants set max_staff = 2 where id = 'e6e6e6e6-0000-0000-0000-000000000001';
+set local role service_role;
+select throws_ok($$ select public.admin_set_staff_active('e6000000-0000-0000-0000-0000000000a1',
+  'e6c00000-0000-0000-0000-0000000000b2', true, 'Back at work') $$,
+  'P0001', 'limit_staff', 'reactivating past max_staff is refused');
+reset role;
+update public.restaurants set max_staff = 20 where id = 'e6e6e6e6-0000-0000-0000-000000000001';
+set local role service_role;
+select lives_ok($$ select public.admin_set_staff_active('e6000000-0000-0000-0000-0000000000a1',
+  'e6c00000-0000-0000-0000-0000000000b2', true, 'Back at work') $$,
+  'an owner admin reactivates a waiter');
+reset role;
+select is(
+  (select active::text from public.staff where id = 'e6c00000-0000-0000-0000-0000000000b2')
+  || '|' || (select count(*)::int from public.admin_audit_log
+             where action = 'staff_reactivated' and target_label = 'Write Wasi'),
+  'true|1', 'the waiter is active again and the reactivation is logged');
+set local role service_role;
+select is(public.admin_set_staff_active('e6000000-0000-0000-0000-0000000000a1',
+  'e6c00000-0000-0000-0000-0000000000b2', false, 'Left again'),
+  'e6e6e6e6-0000-0000-0000-000000000001'::uuid, 'the staff change returns the restaurant it belongs to');
+
 -- Sign everyone out
 select is(public.admin_sign_out_restaurant('e6000000-0000-0000-0000-0000000000a1',
   'e6e6e6e6-0000-0000-0000-000000000001', 'Suspected shared password'), 2,
@@ -233,6 +260,9 @@ set local role service_role;
 select throws_ok($$ select public.admin_begin_restaurant_delete('e6000000-0000-0000-0000-0000000000a1',
   'e6e6e6e6-0000-0000-0000-000000000001', 'P6 Write Cafe Two', 'Owner asked to delete') $$,
   'P0001', 'restaurant_not_closed', 'an open restaurant cannot be deleted');
+select throws_ok($$ select public.admin_finish_restaurant_delete('e6000000-0000-0000-0000-0000000000a1',
+  'e6e6e6e6-0000-0000-0000-000000000001', 'Owner asked to delete') $$,
+  'P0001', 'restaurant_not_closed', 'finishing a delete needs a closed restaurant');
 select lives_ok($$ select public.admin_set_restaurant_status('e6000000-0000-0000-0000-0000000000a1',
   'e6e6e6e6-0000-0000-0000-000000000001', 'closed', 'Owner is closing the business') $$,
   'an owner admin closes the account');
@@ -246,6 +276,21 @@ select is(
   jsonb_array_length(public.admin_begin_restaurant_delete('e6000000-0000-0000-0000-0000000000a1',
     'e6e6e6e6-0000-0000-0000-000000000001', 'P6 Write Cafe Two', 'Owner asked to delete')->'userIds'),
   4, 'starting the delete returns every staff login to remove');
+select throws_ok($$ select public.admin_finish_restaurant_delete('e6000000-0000-0000-0000-0000000000a1',
+  'e6e6e6e6-0000-0000-0000-000000000001', 'Owner asked to delete') $$,
+  'P0001', 'restaurant_has_logins', 'finishing is refused while staff logins remain');
+reset role;
+delete from public.staff where restaurant_id = 'e6e6e6e6-0000-0000-0000-000000000001';
+insert into storage.objects (bucket_id, name) values
+  ('menu-images', 'e6e6e6e6-0000-0000-0000-000000000001/p6write-leftover.png');
+set local role service_role;
+select throws_ok($$ select public.admin_finish_restaurant_delete('e6000000-0000-0000-0000-0000000000a1',
+  'e6e6e6e6-0000-0000-0000-000000000001', 'Owner asked to delete') $$,
+  'P0001', 'restaurant_has_files', 'finishing is refused while storage files remain');
+reset role;
+set local storage.allow_delete_query = 'true';
+delete from storage.objects where bucket_id = 'menu-images' and name like 'e6e6e6e6-0000-0000-0000-000000000001/%';
+set local role service_role;
 select lives_ok($$ select public.admin_finish_restaurant_delete('e6000000-0000-0000-0000-0000000000a1',
   'e6e6e6e6-0000-0000-0000-000000000001', 'Owner asked to delete') $$,
   'finishing the delete removes the restaurant');

@@ -1069,7 +1069,7 @@ export type Database = {
           p_reason: string;
           p_staff_id: string;
         };
-        Returns: undefined;
+        Returns: string;
       };
       admin_sign_out_restaurant: {
         Args: {
