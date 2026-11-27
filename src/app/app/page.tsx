@@ -77,7 +77,7 @@ export default async function StaffHome() {
           </ol>
         </section>
       )}
-      <OverviewDashboard data={dashboard} restaurantId={staff.restaurantId} />
+      <OverviewDashboard data={dashboard} restaurantId={staff.restaurantId} tableCount={tables.error ? null : (tables.count ?? null)} />
     </div>
   )
 }

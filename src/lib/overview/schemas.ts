@@ -14,10 +14,25 @@ export const overviewStaffSchema = z.object({
   lastPushAt: z.string().nullable(),
 })
 
+export const closedTabSchema = z.object({
+  id: z.string(),
+  tableLabel: z.string(),
+  openedAt: z.string(),
+  closedAt: z.string(),
+  rounds: count,
+  orderNos: z.array(z.number().int().positive()),
+  total: count,
+  paid: z.boolean(),
+  items: z.string(),
+})
+
 export const overviewSchema = z.object({
   dayStart: z.string(),
   ordersToday: count,
+  ordersYesterday: count,
   revenueToday: count,
+  avgTicketToday: count,
+  closedTabs: z.array(closedTabSchema),
   paidTabsToday: count,
   unpaidTabsToday: count,
   openTabs: count,
@@ -26,6 +41,7 @@ export const overviewSchema = z.object({
 })
 
 export type Overview = z.infer<typeof overviewSchema>
+export type ClosedTab = z.infer<typeof closedTabSchema>
 export type OverviewStaff = z.infer<typeof overviewStaffSchema>
 
 /** Throws on malformed JSON. */
