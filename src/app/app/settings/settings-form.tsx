@@ -5,9 +5,10 @@ import { updateSettings } from './actions'
 import { Field, Checkbox } from '@/components/field'
 import { FormMessage } from '@/components/form-message'
 import { formKey, type FormState } from '@/lib/forms'
+import { ORDERING_LOCKED_MESSAGE } from '@/lib/limits'
 import type { Settings } from '@/lib/validation'
 
-export function SettingsForm({ initial }: { initial: Settings }) {
+export function SettingsForm({ initial, orderingLocked }: { initial: Settings; orderingLocked: boolean }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(updateSettings, {})
   const v = state.values
   return (
@@ -30,11 +31,23 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         name="confirmFirstOrder"
         defaultChecked={v ? v.confirmFirstOrder === 'on' : initial.confirmFirstOrder}
       />
-      <Checkbox
-        label="Pause ordering (menu stays visible)"
-        name="orderingPaused"
-        defaultChecked={v ? v.orderingPaused === 'on' : initial.orderingPaused}
-      />
+      {orderingLocked ? (
+        <div>
+          {/* Locked by Servdeck: submit "paused" unchanged so the rest of the form still saves. */}
+          <input type="hidden" name="orderingPaused" value="on" />
+          <p className="flex items-center gap-2 text-neutral-500">
+            <input type="checkbox" checked disabled readOnly aria-hidden />
+            <span>Ordering is paused</span>
+          </p>
+          <p className="mt-1 text-sm text-amber-800">{ORDERING_LOCKED_MESSAGE}</p>
+        </div>
+      ) : (
+        <Checkbox
+          label="Pause ordering (menu stays visible)"
+          name="orderingPaused"
+          defaultChecked={v ? v.orderingPaused === 'on' : initial.orderingPaused}
+        />
+      )}
       <FormMessage state={state} />
       <button disabled={pending} className="btn">Save settings</button>
     </form>

@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
 import { fail, parseId } from '@/lib/actions'
+import { limitMessage } from '@/lib/limits'
 import { removeImage } from '@/lib/storage'
 import { CATEGORY_FIELDS, DISH_FIELDS, categorySchema, dishSchema } from '@/lib/menu/schemas'
 import { isDirection, moveInOrder, type Direction } from '@/lib/menu/sort'
@@ -152,7 +153,10 @@ export async function addDish(_prev: FormState, form: FormData): Promise<FormSta
     .single()
   if (error) {
     // 23503: the category is not one of this restaurant's (composite foreign key)
-    return { error: error.code === '23503' ? 'Pick a category' : fail('insert dish', error), values: formValues(form) }
+    return {
+      error: error.code === '23503' ? 'Pick a category' : (limitMessage(error) ?? fail('insert dish', error)),
+      values: formValues(form),
+    }
   }
 
   revalidatePath(MENU)

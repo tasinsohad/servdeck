@@ -8,6 +8,7 @@ import { newQrCode } from '@/lib/codes'
 import { tableLabelSchema } from '@/lib/validation'
 import { firstIssue, type FormState } from '@/lib/forms'
 import { fail, parseId } from '@/lib/actions'
+import { limitMessage } from '@/lib/limits'
 
 export async function addTables(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
@@ -29,7 +30,7 @@ export async function addTables(_prev: FormState, form: FormData): Promise<FormS
   const { error } = await supabase
     .from('tables')
     .insert(labels.map((label) => ({ restaurant_id: staff.restaurantId, label })))
-  if (error) return { error: fail('insert tables', error) }
+  if (error) return { error: limitMessage(error) ?? fail('insert tables', error) }
 
   revalidatePath('/app/tables')
   return { message: `Added ${labels.length} table${labels.length === 1 ? '' : 's'}` }
@@ -69,7 +70,7 @@ export async function setTableActive(tableId: string, active: boolean, _prev: Fo
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
     .select('id')
-  if (error) return { error: fail('set table active', error) }
+  if (error) return { error: limitMessage(error) ?? fail('set table active', error) }
   if (data.length === 0) return { error: 'Table not found' }
   revalidatePath('/app/tables')
   return {}

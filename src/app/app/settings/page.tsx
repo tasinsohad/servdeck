@@ -9,7 +9,7 @@ export default async function SettingsPage() {
   const supabase = await createClient()
   const { data: restaurant, error } = await supabase
     .from('restaurants')
-    .select('name, logo_path, default_wait_minutes, confirm_first_order, ordering_paused')
+    .select('name, logo_path, default_wait_minutes, confirm_first_order, ordering_paused, ordering_locked')
     .eq('id', staff.restaurantId)
     .single()
   if (error) throw error
@@ -25,6 +25,7 @@ export default async function SettingsPage() {
             confirmFirstOrder: restaurant.confirm_first_order,
             orderingPaused: restaurant.ordering_paused,
           }}
+          orderingLocked={restaurant.ordering_locked}
         />
       </section>
       <section aria-labelledby="logo-heading" className="card space-y-3 p-4 sm:p-6">

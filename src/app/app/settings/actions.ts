@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { parseSettingsForm } from '@/lib/validation'
 import { firstIssue, formValues, type FormState } from '@/lib/forms'
 import { fail } from '@/lib/actions'
+import { limitMessage } from '@/lib/limits'
 import { readImage } from '@/lib/images'
 import { removeImage, uploadImage } from '@/lib/storage'
 
@@ -25,7 +26,7 @@ export async function updateSettings(_prev: FormState, form: FormData): Promise<
       ordering_paused: settings.orderingPaused,
     })
     .eq('id', staff.restaurantId)
-  if (error) return { error: fail('update settings', error), values: formValues(form) }
+  if (error) return { error: limitMessage(error) ?? fail('update settings', error), values: formValues(form) }
 
   revalidatePath('/app', 'layout')
   return { message: 'Settings saved' }

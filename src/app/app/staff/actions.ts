@@ -9,6 +9,7 @@ import { staffLoginEmail } from '@/lib/phone'
 import { staffAccountSchema } from '@/lib/validation'
 import { firstIssue, type FormState } from '@/lib/forms'
 import { fail, parseId } from '@/lib/actions'
+import { limitMessage } from '@/lib/limits'
 
 export type CreateStaffState = FormState & { tempPassword?: string }
 export type ResetState = FormState & { tempPassword?: string }
@@ -49,7 +50,8 @@ export async function createStaffAccount(_prev: CreateStaffState, form: FormData
     if (cleanupError) {
       console.error('orphan auth user cleanup failed', created.user.id, cleanupError.code)
     }
-    return { error: staffError.code === '23505' ? NUMBER_TAKEN : fail('insert staff', staffError) }
+    if (staffError.code === '23505') return { error: NUMBER_TAKEN }
+    return { error: limitMessage(staffError) ?? fail('insert staff', staffError) }
   }
 
   revalidatePath('/app/staff')
@@ -114,7 +116,7 @@ export async function setStaffActive(staffId: string, active: boolean, _prev: Fo
     .update({ active })
     .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
-  if (error) return { error: fail('update staff', error) }
+  if (error) return { error: limitMessage(error) ?? fail('update staff', error) }
   revalidatePath('/app/staff')
   return { message: active ? `${member.name} can log in again.` : `${member.name} can no longer log in.` }
 }
