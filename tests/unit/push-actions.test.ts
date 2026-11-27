@@ -47,7 +47,7 @@ describe('push subscription actions', () => {
         args: { p_endpoint: SUBSCRIPTION.endpoint, p_p256dh: 'BPk', p_auth: 'xyz' },
       },
     ])
-    expect(state.revalidated).toEqual(['/app/staff', '/app/overview'])
+    expect(state.revalidated).toEqual(['/app/staff', '/app'])
   })
 
   it('refuses a malformed subscription without calling the database', async () => {

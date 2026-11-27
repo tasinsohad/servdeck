@@ -1,101 +1,129 @@
-'use client'
+"use client";
 
-import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
-export type LiveTable = 'orders' | 'table_sessions' | 'help_calls' | 'menu_items'
+export type LiveTable =
+  "orders" | "table_sessions" | "help_calls" | "menu_items";
 
-type Status = 'connecting' | 'live' | 'offline'
+type Status = "connecting" | "live" | "offline";
 
 const LABEL: Record<Status, string> = {
-  connecting: 'Connecting…',
-  live: 'Live',
-  offline: 'Reconnecting…',
-}
-const FALLBACK_MS = 30_000
+  connecting: "Connecting…",
+  live: "Live",
+  offline: "Reconnecting…",
+};
+const FALLBACK_MS = 30_000;
 
 // menu_items rows are hard-deleted (deleteDish), and Realtime filters DELETE events neither by RLS nor by
 // column, so for dishes only inserts and updates are subscribed. The other tables are never hard-deleted.
-const INSERTS_AND_UPDATES_ONLY: ReadonlySet<LiveTable> = new Set(['menu_items'])
+const INSERTS_AND_UPDATES_ONLY: ReadonlySet<LiveTable> = new Set([
+  "menu_items",
+]);
 
 /**
  * Keeps a staff screen current: any change to these tables for this restaurant re-renders the page from
  * the server (payloads are never rendered). RLS decides which rows this user is told about.
  */
-export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; tables: LiveTable[] }) {
-  const router = useRouter()
-  const [status, setStatus] = useState<Status>('connecting')
-  const watched = tables.join(',')
+export function LiveUpdates({
+  restaurantId,
+  tables,
+}: {
+  restaurantId: string;
+  tables: LiveTable[];
+}) {
+  const router = useRouter();
+  const [status, setStatus] = useState<Status>("connecting");
+  const watched = tables.join(",");
 
   useEffect(() => {
-    let cancelled = false
-    let removeChannel: (() => void) | undefined
-    let pending: ReturnType<typeof setTimeout> | undefined
+    let cancelled = false;
+    let removeChannel: (() => void) | undefined;
+    let pending: ReturnType<typeof setTimeout> | undefined;
     // A new order writes several rows at once: refresh once for the burst. Every trigger goes through here.
     const refresh = () => {
-      if (cancelled) return
-      clearTimeout(pending)
+      if (cancelled) return;
+      clearTimeout(pending);
       pending = setTimeout(() => {
-        if (!cancelled) router.refresh()
-      }, 250)
-    }
+        if (!cancelled) router.refresh();
+      }, 250);
+    };
 
     // The Supabase client (and its Realtime socket code) loads after the page is on screen, keeping it out of
     // the first download; the page is already current from the server render.
-    void import('@/lib/supabase/browser').then(({ createBrowserSupabase }) => {
-      if (cancelled) return
-      const supabase = createBrowserSupabase()
-      // A topic of its own per mount, so a fast remount never reuses a channel that is still leaving.
-      const topic = `staff-live:${restaurantId}:${watched}:${Math.random().toString(36).slice(2)}`
-      const channel = supabase.channel(topic, {
-        config: { postgres_changes_options: { wait: true } },
-      })
-      for (const table of watched.split(',') as LiveTable[]) {
-        const filter = `restaurant_id=eq.${restaurantId}`
-        if (INSERTS_AND_UPDATES_ONLY.has(table)) {
-          channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter }, refresh)
-          channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter }, refresh)
-        } else {
-          channel.on('postgres_changes', { event: '*', schema: 'public', table, filter }, refresh)
+    void import("@/lib/supabase/browser")
+      .then(({ createBrowserSupabase }) => {
+        if (cancelled) return;
+        const supabase = createBrowserSupabase();
+        // A topic of its own per mount, so a fast remount never reuses a channel that is still leaving.
+        const topic = `staff-live:${restaurantId}:${watched}:${Math.random().toString(36).slice(2)}`;
+        const channel = supabase.channel(topic, {
+          config: { postgres_changes_options: { wait: true } },
+        });
+        for (const table of watched.split(",") as LiveTable[]) {
+          const filter = `restaurant_id=eq.${restaurantId}`;
+          if (INSERTS_AND_UPDATES_ONLY.has(table)) {
+            channel.on(
+              "postgres_changes",
+              { event: "INSERT", schema: "public", table, filter },
+              refresh,
+            );
+            channel.on(
+              "postgres_changes",
+              { event: "UPDATE", schema: "public", table, filter },
+              refresh,
+            );
+          } else {
+            channel.on(
+              "postgres_changes",
+              { event: "*", schema: "public", table, filter },
+              refresh,
+            );
+          }
         }
-      }
-      channel.subscribe((state) => {
-        if (cancelled) return
-        if (state === 'SUBSCRIBED') {
-          setStatus('live')
-          refresh() // catch up on anything that changed while (re)connecting
-        } else {
-          setStatus('offline') // CHANNEL_ERROR, TIMED_OUT and CLOSED all mean the client is trying again
-        }
+        channel.subscribe((state) => {
+          if (cancelled) return;
+          if (state === "SUBSCRIBED") {
+            setStatus("live");
+            refresh(); // catch up on anything that changed while (re)connecting
+          } else {
+            setStatus("offline"); // CHANNEL_ERROR, TIMED_OUT and CLOSED all mean the client is trying again
+          }
+        });
+        removeChannel = () => void supabase.removeChannel(channel);
       })
-      removeChannel = () => void supabase.removeChannel(channel)
-    })
+      .catch(() => {
+        if (!cancelled) setStatus("offline");
+      });
 
     // Fallbacks for a socket that drops silently: on focus and every 30 s.
     const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    const interval = setInterval(onVisible, FALLBACK_MS)
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const interval = setInterval(onVisible, FALLBACK_MS);
 
     return () => {
-      cancelled = true
-      clearTimeout(pending)
-      clearInterval(interval)
-      document.removeEventListener('visibilitychange', onVisible)
-      removeChannel?.()
-    }
-  }, [restaurantId, watched, router])
+      cancelled = true;
+      clearTimeout(pending);
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      removeChannel?.();
+    };
+  }, [restaurantId, watched, router]);
 
-  const live = status === 'live'
+  const live = status === "live";
   return (
     <p
       role="status"
       aria-label="Live updates"
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${live ? 'bg-brand-tint text-brand-strong' : 'bg-amber-50 text-amber-800'}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${live ? "bg-brand-tint text-brand-strong" : "bg-amber-50 text-amber-800"}`}
     >
-      <span aria-hidden className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+      <span
+        aria-hidden
+        className={`h-2 w-2 rounded-full ${live ? "bg-emerald-500" : "bg-amber-500"}`}
+      />
       {LABEL[status]}
     </p>
-  )
+  );
 }

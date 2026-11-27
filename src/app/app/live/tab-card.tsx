@@ -79,7 +79,7 @@ const STATUS_CHIP: Record<string, string> = {
   placed: 'bg-mist text-neutral-700',
   accepted: 'bg-blue-50 text-blue-700',
   ready: 'bg-brand-tint text-brand-strong',
-  served: 'bg-mist text-neutral-500',
+  served: 'bg-mist text-neutral-600',
   rejected: 'bg-red-50 text-red-700',
 }
 

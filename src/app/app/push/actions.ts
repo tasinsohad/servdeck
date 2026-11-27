@@ -23,7 +23,7 @@ export async function savePushSubscription(subscription: unknown): Promise<FormS
   })
   if (error) return { error: staffOrderError(error) ?? fail('save push subscription', error) }
   revalidatePath('/app/staff')
-  revalidatePath('/app/overview')
+  revalidatePath('/app')
   return { message: 'Notifications are on for this phone.' }
 }
 
@@ -37,6 +37,6 @@ export async function deletePushSubscription(endpoint: unknown): Promise<FormSta
   const { error } = await supabase.rpc('delete_push_subscription', { p_endpoint: endpoint })
   if (error) return { error: staffOrderError(error) ?? fail('delete push subscription', error) }
   revalidatePath('/app/staff')
-  revalidatePath('/app/overview')
+  revalidatePath('/app')
   return { message: 'Notifications are off for this phone.' }
 }

@@ -43,7 +43,7 @@ export function RejectOrderForm({ orderId, dark = false }: { orderId: string; da
         defaultValue={state.values?.reason ?? ''}
         className={
           dark
-            ? 'w-full rounded-lg border border-slate-600 bg-[#0B1220] px-3 py-2 text-base text-slate-50 focus:border-emerald-500 focus:outline-none'
+            ? 'w-full rounded-lg border border-slate-600 bg-[#0B1220] px-3 py-2 text-base text-slate-50 focus:border-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500'
             : undefined
         }
       />

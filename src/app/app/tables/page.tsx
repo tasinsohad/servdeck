@@ -38,7 +38,7 @@ export default async function TablesPage() {
         <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
                 <th className="px-4 py-3">Label</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">QR code</th>

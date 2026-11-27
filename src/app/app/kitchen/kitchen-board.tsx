@@ -176,7 +176,7 @@ function AcceptForm({ orderId, defaultEta }: { orderId: string; defaultEta: numb
           max={MAX_ETA}
           value={eta}
           onChange={(event) => setEta(event.currentTarget.value)}
-          className="min-h-12 w-20 rounded-lg border border-slate-600 bg-[#0B1220] px-3 py-2 text-center text-lg font-semibold tabular-nums text-slate-50 focus:border-emerald-500 focus:outline-none"
+          className="min-h-12 w-20 rounded-lg border border-slate-600 bg-[#0B1220] px-3 py-2 text-center text-lg font-semibold tabular-nums text-slate-50 focus:border-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
         />
         <button type="button" onClick={() => step(ETA_STEP)} className={stepBtn}>
           +5 min

@@ -15,7 +15,7 @@ type RpcCall = PromiseLike<{ error: { code?: string; message: string } | null }>
 async function run(context: string, call: RpcCall): Promise<FormState> {
   const { error } = await call
   revalidatePath('/app/live')
-  revalidatePath('/app/overview')
+  revalidatePath('/app')
   if (error) return { error: staffOrderError(error) ?? fail(context, error) }
   return {}
 }

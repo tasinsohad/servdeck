@@ -64,7 +64,7 @@ function CallCard({ call, now, mine, isManager }: CallCardProps) {
   // complete_help_call(): the waiter on the call or a manager; an untaken call only by a manager.
   const canFinish = call.status === 'claimed' ? mine || isManager : isManager
   const Icon = CALL_ICON[call.type]
-  const edge = call.status === 'claimed' ? 'border-l-emerald-600' : escalated ? 'border-l-red-600' : 'border-l-red-600'
+  const edge = call.status === 'claimed' ? 'border-l-emerald-600' : 'border-l-red-600'
   const tile =
     call.status === 'claimed'
       ? 'bg-brand-tint text-brand-strong'

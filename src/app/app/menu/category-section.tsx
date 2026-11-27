@@ -100,7 +100,7 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
         <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
                 <th className="px-4 py-3">Dish</th>
                 <th className="px-4 py-3">Options</th>
                 <th className="px-4 py-3">Price</th>
@@ -160,7 +160,7 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
       </td>
       <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatTaka(dish.price)}</td>
       <td className="px-4 py-3">
-        <span className={`chip ${dish.available ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
+        <span className={`chip ${dish.available ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
           {dish.available ? 'Available today' : 'Unavailable today'}
         </span>
       </td>
@@ -217,7 +217,7 @@ function DishOptions({ dish }: { dish: DishRowData }) {
       {dish.groups.map((group) => (
         <li key={group.id} className="text-xs leading-relaxed">
           <span className="font-semibold text-neutral-700">{group.name_en}</span>
-          <span className="text-neutral-400"> · {choiceRule(group.min_select, group.max_select)}</span>
+          <span className="text-neutral-500"> · {choiceRule(group.min_select, group.max_select)}</span>
           <span className="block text-neutral-600">{describeOptions(group.options)}</span>
         </li>
       ))}

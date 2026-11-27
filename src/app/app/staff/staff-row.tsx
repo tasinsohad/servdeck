@@ -62,7 +62,7 @@ export function StaffRow({ member, isMe, pushDevices }: { member: StaffRowData; 
         )}
       </td>
       <td className="px-4 py-3">
-        <span className={`chip ${pushDevices > 0 ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
+        <span className={`chip ${pushDevices > 0 ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
           {pushStatusLabel(pushDevices)}
         </span>
       </td>

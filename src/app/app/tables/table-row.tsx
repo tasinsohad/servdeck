@@ -45,7 +45,7 @@ export function TableRow({ table }: { table: TableRowData }) {
         <FormMessage state={state} />
       </td>
       <td className="px-4 py-3">
-        <span className={`chip ${table.active ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
+        <span className={`chip ${table.active ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
           {table.active ? 'Active' : 'Disabled'}
         </span>
       </td>

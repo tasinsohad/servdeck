@@ -4,12 +4,16 @@ if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_SUPABASE_U
   throw new Error("NEXT_PUBLIC_SUPABASE_URL must be set for production builds (it also allows next/image to load menu photos).");
 }
 
+if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_SITE_URL) {
+  throw new Error("NEXT_PUBLIC_SITE_URL must be set for production builds (QR codes and links are built from it).");
+}
+
 const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   // Development only: let phones on the same Wi-Fi load the dev server at the Mac's private address
   // (e.g. http://192.168.0.230:3000), which QR codes printed from that address point to.
-  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", "*.local"],
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.16.*.*", "172.17.*.*", "172.18.*.*", "172.19.*.*", "172.20.*.*", "172.21.*.*", "172.22.*.*", "172.23.*.*", "172.24.*.*", "172.25.*.*", "172.26.*.*", "172.27.*.*", "172.28.*.*", "172.29.*.*", "172.30.*.*", "172.31.*.*", "*.local"],
   turbopack: {
     rules: {
       "*.css": {

@@ -53,7 +53,7 @@ const STAFF_ERRORS: Record<string, string> = {
   invalid_reason: 'Enter a reason of up to 140 characters',
   invalid_availability: 'Choose sold out or back in stock',
   call_not_found: 'Call not found. It may already be finished.',
-  call_not_open: 'Someone is already on this call.',
+  call_not_open: 'This call was already taken or finished.',
   call_not_claimed: 'Tap "I\'m on it" before marking the call done.',
   call_not_yours: 'Only the waiter on this call or a manager can mark it done.',
   call_finished: 'This call is already finished.',

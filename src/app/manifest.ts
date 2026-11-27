@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Servdeck staff app: kitchen board, live tables and help calls.',
     id: '/app',
     start_url: '/app',
-    scope: '/',
+    scope: '/app',
     display: 'standalone',
     background_color: '#F8FAFC',
     theme_color: '#0F172A',

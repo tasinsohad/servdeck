@@ -28,13 +28,14 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "failed" }, { status: 500 });
   }
 
-  let sent = 0;
-  for (const escalation of escalations.data) {
-    const result = await sendPush(
-      escalation.recipients,
-      escalationMessage(escalation),
-    );
-    sent += result.sent;
-  }
+  // At most once: take_escalations() already marked these as pushed, so if this request dies before the
+  // pushes go out they are not retried (the escalation is still on every staff screen). Better a missed
+  // repeat alert than the same alert twice.
+  const results = await Promise.all(
+    escalations.data.map((escalation) =>
+      sendPush(escalation.recipients, escalationMessage(escalation)),
+    ),
+  );
+  const sent = results.reduce((total, result) => total + result.sent, 0);
   return Response.json({ calls: escalations.data.length, sent });
 }

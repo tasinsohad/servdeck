@@ -53,6 +53,13 @@ export function useArrivalChime(keys: string[]): Chime {
   const joined = keys.join(' ')
 
   useEffect(() => {
+    return () => {
+      void audio.current?.close().catch(() => undefined)
+      audio.current = null
+    }
+  }, [])
+
+  useEffect(() => {
     const current = joined ? joined.split(' ') : []
     const fresh = newArrivals(seen.current, current)
     seen.current = new Set([...(seen.current ?? []), ...current])

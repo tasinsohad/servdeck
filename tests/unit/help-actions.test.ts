@@ -45,12 +45,12 @@ describe('help call actions', () => {
     expect(await claimHelpCall(CALL, {}, form)).toEqual({})
     expect(state.roles).toEqual([['waiter', 'manager']])
     expect(state.rpc).toEqual([{ fn: 'claim_help_call', args: { p_call_id: CALL } }])
-    expect(state.revalidated).toEqual(['/app/live', '/app/overview'])
+    expect(state.revalidated).toEqual(['/app/live', '/app'])
   })
 
   it('says when someone else took the call first', async () => {
     state.error = { code: 'P0001', message: 'call_not_open' }
-    expect(await claimHelpCall(CALL, {}, form)).toEqual({ error: 'Someone is already on this call.' })
+    expect(await claimHelpCall(CALL, {}, form)).toEqual({ error: 'This call was already taken or finished.' })
   })
 
   it('refuses a malformed id without calling the database', async () => {

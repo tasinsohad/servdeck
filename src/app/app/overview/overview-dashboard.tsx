@@ -176,7 +176,7 @@ export function OverviewDashboard({ data, restaurantId }: { data: DashboardData;
                         )}
                       </td>
                       <td className="px-2 py-3 text-right">
-                        <span className={`chip ${member.pushDevices > 0 ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
+                        <span className={`chip ${member.pushDevices > 0 ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
                           {pushStatusLabel(member.pushDevices)}
                         </span>
                       </td>

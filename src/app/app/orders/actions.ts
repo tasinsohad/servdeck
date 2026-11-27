@@ -24,7 +24,6 @@ async function transition(context: string, call: RpcCall, values?: FormValues): 
   revalidatePath('/app/kitchen')
   revalidatePath('/app/live')
   revalidatePath('/app')
-  revalidatePath('/app/overview')
   if (error) return { error: staffOrderError(error) ?? fail(context, error), values }
   return {}
 }
