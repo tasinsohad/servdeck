@@ -3,11 +3,13 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getAdminSession, requestIp } from '@/lib/admin/auth'
-import { recordFailedLogin, recordLogin } from '@/lib/admin/audit'
+import { isLoginBlocked, recordFailedLogin, recordLogin } from '@/lib/admin/audit'
 import { totpCodeSchema } from '@/lib/admin/forms'
+import { LOCKED_OUT_MESSAGE } from '@/lib/admin/errors'
 import { fail, parseId } from '@/lib/actions'
 import { firstIssue, type FormState } from '@/lib/forms'
 
+export type FinishState = FormState & { restart?: boolean; factorId?: string }
 export type EnrolState = FormState & { factorId?: string; qrCode?: string; secret?: string }
 
 const TOTP_OFF =
@@ -39,7 +41,7 @@ export async function startEnrolment(_prev: EnrolState, _form: FormData): Promis
 }
 
 /** Confirms the factor with its first code: two-step login is on and this session is aal2. */
-export async function finishEnrolment(_prev: FormState, form: FormData): Promise<FormState> {
+export async function finishEnrolment(_prev: FinishState, form: FormData): Promise<FinishState> {
   const session = await getAdminSession()
   if (!session) redirect('/admin/login')
   const factorId = parseId(form.get('factorId'))
@@ -48,8 +50,17 @@ export async function finishEnrolment(_prev: FormState, form: FormData): Promise
   if (!code.success) return { error: firstIssue(code.error) }
   const supabase = await createClient()
   const ip = await requestIp()
+  if (await isLoginBlocked(session.email, ip)) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return { error: LOCKED_OUT_MESSAGE }
+  }
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.data })
   if (error) {
+    // The setup is gone (expired or removed): the form starts over instead of asking for another code.
+    // That is not a guess at a code, so it is not counted as a failed login.
+    if (error.code === 'mfa_factor_not_found' || error.code === 'mfa_challenge_expired') {
+      return { error: 'Start the setup again.', restart: true, factorId }
+    }
     await recordFailedLogin(session.email, 'totp', ip)
     return { error: "That code didn't work. Wait for the next code in your app and try again." }
   }

@@ -88,6 +88,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      admin_login_attempts: {
+        Row: {
+          created_at: string;
+          email: string | null;
+          id: number;
+          ip: unknown;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email?: string | null;
+          id?: never;
+          ip?: unknown;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          email?: string | null;
+          id?: never;
+          ip?: unknown;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
       admin_notes: {
         Row: {
           admin_email: string;
@@ -998,6 +1023,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_login_blocked: {
+        Args: { p_email: string; p_ip?: string };
+        Returns: boolean;
+      };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_record: {
         Args: {
@@ -1010,6 +1039,15 @@ export type Database = {
           p_restaurant_id?: string;
           p_target_label?: string;
           p_target_user_id?: string;
+        };
+        Returns: undefined;
+      };
+      admin_record_cli: {
+        Args: {
+          p_action: string;
+          p_after?: Json;
+          p_target_label: string;
+          p_target_user_id: string;
         };
         Returns: undefined;
       };

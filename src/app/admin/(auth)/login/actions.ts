@@ -4,8 +4,9 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdminSession, requestIp } from '@/lib/admin/auth'
-import { recordFailedLogin, recordLogin } from '@/lib/admin/audit'
+import { isLoginBlocked, recordFailedLogin, recordLogin } from '@/lib/admin/audit'
 import { adminLoginSchema, totpCodeSchema } from '@/lib/admin/forms'
+import { LOCKED_OUT_MESSAGE } from '@/lib/admin/errors'
 import { fail } from '@/lib/actions'
 import { firstIssue, type FormState } from '@/lib/forms'
 
@@ -19,6 +20,10 @@ export async function adminLogIn(_prev: FormState, form: FormData): Promise<Form
   const { email, password } = parsed.data
   const ip = await requestIp()
   const supabase = await createClient()
+  if (await isLoginBlocked(email, ip)) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return { error: LOCKED_OUT_MESSAGE }
+  }
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error || !data.user) {
     await recordFailedLogin(email, 'password', ip)
@@ -31,7 +36,7 @@ export async function adminLogIn(_prev: FormState, form: FormData): Promise<Form
     .maybeSingle()
   if (adminError) console.error('read platform_admins failed', adminError.code, adminError.message)
   if (adminError || !admin) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
     await recordFailedLogin(email, 'not_admin', ip)
     return { error: WRONG_LOGIN }
   }
@@ -46,11 +51,15 @@ export async function verifyAdminCode(_prev: FormState, form: FormData): Promise
   const code = totpCodeSchema.safeParse(form.get('code') ?? '')
   if (!code.success) return { error: firstIssue(code.error) }
   const supabase = await createClient()
+  const ip = await requestIp()
+  if (await isLoginBlocked(session.email, ip)) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return { error: LOCKED_OUT_MESSAGE }
+  }
   const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
   if (listError) return { error: fail('mfa.listFactors', listError) }
   const factor = factors.totp[0]
   if (!factor) redirect('/admin/enroll')
-  const ip = await requestIp()
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.data })
   if (error) {
     await recordFailedLogin(session.email, 'totp', ip)
@@ -62,6 +71,7 @@ export async function verifyAdminCode(_prev: FormState, form: FormData): Promise
 
 export async function adminLogOut(): Promise<void> {
   const supabase = await createClient()
+  // Global on purpose: "Use a different account" and the sign-out button end this admin's sessions on every device.
   await supabase.auth.signOut()
   redirect('/admin/login')
 }

@@ -13,6 +13,9 @@ const state = vi.hoisted(() => ({
   verifyError: null as { code: string; message: string } | null,
   session: null as { userId: string; email: string; role: string; aal: string; startedAt: number } | null,
   signedOut: 0,
+  signOutScopes: [] as unknown[],
+  blocked: false,
+  blockChecks: [] as unknown[][],
   verified: [] as { factorId: string; code: string }[],
   failed: [] as unknown[][],
   logins: [] as unknown[][],
@@ -29,6 +32,10 @@ vi.mock('@/lib/admin/auth', () => ({
   requestIp: async () => '203.0.113.5',
 }))
 vi.mock('@/lib/admin/audit', () => ({
+  isLoginBlocked: async (...args: unknown[]) => {
+    state.blockChecks.push(args)
+    return state.blocked
+  },
   recordFailedLogin: async (...args: unknown[]) => {
     state.failed.push(args)
   },
@@ -41,8 +48,9 @@ vi.mock('@/lib/supabase/server', () => ({
     auth: {
       signInWithPassword: async () =>
         state.signInError ? { data: { user: null }, error: state.signInError } : { data: { user: { id: 'u1' } }, error: null },
-      signOut: async () => {
+      signOut: async (opts?: unknown) => {
         state.signedOut++
+        state.signOutScopes.push(opts)
         return { error: null }
       },
       mfa: {
@@ -90,6 +98,9 @@ beforeEach(() => {
   state.verifyError = null
   state.session = { userId: 'u1', email: 'olive@example.com', role: 'owner', aal: 'aal1', startedAt: 0 }
   state.signedOut = 0
+  state.signOutScopes = []
+  state.blocked = false
+  state.blockChecks = []
   state.verified = []
   state.failed = []
   state.logins = []
@@ -106,7 +117,25 @@ describe('adminLogIn', () => {
     state.adminRow = null
     expect(await adminLogIn({}, form(LOGIN))).toEqual({ error: 'Wrong email or password' })
     expect(state.signedOut).toBe(1)
+    expect(state.signOutScopes).toEqual([{ scope: 'local' }])
     expect(state.failed).toEqual([['olive@example.com', 'not_admin', '203.0.113.5']])
+  })
+
+  it('checks the lockout first and refuses without trying the password', async () => {
+    state.blocked = true
+    state.signInError = null
+    expect(await adminLogIn({}, form(LOGIN))).toEqual({ error: 'Too many attempts. Try again in 15 minutes.' })
+    expect(state.blockChecks).toEqual([['olive@example.com', '203.0.113.5']])
+    expect(state.signOutScopes).toEqual([{ scope: 'local' }])
+    expect(state.failed).toEqual([])
+  })
+
+  it('gives the same lockout answer for an email that does not exist', async () => {
+    state.blocked = true
+    state.adminRow = null
+    expect(await adminLogIn({}, form({ email: 'ghost@example.com', password: 'whatever-123' }))).toEqual({
+      error: 'Too many attempts. Try again in 15 minutes.',
+    })
   })
 
   it('asks an admin with an authenticator for the code', async () => {
@@ -134,6 +163,17 @@ describe('verifyAdminCode', () => {
       error: "That code didn't work. Wait for the next code in your app and try again.",
     })
     expect(state.failed).toEqual([['olive@example.com', 'totp', '203.0.113.5']])
+  })
+
+  it('refuses when locked out, signs out locally and does not verify the code', async () => {
+    state.totpFactors = [{ id: 'f1' }]
+    state.blocked = true
+    expect(await verifyAdminCode({}, form({ code: '123456' }))).toEqual({
+      error: 'Too many attempts. Try again in 15 minutes.',
+    })
+    expect(state.blockChecks).toEqual([['olive@example.com', '203.0.113.5']])
+    expect(state.signOutScopes).toEqual([{ scope: 'local' }])
+    expect(state.verified).toEqual([])
   })
 
   it('records the login and opens the overview', async () => {

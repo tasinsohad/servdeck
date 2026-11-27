@@ -2,6 +2,9 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { requestIp } from '@/lib/admin/auth'
+import { isLoginBlocked, recordFailedLogin } from '@/lib/admin/audit'
+import { LOCKED_OUT_MESSAGE } from '@/lib/admin/errors'
 import { totpCodeSchema } from '@/lib/admin/forms'
 import { safeNext } from '@/lib/auth/recovery'
 import { fail } from '@/lib/actions'
@@ -29,11 +32,20 @@ export async function setNewPassword(next: string, prev: RecoveryState, form: Fo
   if (typeof rawCode === 'string' && rawCode.trim() !== '') {
     const code = totpCodeSchema.safeParse(rawCode)
     if (!code.success) return { error: firstIssue(code.error), needsCode: true }
+    const ip = await requestIp()
+    const email = user.email ?? ''
+    if (await isLoginBlocked(email, ip)) {
+      await supabase.auth.signOut({ scope: 'local' })
+      return { error: LOCKED_OUT_MESSAGE }
+    }
     const { data: factors } = await supabase.auth.mfa.listFactors()
     const factor = factors?.totp[0]
     if (factor) {
       const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.data })
-      if (error) return { error: "That code didn't work. Wait for the next code in your app and try again.", needsCode: true }
+      if (error) {
+        await recordFailedLogin(email, 'totp', ip)
+        return { error: "That code didn't work. Wait for the next code in your app and try again.", needsCode: true }
+      }
     }
   }
 

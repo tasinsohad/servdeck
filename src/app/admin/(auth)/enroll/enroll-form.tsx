@@ -1,21 +1,22 @@
 'use client'
 
 import { useActionState } from 'react'
-import { finishEnrolment, startEnrolment, type EnrolState } from './actions'
+import { finishEnrolment, startEnrolment, type EnrolState, type FinishState } from './actions'
 import { Field } from '@/components/field'
 import { FormMessage } from '@/components/form-message'
 import { qrImageSrc } from '@/lib/auth/totp'
-import type { FormState } from '@/lib/forms'
 
 export function EnrollForm() {
   const [setup, startAction, starting] = useActionState<EnrolState, FormData>(startEnrolment, {})
-  const [result, finishAction, finishing] = useActionState<FormState, FormData>(finishEnrolment, {})
+  const [result, finishAction, finishing] = useActionState<FinishState, FormData>(finishEnrolment, {})
 
-  if (!setup.factorId || !setup.qrCode || !setup.secret) {
+  // The setup expired or was removed: back to the first step (a new setup has a new factor id).
+  const expired = result.restart === true && result.factorId === setup.factorId
+  if (!setup.factorId || !setup.qrCode || !setup.secret || expired) {
     return (
       <form action={startAction} aria-label="Set up authenticator" className="space-y-4">
         <p className="text-sm text-neutral-600">You do this once. Have the authenticator app on your phone ready.</p>
-        <FormMessage state={setup} />
+        <FormMessage state={expired ? result : setup} />
         <button disabled={starting} className="btn w-full">Set up authenticator</button>
       </form>
     )
@@ -52,7 +53,7 @@ export function EnrollForm() {
         maxLength={6}
         required
       />
-      <FormMessage state={result} />
+      <FormMessage state={result.factorId === setup.factorId && result.restart ? {} : result} />
       <button disabled={finishing} className="btn-action w-full">Turn on two-step login</button>
     </form>
   )

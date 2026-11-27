@@ -2,9 +2,10 @@
 //   npm run admin:add -- you@example.com owner        (or support)
 //   npm run admin:add -- --remove you@example.com
 // Creates the Supabase Auth user if it does not exist (with a random password nobody sees), records the role in
-// platform_admins (running it again for an existing admin just updates the role) and prints a one-time link to
+// platform_admins (running it again for an existing admin just updates the role), writes an audit entry and prints a one-time link to
 // choose a password; the first admin login then sets up the authenticator app. Reads NEXT_PUBLIC_SUPABASE_URL,
 // SUPABASE_SECRET_KEY and NEXT_PUBLIC_SITE_URL from the environment or .env.local and never prints them.
+// Refuses a pending restaurant sign-up, an account that is restaurant staff, and removing or demoting the last owner.
 // The printed link signs its holder in once: don't share it.
 import { randomBytes } from 'node:crypto'
 import { dirname, join } from 'node:path'
@@ -45,6 +46,27 @@ async function findUser(email) {
   }
 }
 
+/** Writes the audit entry for a change made here (best effort, but a failure is reported and fails the run). */
+async function audit(action, user, email, role) {
+  const { error } = await supabase.rpc('admin_record_cli', {
+    p_action: action,
+    p_target_user_id: user.id,
+    p_target_label: email,
+    p_after: { role },
+  })
+  if (error) {
+    console.error(`admin:add: the change was made but writing the audit entry failed (${error.code ?? ''} ${error.message})`)
+    process.exitCode = 1
+  }
+}
+
+/** How many owner admins exist. */
+async function ownerCount() {
+  const { count, error } = await supabase.from('platform_admins').select('user_id', { count: 'exact', head: true }).eq('role', 'owner')
+  if (error) throw error
+  return count ?? 0
+}
+
 async function main() {
   if (args.mode === 'remove') {
     const user = await findUser(args.email)
@@ -52,13 +74,32 @@ async function main() {
       console.log(`admin:add: ${args.email} has no account; nothing to remove`)
       return
     }
+    const { data: current, error: currentError } = await supabase
+      .from('platform_admins')
+      .select('role')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (currentError) throw currentError
+    if (!current) {
+      console.log(`admin:add: ${args.email} is not a platform admin; nothing to remove`)
+      return
+    }
+    if (current.role === 'owner' && (await ownerCount()) <= 1) {
+      console.error('admin:add: refusing to remove the last owner admin; add another owner first')
+      process.exit(1)
+    }
     const { error } = await supabase.from('platform_admins').delete().eq('user_id', user.id)
     if (error) throw error
+    await audit('admin_removed', user, args.email, current.role)
     console.log(`admin:add: ${args.email} is no longer a platform admin (the login itself still exists)`)
     return
   }
 
   let user = await findUser(args.email)
+  if (user?.user_metadata?.restaurant_name) {
+    console.error('admin:add: this account is a pending restaurant sign-up; use a separate email for admin work')
+    process.exit(1)
+  }
   if (!user) {
     const { data, error } = await supabase.auth.admin.createUser({
       email: args.email,
@@ -74,10 +115,21 @@ async function main() {
     console.error('admin:add: this account belongs to a restaurant; use a separate email for admin work')
     process.exit(1)
   }
+  const { data: existing, error: existingError } = await supabase
+    .from('platform_admins')
+    .select('role')
+    .eq('user_id', user.id)
+    .maybeSingle()
+  if (existingError) throw existingError
+  if (existing?.role === 'owner' && args.role !== 'owner' && (await ownerCount()) <= 1) {
+    console.error('admin:add: refusing to demote the last owner admin; add another owner first')
+    process.exit(1)
+  }
   const { error: upsertError } = await supabase
     .from('platform_admins')
     .upsert({ user_id: user.id, role: args.role }, { onConflict: 'user_id' })
   if (upsertError) throw upsertError
+  await audit('admin_added', user, args.email, args.role)
 
   const { data: link, error: linkError } = await supabase.auth.admin.generateLink({
     type: 'recovery',

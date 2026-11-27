@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { createBrowserClient } from '@supabase/ssr'
 import type { Database } from '@/lib/supabase/database.types'
 import { Field } from '@/components/field'
@@ -29,9 +30,9 @@ export function RecoveryForm({ next }: { next: RecoveryTarget }) {
     let cancelled = false
     async function start() {
       if (tokens) {
-        // Store the link's session in the cookies the server reads, then take it out of the address bar.
-        const { error } = await supabase.auth.setSession(tokens)
+        // Take the tokens out of the address bar first, then store the link's session in the cookies the server reads.
         window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+        const { error } = await supabase.auth.setSession(tokens)
         if (!cancelled) setStatus(error ? 'invalid' : 'ready')
         return
       }
@@ -47,9 +48,17 @@ export function RecoveryForm({ next }: { next: RecoveryTarget }) {
   if (status === 'checking') return <p role="status" className="text-sm text-neutral-600">Checking your link…</p>
   if (status === 'invalid') {
     return (
-      <p role="alert" className="text-sm text-red-700">
-        This link has expired or was already used. Ask for a new password-reset email.
-      </p>
+      <div className="space-y-3">
+        <p role="alert" className="text-sm text-red-700">
+          This link has expired or was already used. Ask for a new password-reset email.
+        </p>
+        <Link
+          href={next === '/admin' ? '/admin/login' : '/login'}
+          className="inline-block text-sm font-medium text-brand underline-offset-4 hover:underline"
+        >
+          Back to log in
+        </Link>
+      </div>
     )
   }
   return (
@@ -57,7 +66,15 @@ export function RecoveryForm({ next }: { next: RecoveryTarget }) {
       <Field label="New password" name="password" type="password" autoComplete="new-password" required />
       <Field label="Confirm new password" name="confirm" type="password" autoComplete="new-password" required />
       {state.needsCode && (
-        <Field label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required />
+        <Field
+          label="6-digit code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]{6}"
+          maxLength={6}
+          required
+        />
       )}
       <FormMessage state={state} />
       <button disabled={pending} className="btn w-full">Save password</button>

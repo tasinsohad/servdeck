@@ -6,6 +6,9 @@ type DbError = { code?: string; message: string; details?: string | null }
 
 export const OWNER_ONLY_MESSAGE = 'Only an owner admin can do that.'
 
+/** Shown when sign-in is locked (5 failures per email or 20 per address in 15 minutes); the same text whether or not the email exists. */
+export const LOCKED_OUT_MESSAGE = 'Too many attempts. Try again in 15 minutes.'
+
 const ADMIN_ERRORS: Record<string, string> = {
   not_admin: 'Your admin access has been removed. Log in again or ask an owner admin.',
   owner_only: OWNER_ONLY_MESSAGE,

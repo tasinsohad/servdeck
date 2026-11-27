@@ -11,6 +11,19 @@ export async function recordFailedLogin(email: string, stage: FailedLoginStage, 
   if (error) console.error('admin_record_failed_login failed', error.code, error.message)
 }
 
+/**
+ * Whether sign-in is locked for this email or address (the database rule: 5 failures in 15 minutes per email,
+ * 20 per address). Fails closed: if the check cannot run, nobody gets another guess.
+ */
+export async function isLoginBlocked(email: string, ip: string | null): Promise<boolean> {
+  const { data, error } = await createAdminClient().rpc('admin_login_blocked', { p_email: email, p_ip: ip ?? undefined })
+  if (error) {
+    console.error('admin_login_blocked failed', error.code, error.message)
+    return true
+  }
+  return data === true
+}
+
 /** adminId must come from the session (requireAdmin/adminFor), never from form data.
  * A finished admin login (authenticator code accepted): sets last_login_at and logs it. */
 export async function recordLogin(adminId: string, ip: string | null): Promise<void> {
