@@ -11,6 +11,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: (path: string) => {
     state.revalidated.push(path)
   },
+  revalidateTag: () => {},
 }))
 vi.mock('@/lib/auth/staff', () => ({
   requireStaff: async (roles?: unknown) => {

@@ -14,7 +14,7 @@ export default async function StaffHome() {
       <section className="card max-w-lg space-y-3 p-4 sm:p-6">
         <h1 className="page-title">Welcome, {staff.name}</h1>
         <p className="text-neutral-600">New orders appear on the kitchen board the moment customers place them.</p>
-        <Link href="/app/kitchen" className="btn">
+        <Link href="/app/kitchen" prefetch={true} className="btn">
           Open the kitchen board
         </Link>
       </section>
@@ -28,7 +28,7 @@ export default async function StaffHome() {
           Answer help calls, confirm new tables, serve ready orders and close paid tables from live tables. Switch
           <strong> On shift</strong> on at the top to get call alerts on your phone.
         </p>
-        <Link href="/app/live" className="btn">
+        <Link href="/app/live" prefetch={true} className="btn">
           Open live tables
         </Link>
       </section>

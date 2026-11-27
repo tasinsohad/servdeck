@@ -1,4 +1,6 @@
 import { requireStaff } from '@/lib/auth/staff'
+import { loadCachedKitchenDishes } from '@/lib/app/cached-setup'
+import { serverTimestamp } from '@/lib/cache'
 import { createClient } from '@/lib/supabase/server'
 import { loadOpenTabs } from '@/lib/orders/load'
 import { kitchenColumns } from '@/lib/orders/status'
@@ -9,29 +11,22 @@ import { SoldOutList } from './sold-out-list'
 export default async function KitchenPage() {
   const staff = await requireStaff(['kitchen', 'manager'])
   const supabase = await createClient()
-  const [tabs, restaurant, dishes] = await Promise.all([
+  const [tabs, dishes] = await Promise.all([
     loadOpenTabs(supabase, staff.restaurantId),
-    supabase.from('restaurants').select('name, default_wait_minutes').eq('id', staff.restaurantId).single(),
-    supabase
-      .from('menu_items')
-      .select('id, name_en, available')
-      .eq('restaurant_id', staff.restaurantId)
-      .order('name_en')
-      .order('id'),
+    loadCachedKitchenDishes(staff.restaurantId),
   ])
-  if (restaurant.error) throw restaurant.error
-  if (dishes.error) throw dishes.error
+  const renderedAt = serverTimestamp()
 
   return (
     <div className="space-y-6 rounded-xl bg-[#0B1220] text-slate-50">
       <KitchenBoard
         columns={kitchenColumns(tabs)}
-        defaultEta={restaurant.data.default_wait_minutes}
-        soldOutCount={dishes.data.filter((dish) => !dish.available).length}
-        restaurantName={restaurant.data.name}
-        live={<LiveUpdates restaurantId={staff.restaurantId} tables={['orders', 'menu_items']} />}
+        defaultEta={staff.defaultWaitMinutes}
+        soldOutCount={dishes.filter((dish) => !dish.available).length}
+        restaurantName={staff.restaurantName}
+        live={<LiveUpdates restaurantId={staff.restaurantId} tables={['orders', 'menu_items']} renderedAt={renderedAt} />}
       >
-        <SoldOutList dishes={dishes.data} />
+        <SoldOutList dishes={dishes} />
       </KitchenBoard>
     </div>
   )

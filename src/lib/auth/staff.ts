@@ -18,6 +18,7 @@ export type CurrentStaff = {
   restaurantId: string
   restaurantName: string
   restaurantLogoPath: string | null
+  defaultWaitMinutes: number
   /** active, suspended or closed. Only active restaurants get past requireStaff(). */
   restaurantStatus: RestaurantStatus
   mustChangePassword: boolean
@@ -30,7 +31,7 @@ async function loadStaffRow(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('staff')
     .select(
-      'id, name, role, active, must_change_password, on_shift, restaurant_id, restaurants(name, logo_path, status)',
+      'id, name, role, active, must_change_password, on_shift, restaurant_id, restaurants(name, logo_path, status, default_wait_minutes)',
     )
     .eq('user_id', userId)
     .maybeSingle()
@@ -100,6 +101,7 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
       restaurantId: row.restaurant_id,
       restaurantName: row.restaurants?.name ?? '',
       restaurantLogoPath: row.restaurants?.logo_path ?? null,
+      defaultWaitMinutes: row.restaurants?.default_wait_minutes ?? 15,
       // The restaurant row is readable by its active members whatever its status (is_member_of); if it is somehow
       // missing, treat the restaurant as not active rather than letting the user in.
       restaurantStatus: row.restaurants?.status ?? 'suspended',

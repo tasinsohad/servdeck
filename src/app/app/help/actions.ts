@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { STAFF_TEAM_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { fail, parseId } from '@/lib/actions'
@@ -46,6 +47,7 @@ export async function setOnShift(onShift: boolean, _prev: FormState, _form: Form
   const supabase = await createClient()
   const { error } = await supabase.rpc('set_my_on_shift', { p_on_shift: onShift })
   if (error) return { error: staffOrderError(error) ?? fail('set on shift', error) }
+  invalidateTag(STAFF_TEAM_TAG)
   revalidatePath('/app', 'layout')
   return {}
 }

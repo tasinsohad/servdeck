@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { CUSTOMER_MENU_TAG, invalidateTag } from '@/lib/cache'
+import { CUSTOMER_MENU_TAG, STAFF_SETTINGS_TAG, STAFF_TEAM_TAG, invalidateTag } from '@/lib/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { adminFor, requestIp } from '@/lib/admin/auth'
 import { recordAdminAction } from '@/lib/admin/audit'
@@ -39,7 +39,7 @@ const STATUS_DONE: Record<RestaurantStatus, string> = {
 
 /** Every admin screen that shows this restaurant. */
 function refresh(restaurantId: string) {
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_SETTINGS_TAG, STAFF_TEAM_TAG)
   revalidatePath(`/admin/restaurants/${restaurantId}`)
   revalidatePath('/admin/restaurants')
   revalidatePath('/admin')

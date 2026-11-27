@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [new URL(`${supabaseUrl}/storage/v1/object/public/menu-images/**`)],
   },
   experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
     serverActions: {
       // Photo and logo uploads go through server actions: 4 MB image + multipart overhead.
       // Vercel rejects request bodies over 4.5 MB before Next runs, so this is the ceiling.

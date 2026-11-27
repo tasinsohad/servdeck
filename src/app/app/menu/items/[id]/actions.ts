@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { CUSTOMER_MENU_TAG, invalidateTag } from '@/lib/cache'
+import { CUSTOMER_MENU_TAG, STAFF_MENU_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
@@ -28,7 +28,7 @@ function dishPath(itemId: string): string {
 }
 
 function revalidateDish(itemId: string) {
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(dishPath(itemId))
 }
 

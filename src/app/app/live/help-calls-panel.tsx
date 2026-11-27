@@ -5,17 +5,26 @@ import { AlertIcon, CheckIcon, DropletIcon, HandIcon, ReceiptIcon } from '@/comp
 import { STAFF_HELP_LABEL, type StaffCall } from '@/lib/help/schemas'
 import { callChimeKeys, sortStaffCalls } from '@/lib/help/status'
 import { elapsedMinutes } from '@/lib/orders/status'
+import { notifyDesktop } from '@/lib/push/desktop-alerts'
 import { useNow } from '@/lib/use-now'
 import { ChimeButton } from '../chime-button'
 import { claimHelpCall, completeHelpCall } from '../help/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { useArrivalChime } from '../use-chime'
 
+export type WaiterArrivalAlert = {
+  key: string
+  title: string
+  body: string
+  tag: string
+}
+
 type Props = {
   calls: StaffCall[]
   staffId: string
   isManager: boolean
   onShift: boolean
+  orderAlerts?: WaiterArrivalAlert[]
 }
 
 type OptimisticCall = StaffCall & { optimistic?: boolean; done?: boolean }
@@ -33,9 +42,36 @@ function reduceCalls(state: OptimisticCall[], action: CallOptimisticAction): Opt
 }
 
 /** Customers' help calls, live: "I'm on it" takes one (the first tap wins), "Done" finishes it. */
-export function HelpCallsPanel({ calls, staffId, isManager, onShift }: Props) {
+export function HelpCallsPanel({ calls, staffId, isManager, onShift, orderAlerts = [] }: Props) {
   const now = useNow(15_000)
-  const chime = useArrivalChime(callChimeKeys(calls))
+  const alertKeys = [...callChimeKeys(calls), ...orderAlerts.map((alert) => alert.key)]
+  const chime = useArrivalChime(alertKeys, (freshKeys) => {
+    for (const key of freshKeys) {
+      const orderAlert = orderAlerts.find((alert) => alert.key === key)
+      if (orderAlert) {
+        void notifyDesktop({
+          title: orderAlert.title,
+          body: orderAlert.body,
+          tag: orderAlert.tag,
+          url: '/app/live',
+        })
+        continue
+      }
+      const [callId] = key.split(':')
+      const call = calls.find((item) => item.id === callId)
+      if (!call) continue
+      const escalated = call.escalationCount > 0
+      void notifyDesktop(
+        {
+          title: escalated ? `Still waiting: Table ${call.tableLabel}` : `Table ${call.tableLabel}: ${STAFF_HELP_LABEL[call.type]}`,
+          body: escalated ? `${STAFF_HELP_LABEL[call.type]} · Needs attention now.` : 'Open Live tables to respond.',
+          tag: `help-${call.id}`,
+          url: '/app/live',
+        },
+        { dedupe: false },
+      )
+    }
+  })
   const [optimisticCalls, applyCallAction] = useOptimistic<OptimisticCall[], CallOptimisticAction>(calls, reduceCalls)
   const sorted = sortStaffCalls(optimisticCalls)
   const visibleCount = sorted.filter((call) => !call.done).length

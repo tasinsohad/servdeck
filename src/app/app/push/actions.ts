@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { STAFF_TEAM_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { fail } from '@/lib/actions'
@@ -22,6 +23,7 @@ export async function savePushSubscription(subscription: unknown): Promise<FormS
     p_auth: parsed.data.keys.auth,
   })
   if (error) return { error: staffOrderError(error) ?? fail('save push subscription', error) }
+  invalidateTag(STAFF_TEAM_TAG)
   revalidatePath('/app/staff')
   revalidatePath('/app')
   return { message: 'Notifications are on for this phone.' }
@@ -36,6 +38,7 @@ export async function deletePushSubscription(endpoint: unknown): Promise<FormSta
   const supabase = await createClient()
   const { error } = await supabase.rpc('delete_push_subscription', { p_endpoint: endpoint })
   if (error) return { error: staffOrderError(error) ?? fail('delete push subscription', error) }
+  invalidateTag(STAFF_TEAM_TAG)
   revalidatePath('/app/staff')
   revalidatePath('/app')
   return { message: 'Notifications are off for this phone.' }

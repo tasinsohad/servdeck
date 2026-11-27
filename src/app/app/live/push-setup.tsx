@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { InfoIcon } from "@/components/icons";
+import { notifyDesktop } from "@/lib/push/desktop-alerts";
 import { urlBase64ToUint8Array } from "@/lib/push/keys";
 import {
   subscribeToPush,
@@ -11,7 +12,7 @@ import { deletePushSubscription, savePushSubscription } from "../push/actions";
 
 type Device = "installed" | "ios" | "other";
 type Support = "unsupported" | NotificationPermission;
-type Status = "checking" | "off" | "on" | "working" | "blocked" | "error";
+type Status = "checking" | "off" | "on" | "desktop" | "working" | "blocked" | "error";
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 const nothingToWatch = () => () => {};
@@ -46,21 +47,26 @@ export function PushSetup() {
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
-    if (support === null || support === "unsupported" || !PUBLIC_KEY) return;
+    if (support === null || support === "unsupported") return;
     let cancelled = false;
     navigator.serviceWorker
       .register("/sw.js", { scope: "/", updateViaCache: "none" })
-      .then((registration) =>
-        syncExistingSubscription(
+      .then((registration) => {
+        if (!PUBLIC_KEY) {
+          return support === "granted" ? ("desktop" as const) : ("off" as const);
+        }
+        return syncExistingSubscription(
           registration.pushManager,
           savePushSubscription,
-        ),
-      )
+        );
+      })
       .then((result) => {
-        if (!cancelled) setStatus(result);
+        if (!cancelled) {
+          setStatus(result === "off" && support === "granted" && !PUBLIC_KEY ? "desktop" : result);
+        }
       })
       .catch(() => {
-        if (!cancelled) setStatus("error");
+        if (!cancelled) setStatus(support === "granted" ? "desktop" : "error");
       });
     return () => {
       cancelled = true;
@@ -76,6 +82,19 @@ export function PushSetup() {
         setStatus("blocked");
         return;
       }
+      if (!PUBLIC_KEY) {
+        setStatus("desktop");
+        void notifyDesktop(
+          {
+            title: "Servdeck alerts enabled",
+            body: "Calls and ready orders will notify this browser while Servdeck is open.",
+            tag: "servdeck-alerts-enabled",
+            url: "/app/live",
+          },
+          { dedupe: false },
+        );
+        return;
+      }
       const registration = await navigator.serviceWorker.ready;
       const subscription = await subscribeToPush(
         registration.pushManager,
@@ -84,12 +103,27 @@ export function PushSetup() {
       const saved = await savePushSubscription(subscription.toJSON());
       if (saved.error) {
         await subscription.unsubscribe().catch(() => false);
-        setStatus("error");
+        setProblem(saved.error);
+        setStatus("desktop");
         return;
       }
       setStatus("on");
-    } catch {
-      setStatus("error");
+      void notifyDesktop(
+        {
+          title: "Servdeck notifications enabled",
+          body: "Calls and ready orders will notify this device.",
+          tag: "servdeck-alerts-enabled",
+          url: "/app/live",
+        },
+        { dedupe: false },
+      );
+    } catch (error) {
+      if (Notification.permission === "granted") {
+        setProblem(error instanceof Error ? error.message : null);
+        setStatus("desktop");
+      } else {
+        setStatus("error");
+      }
     }
   }
 
@@ -141,9 +175,7 @@ export function PushSetup() {
             <strong>Install app</strong> or <strong>Add to Home screen</strong>.
           </p>
         )}
-        {!PUBLIC_KEY ? (
-          <p>Notifications are not set up on this server yet.</p>
-        ) : support === "unsupported" ? (
+        {support === "unsupported" ? (
           <p>
             {device === "ios"
               ? "Open Servdeck from its home-screen icon to turn on notifications."
@@ -159,6 +191,19 @@ export function PushSetup() {
             >
               Turn off notifications
             </button>
+          </div>
+        ) : status === "desktop" ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p>Desktop notifications are on while Servdeck is open.</p>
+            {PUBLIC_KEY && (
+              <button
+                type="button"
+                onClick={() => void enable()}
+                className="btn-secondary"
+              >
+                Retry background push
+              </button>
+            )}
           </div>
         ) : blocked ? (
           <p>

@@ -1,5 +1,5 @@
+import { loadCachedRestaurantSettings } from '@/lib/app/cached-setup'
 import { requireStaff } from '@/lib/auth/staff'
-import { createClient } from '@/lib/supabase/server'
 import { publicImageUrl } from '@/lib/images'
 import { PageHeader } from '@/components/page-header'
 import { SettingsForm } from './settings-form'
@@ -7,13 +7,7 @@ import { LogoForm } from './logo-form'
 
 export default async function SettingsPage() {
   const staff = await requireStaff(['manager'])
-  const supabase = await createClient()
-  const { data: restaurant, error } = await supabase
-    .from('restaurants')
-    .select('name, logo_path, default_wait_minutes, confirm_first_order, ordering_paused, ordering_locked')
-    .eq('id', staff.restaurantId)
-    .single()
-  if (error) throw error
+  const restaurant = await loadCachedRestaurantSettings(staff.restaurantId)
 
   return (
     <div className="max-w-3xl space-y-6">

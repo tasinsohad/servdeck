@@ -68,7 +68,7 @@ export default async function DishPage({ params }: { params: Promise<{ id: strin
         eyebrow="Setup · Menu"
         title={item.name_en}
         description="Edit the details, photo and sizes or extras for this dish."
-        actions={<Link href="/app/menu" className="btn-secondary">Back to menu</Link>}
+        actions={<Link href="/app/menu" prefetch={true} className="btn-secondary">Back to menu</Link>}
       />
 
       <section aria-labelledby="details-heading" className="card">

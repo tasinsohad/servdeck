@@ -30,7 +30,9 @@ import {
   type Ticket,
 } from '@/lib/orders/status'
 import { useNow } from '@/lib/use-now'
+import { notifyDesktop } from '@/lib/push/desktop-alerts'
 import { ChimeButton } from '../chime-button'
+import { DesktopAlertButton } from '../desktop-alert-button'
 import { useArrivalChime } from '../use-chime'
 import { acceptOrder, markOrderReady, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
@@ -112,7 +114,22 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
     columns,
     reduceKitchenColumns,
   )
-  const chime = useArrivalChime(columns.new.map((ticket) => ticket.id))
+  const chime = useArrivalChime(
+    columns.new.map((ticket) => ticket.id),
+    (freshIds) => {
+      for (const id of freshIds) {
+        const ticket = columns.new.find((item) => item.id === id)
+        if (!ticket) continue
+        const summary = ticket.items.map((line) => `${line.qty}× ${line.nameEn}`).join(', ')
+        void notifyDesktop({
+          title: `New order: Table ${ticket.tableLabel}`,
+          body: `${formatOrderNo(ticket.orderNo)} · ${summary}`,
+          tag: `order-${ticket.id}`,
+          url: '/app/kitchen',
+        })
+      }
+    },
+  )
   const newCount = optimistic.new.filter((ticket) => !ticket.hidden).length
   const preparingCount = optimistic.preparing.filter((ticket) => !ticket.hidden).length
   const readyCount = optimistic.ready.filter((ticket) => !ticket.hidden).length
@@ -138,9 +155,10 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
           {clock !== null && ` · ${DHABA_DATE.format(clock)}`}
         </p>
         <div className="ml-auto flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-3 rounded-xl border border-[#1F2937] bg-[#111827] px-3 py-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-slate-400">Audio alert</span>
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#1F2937] bg-[#111827] px-3 py-2">
+            <span className="text-xs font-medium uppercase tracking-wide text-slate-400">Alerts</span>
             <ChimeButton chime={chime} dark />
+            <DesktopAlertButton dark />
           </div>
           <button
             type="button"

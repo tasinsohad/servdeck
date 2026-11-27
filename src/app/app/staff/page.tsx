@@ -1,26 +1,14 @@
+import { loadCachedStaffTeam } from '@/lib/app/cached-setup'
 import { requireStaff } from '@/lib/auth/staff'
-import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
 import { AddStaffAction } from './create-staff-form'
 import { StaffRow } from './staff-row'
 
 export default async function StaffPage() {
   const me = await requireStaff(['manager'])
-  const supabase = await createClient()
-  const [teamResult, push] = await Promise.all([
-    supabase
-      .from('staff')
-      .select('id, name, role, phone, active, must_change_password, is_owner, on_shift')
-      .eq('restaurant_id', me.restaurantId)
-      .order('created_at'),
-    // Managers may read who has push (staff_id), never the endpoints or keys.
-    supabase.from('push_subscriptions').select('staff_id').eq('restaurant_id', me.restaurantId),
-  ])
-  if (teamResult.error) throw teamResult.error
-  if (push.error) throw push.error
-  const team = teamResult.data
+  const { team, pushStaffIds } = await loadCachedStaffTeam(me.restaurantId)
   const devices = new Map<string, number>()
-  for (const row of push.data) devices.set(row.staff_id, (devices.get(row.staff_id) ?? 0) + 1)
+  for (const staffId of pushStaffIds) devices.set(staffId, (devices.get(staffId) ?? 0) + 1)
 
   return (
     <section className="max-w-5xl space-y-6">

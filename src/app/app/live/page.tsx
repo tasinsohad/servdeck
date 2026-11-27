@@ -1,9 +1,11 @@
 import { requireStaff } from '@/lib/auth/staff'
+import { serverTimestamp } from '@/lib/cache'
 import { createClient } from '@/lib/supabase/server'
 import { loadActiveCalls } from '@/lib/help/load'
 import { loadOpenTabs } from '@/lib/orders/load'
+import { formatOrderNo } from '@/lib/orders/status'
 import { LiveUpdates } from '../live-updates'
-import { HelpCallsPanel } from './help-calls-panel'
+import { HelpCallsPanel, type WaiterArrivalAlert } from './help-calls-panel'
 import { ReadyList } from './ready-list'
 import { PushSetup } from './push-setup'
 import { TabCard } from './tab-card'
@@ -15,15 +17,45 @@ export default async function LiveTablesPage() {
     loadOpenTabs(supabase, staff.restaurantId),
     loadActiveCalls(supabase, staff.restaurantId),
   ])
+  const renderedAt = serverTimestamp()
   // New tables waiting for confirmation first; otherwise in the order they opened (sort is stable).
   const waits = (tab: (typeof tabs)[number]) => tab.orders.some((order) => order.status === 'pending_confirm')
   const sorted = [...tabs].sort((a, b) => Number(waits(b)) - Number(waits(a)))
+  const orderAlerts: WaiterArrivalAlert[] = sorted.flatMap((tab) =>
+    tab.orders.flatMap((order) => {
+      if (order.status === 'pending_confirm') {
+        return [
+          {
+            key: `pending:${order.id}`,
+            title: `New table: ${tab.tableLabel}`,
+            body: `Order ${formatOrderNo(order.orderNo)} · Round ${order.roundNo} waiting for confirmation.`,
+            tag: `order-${order.id}`,
+          },
+        ]
+      }
+      if (order.status === 'ready') {
+        return [
+          {
+            key: `ready:${order.id}`,
+            title: `Ready: Table ${tab.tableLabel}`,
+            body: `Order ${formatOrderNo(order.orderNo)} · Round ${order.roundNo} is ready to serve.`,
+            tag: `order-${order.id}`,
+          },
+        ]
+      }
+      return []
+    }),
+  )
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="page-title">Live tables</h1>
-        <LiveUpdates restaurantId={staff.restaurantId} tables={['orders', 'table_sessions', 'help_calls']} />
+        <LiveUpdates
+          restaurantId={staff.restaurantId}
+          tables={['orders', 'table_sessions', 'help_calls']}
+          renderedAt={renderedAt}
+        />
       </div>
       <PushSetup />
       <HelpCallsPanel
@@ -31,6 +63,7 @@ export default async function LiveTablesPage() {
         staffId={staff.staffId}
         isManager={staff.role === 'manager'}
         onShift={staff.onShift}
+        orderAlerts={orderAlerts}
       />
       <ReadyList tabs={sorted} />
       <div className="flex items-center justify-between gap-3">

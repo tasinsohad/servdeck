@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { STAFF_TEAM_TAG, invalidateTag } from "@/lib/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentStaff } from "@/lib/auth/staff";
 import { changePasswordSchema } from "@/lib/validation";
@@ -45,6 +46,7 @@ export async function changeOwnPassword(
   const { error: rpcError } = await supabase.rpc("clear_must_change_password");
   if (rpcError) return { error: rpcError.message };
 
+  invalidateTag(STAFF_TEAM_TAG);
   revalidatePath("/app", "layout");
   redirect("/app");
 }

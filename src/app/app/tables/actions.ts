@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { CUSTOMER_MENU_TAG, invalidateTag } from '@/lib/cache'
+import { CUSTOMER_MENU_TAG, STAFF_TABLES_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { nextTableLabels, MAX_TABLES_PER_BATCH } from '@/lib/tables'
@@ -33,6 +33,7 @@ export async function addTables(_prev: FormState, form: FormData): Promise<FormS
     .insert(labels.map((label) => ({ restaurant_id: staff.restaurantId, label })))
   if (error) return { error: limitMessage(error) ?? fail('insert tables', error) }
 
+  invalidateTag(STAFF_TABLES_TAG)
   revalidatePath('/app/tables')
   return { message: `Added ${labels.length} table${labels.length === 1 ? '' : 's'}` }
 }
@@ -54,7 +55,7 @@ export async function renameTable(tableId: string, _prev: FormState, form: FormD
     return { error: error.code === '23505' ? 'Another table already uses that label' : fail('rename table', error) }
   }
 
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_TABLES_TAG)
   revalidatePath('/app/tables')
   return {}
 }
@@ -74,7 +75,7 @@ export async function setTableActive(tableId: string, active: boolean, _prev: Fo
     .select('id')
   if (error) return { error: limitMessage(error) ?? fail('set table active', error) }
   if (data.length === 0) return { error: 'Table not found' }
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_TABLES_TAG)
   revalidatePath('/app/tables')
   return {}
 }
@@ -93,7 +94,7 @@ export async function regenerateQrCode(tableId: string, _prev: FormState, _form:
     .select('label')
   if (error) return { error: fail('regenerate QR code', error) }
   if (data.length === 0) return { error: 'Table not found' }
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_TABLES_TAG)
   revalidatePath('/app/tables')
   return { message: `New code made for ${data[0].label}. Print its new QR card: the old one no longer works.` }
 }

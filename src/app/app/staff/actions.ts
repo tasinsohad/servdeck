@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { STAFF_TEAM_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -55,6 +56,7 @@ export async function createStaffAccount(_prev: CreateStaffState, form: FormData
     return { error: limitMessage(staffError) ?? fail('insert staff', staffError) }
   }
 
+  invalidateTag(STAFF_TEAM_TAG)
   revalidatePath('/app/staff')
   return {
     message: `Account created for ${name}. Give them their mobile number and this temporary password; they will choose their own password when they first log in.`,
@@ -93,6 +95,7 @@ export async function resetStaffPassword(staffId: string, _prev: ResetState, _fo
   const { error: revokeError } = await supabase.rpc('revoke_staff_sessions', { p_staff_id: id })
   if (revokeError) return { error: fail('revoke staff sessions', revokeError) }
 
+  invalidateTag(STAFF_TEAM_TAG)
   revalidatePath('/app/staff')
   return { message: 'Password reset. New temporary password:', tempPassword: issued.tempPassword }
 }
@@ -121,6 +124,7 @@ export async function setStaffActive(staffId: string, active: boolean, _prev: Fo
     .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
   if (error) return { error: limitMessage(error) ?? fail('update staff', error) }
+  invalidateTag(STAFF_TEAM_TAG)
   revalidatePath('/app/staff')
   return { message: active ? `${member.name} can log in again.` : `${member.name} can no longer log in.` }
 }

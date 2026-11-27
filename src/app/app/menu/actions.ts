@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { CUSTOMER_MENU_TAG, invalidateTag } from '@/lib/cache'
+import { CUSTOMER_MENU_TAG, STAFF_MENU_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
@@ -40,7 +40,7 @@ export async function addCategory(_prev: FormState, form: FormData): Promise<For
   })
   if (error) return { error: fail('insert category', error), values: formValues(form) }
 
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
   return { message: `Added ${parsed.data.nameEn}` }
 }
@@ -60,7 +60,7 @@ export async function updateCategory(categoryId: string, _prev: FormState, form:
     .eq('restaurant_id', staff.restaurantId)
   if (error) return { error: fail('update category', error), values: formValues(form) }
 
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
   return { message: 'Category saved' }
 }
@@ -89,7 +89,7 @@ export async function deleteCategory(categoryId: string, _prev: FormState, _form
   // 23503: a dish was added in the meantime (the foreign key refuses the delete)
   if (error) return { error: error.code === '23503' ? HAS_DISHES : fail('delete category', error) }
 
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
   return {}
 }
@@ -122,7 +122,7 @@ export async function moveCategory(categoryId: string, direction: Direction, _pr
   )
   const failed = results.find((result) => result.error)?.error
   if (failed) return { error: fail('reorder categories', failed) }
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
   return {}
 }
@@ -177,7 +177,7 @@ export async function addDish(_prev: FormState, form: FormData): Promise<FormSta
   let photoProblem: string | null = null
   if (image?.ok) photoProblem = await saveNewDishPhoto(supabase, staff.restaurantId, itemId, image)
 
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
   if (photoProblem) {
     return {
@@ -228,7 +228,7 @@ export async function setDishAvailable(itemId: string, available: boolean, _prev
     .select('id')
   if (error) return { error: fail('set dish availability', error) }
   if (data.length === 0) return { error: DISH_NOT_FOUND }
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
   return {}
 }
@@ -270,7 +270,7 @@ export async function moveDish(itemId: string, direction: Direction, _prev: Form
   )
   const failed = results.find((result) => result.error)?.error
   if (failed) return { error: fail('reorder dishes', failed) }
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
   return {}
 }
@@ -292,7 +292,7 @@ export async function deleteDish(itemId: string, _prev: FormState, _form: FormDa
   if (data.length === 0) return { error: DISH_NOT_FOUND }
   const photo = data[0].photo_path
   if (photo) await removeImage(supabase, photo)
-  invalidateTag(CUSTOMER_MENU_TAG)
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
   return {}
 }

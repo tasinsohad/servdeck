@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { AlertIcon, CheckIcon, HandIcon, PrinterIcon, ReceiptIcon, ChartIcon, TableIcon, TimerIcon } from '@/components/icons'
+import { serverTimestamp } from '@/lib/cache'
 import { STAFF_HELP_LABEL } from '@/lib/help/schemas'
 import { sortStaffCalls } from '@/lib/help/status'
 import { formatTaka } from '@/lib/money'
@@ -13,6 +14,7 @@ import { claimHelpCall, completeHelpCall } from '../help/actions'
 import { LiveUpdates } from '../live-updates'
 import { OrderActionButton } from '../orders/order-action-button'
 import { CallAge } from './call-age'
+import { OverviewAlerts } from './overview-alerts'
 
 type Client = Awaited<ReturnType<typeof createClient>>
 
@@ -79,6 +81,8 @@ export function OverviewDashboard({
       ? Math.round(((overview.ordersToday - overview.ordersYesterday) / overview.ordersYesterday) * 100)
       : null
 
+  const renderedAt = serverTimestamp()
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -89,7 +93,12 @@ export function OverviewDashboard({
           <h1 className="page-title">Overview</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <LiveUpdates restaurantId={restaurantId} tables={['orders', 'table_sessions', 'help_calls']} />
+          <OverviewAlerts calls={calls} />
+          <LiveUpdates
+            restaurantId={restaurantId}
+            tables={['orders', 'table_sessions', 'help_calls']}
+            renderedAt={renderedAt}
+          />
           <Link href="/app/settings" className="btn-secondary min-h-10 px-4">
             <TimerIcon aria-hidden className="h-4 w-4 text-amber-700" />
             Pause ordering

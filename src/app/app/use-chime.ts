@@ -1,34 +1,80 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { newArrivals } from '@/lib/orders/status'
 
 type AudioContextConstructor = new () => AudioContext
 
-/** A new AudioContext, or null where Web Audio is missing or refuses to start (older iOS Safari only has webkitAudioContext). */
-function createAudioContext(): AudioContext | null {
+const SOUND_STORAGE_KEY = 'servdeck:sound'
+const listeners = new Set<() => void>()
+
+let sharedAudio: AudioContext | null = null
+let audioUnavailable = false
+let unlockBound = false
+
+function readSoundPreference(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(SOUND_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeSoundPreference(enabled: boolean) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(SOUND_STORAGE_KEY, enabled ? '1' : '0')
+  } catch {
+    // Storage disabled (private mode / strict settings): in-memory notification still runs for this tab.
+  }
+  for (const listener of listeners) listener()
+}
+
+function subscribeSound(callback: () => void) {
+  listeners.add(callback)
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === SOUND_STORAGE_KEY) callback()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    listeners.delete(callback)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+/** Shared singleton AudioContext so unlocked audio persists across tab switches without extra gestures. */
+function getSharedAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined' || audioUnavailable) return null
+  if (sharedAudio && sharedAudio.state !== 'closed') return sharedAudio
   try {
     const scope = window as typeof window & { webkitAudioContext?: AudioContextConstructor }
     const Context: AudioContextConstructor | undefined = scope.AudioContext ?? scope.webkitAudioContext
-    return Context ? new Context() : null
+    if (!Context) {
+      audioUnavailable = true
+      return null
+    }
+    sharedAudio = new Context()
+    return sharedAudio
   } catch {
+    audioUnavailable = true
     return null
   }
 }
 
-/** A short two-note chime. If the browser refuses to play it, the screen still shows what arrived. */
-function chime(context: AudioContext) {
+/** Schedules a crisp two-note chime once the AudioContext is actually running. */
+function scheduleChime(context: AudioContext) {
   try {
     for (const [offset, frequency] of [
       [0, 880],
-      [0.18, 1175],
+      [0.16, 1174.66],
     ] as const) {
       const start = context.currentTime + offset
       const oscillator = context.createOscillator()
       const gain = context.createGain()
       oscillator.type = 'sine'
-      oscillator.frequency.value = frequency
+      oscillator.frequency.setValueAtTime(frequency, start)
       gain.gain.setValueAtTime(0.0001, start)
-      gain.gain.exponentialRampToValueAtTime(0.3, start + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35)
+      gain.gain.exponentialRampToValueAtTime(0.35, start + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.36)
       oscillator.connect(gain).connect(context.destination)
       oscillator.start(start)
       oscillator.stop(start + 0.4)
@@ -38,46 +84,78 @@ function chime(context: AudioContext) {
   }
 }
 
+async function playChime() {
+  const context = getSharedAudioContext()
+  if (!context) return
+  try {
+    if (context.state !== 'running') {
+      await context.resume()
+    }
+    if (context.state === 'running') {
+      scheduleChime(context)
+    }
+  } catch {
+    // Browser blocked autoplay before user gesture; passive unlock listener handles next interaction.
+  }
+}
+
+function bindGestureUnlock() {
+  if (typeof window === 'undefined' || unlockBound) return
+  unlockBound = true
+  const unlock = () => {
+    if (!readSoundPreference()) return
+    const context = getSharedAudioContext()
+    if (context && context.state !== 'running') {
+      void context.resume().catch(() => undefined)
+    }
+  }
+  window.addEventListener('pointerdown', unlock, { passive: true })
+  window.addEventListener('keydown', unlock, { passive: true })
+}
+
 export type Chime = { enabled: boolean; unavailable: boolean; toggle: () => void }
 
 /**
- * Chimes when a key appears that was not there before (a new order id, a new call, another escalation).
- * Browsers only allow audio after a user gesture, so sound starts off and "Enable sound" creates the
- * AudioContext (and plays one chime to confirm it works).
+ * Chimes and notifies when a key appears that was not there before (a new order id, a new call, or escalation).
+ * Sound preference persists across page transitions and reloads; desktop alerts still trigger `onArrive` even
+ * when sound is muted or waiting for an initial gesture.
  */
-export function useArrivalChime(keys: string[]): Chime {
-  const [enabled, setEnabled] = useState(false)
-  const [unavailable, setUnavailable] = useState(false)
-  const audio = useRef<AudioContext | null>(null)
+export function useArrivalChime(keys: string[], onArrive?: (freshKeys: string[]) => void): Chime {
+  const enabled = useSyncExternalStore(subscribeSound, readSoundPreference, () => false)
   const seen = useRef<Set<string> | null>(null)
-  const joined = keys.join(' ')
+  const onArriveRef = useRef(onArrive)
+  const joined = keys.join('\n')
 
   useEffect(() => {
-    return () => {
-      void audio.current?.close().catch(() => undefined)
-      audio.current = null
-    }
+    onArriveRef.current = onArrive
+  }, [onArrive])
+
+  useEffect(() => {
+    bindGestureUnlock()
   }, [])
 
   useEffect(() => {
-    const current = joined ? joined.split(' ') : []
+    const current = joined ? joined.split('\n') : []
     const fresh = newArrivals(seen.current, current)
     seen.current = new Set([...(seen.current ?? []), ...current])
-    if (fresh.length > 0 && enabled && audio.current) chime(audio.current)
+    if (fresh.length === 0) return
+    if (enabled) void playChime()
+    onArriveRef.current?.(fresh)
   }, [joined, enabled])
 
   function toggle() {
     if (!enabled) {
-      audio.current ??= createAudioContext()
-      if (!audio.current) {
-        setUnavailable(true)
+      const context = getSharedAudioContext()
+      if (!context) {
+        for (const listener of listeners) listener()
         return
       }
-      void audio.current.resume().catch(() => undefined)
-      chime(audio.current)
+      writeSoundPreference(true)
+      void playChime()
+      return
     }
-    setEnabled(!enabled)
+    writeSoundPreference(false)
   }
 
-  return { enabled, unavailable, toggle }
+  return { enabled, unavailable: audioUnavailable, toggle }
 }

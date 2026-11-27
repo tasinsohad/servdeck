@@ -28,9 +28,11 @@ const INSERTS_AND_UPDATES_ONLY: ReadonlySet<LiveTable> = new Set([
 export function LiveUpdates({
   restaurantId,
   tables,
+  renderedAt,
 }: {
   restaurantId: string;
   tables: LiveTable[];
+  renderedAt?: number;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("connecting");
@@ -49,6 +51,12 @@ export function LiveUpdates({
         if (!cancelled) router.refresh();
       }, 250);
     };
+
+    // SWR for instant tab switches: if this RSC tree came from Client Router Cache or prefetch (>2.5s old),
+    // paint it immediately on click and quietly revalidate in the background.
+    if (renderedAt && Date.now() - renderedAt > 2_500) {
+      refresh();
+    }
 
     // The Supabase client (and its Realtime socket code) loads after the page is on screen, keeping it out of
     // the first download; the page is already current from the server render.
@@ -116,7 +124,7 @@ export function LiveUpdates({
       document.removeEventListener("visibilitychange", onVisible);
       removeChannel?.();
     };
-  }, [restaurantId, watched, router]);
+  }, [restaurantId, watched, renderedAt, router]);
 
   const live = status === "live";
   return (
