@@ -106,6 +106,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   owner_password_reset_sent: 'Sent owner password reset',
   owner_email_changed: 'Changed owner email',
   restaurant_sessions_revoked: 'Signed out all users',
+  user_sessions_revoked: 'Signed out a login',
   restaurant_delete_started: 'Started deleting restaurant',
   restaurant_deleted: 'Deleted restaurant',
   settings_updated: 'Changed platform settings',

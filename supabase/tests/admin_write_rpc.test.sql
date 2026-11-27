@@ -202,7 +202,12 @@ select is(public.admin_set_staff_active('e6000000-0000-0000-0000-0000000000a1',
   'e6c00000-0000-0000-0000-0000000000b2', false, 'Left again'),
   'e6e6e6e6-0000-0000-0000-000000000001'::uuid, 'the staff change returns the restaurant it belongs to');
 
--- Sign everyone out
+-- Sign everyone out (the password reset above already ended Wasi's session, so give them a new one)
+reset role;
+insert into auth.sessions (id, user_id) values
+  ('e6500000-0000-0000-0000-0000000000b2', 'e6000000-0000-0000-0000-0000000000b2')
+  on conflict (id) do nothing;
+set local role service_role;
 select is(public.admin_sign_out_restaurant('e6000000-0000-0000-0000-0000000000a1',
   'e6e6e6e6-0000-0000-0000-000000000001', 'Suspected shared password'), 2,
   'signing a restaurant out removes its users'' sessions');

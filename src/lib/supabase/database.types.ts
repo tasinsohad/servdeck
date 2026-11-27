@@ -914,6 +914,33 @@ export type Database = {
           },
         ];
       };
+      upload_log: {
+        Row: {
+          created_at: string;
+          id: number;
+          restaurant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          restaurant_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          restaurant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "upload_log_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1067,6 +1094,16 @@ export type Database = {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
+      admin_revoke_user_sessions: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_user_id: string;
+        };
+        Returns: number;
+      };
+      admin_session_alive: { Args: { p_session_id: string }; Returns: boolean };
       admin_set_restaurant_features: {
         Args: {
           p_admin_id: string;
@@ -1244,6 +1281,7 @@ export type Database = {
           tables: number;
         }[];
       };
+      revoke_staff_sessions: { Args: { p_staff_id: string }; Returns: number };
       run_help_call_escalation: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -1262,6 +1300,7 @@ export type Database = {
         Returns: number;
       };
       take_escalations: { Args: Record<PropertyKey, never>; Returns: Json };
+      take_upload_slot: { Args: { p_restaurant_id: string }; Returns: boolean };
       write_admin_audit: {
         Args: {
           p_action: string;
