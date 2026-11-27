@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { requireStaff } from '@/lib/auth/staff'
@@ -6,6 +7,12 @@ import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
 import { GateRedirect } from './gate-redirect'
 import { OnShiftToggle } from './on-shift-toggle'
+
+// "Add to Home Screen" on iPhone opens the staff app full screen with its own icon.
+export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: 'Servdeck', statusBarStyle: 'default' },
+  icons: { apple: '/icon-192.png' },
+}
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff(undefined, { allowMustChangePassword: true })

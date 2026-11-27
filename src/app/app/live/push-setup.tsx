@@ -1,0 +1,149 @@
+'use client'
+
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { urlBase64ToUint8Array } from '@/lib/push/keys'
+import { deletePushSubscription, savePushSubscription } from '../push/actions'
+
+type Device = 'installed' | 'ios' | 'other'
+type Support = 'unsupported' | NotificationPermission
+type Status = 'checking' | 'off' | 'on' | 'working' | 'blocked' | 'error'
+
+const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''
+const nothingToWatch = () => () => {}
+
+function readDevice(): Device {
+  const standalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  if (standalone) return 'installed'
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ? 'ios' : 'other'
+}
+
+function readSupport(): Support {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported'
+  return Notification.permission
+}
+
+/**
+ * First-login hint on live tables: install Servdeck to the home screen and turn on notifications for this
+ * phone. Without push, the calls list and its sound still work while this page is open.
+ */
+export function PushSetup() {
+  // Browser-only facts: null on the server and during hydration.
+  const device = useSyncExternalStore(nothingToWatch, readDevice, () => null)
+  const support = useSyncExternalStore(nothingToWatch, readSupport, () => null)
+  const [status, setStatus] = useState<Status>('checking')
+
+  useEffect(() => {
+    if (support === null || support === 'unsupported' || !PUBLIC_KEY) return
+    let cancelled = false
+    navigator.serviceWorker
+      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+      .then((registration) => registration.pushManager.getSubscription())
+      .then((subscription) => {
+        if (!cancelled) setStatus(subscription ? 'on' : 'off')
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [support])
+
+  async function enable() {
+    setStatus('working')
+    try {
+      const permission = await Notification.requestPermission()
+      if (permission !== 'granted') {
+        setStatus('blocked')
+        return
+      }
+      const registration = await navigator.serviceWorker.ready
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(PUBLIC_KEY),
+      })
+      const saved = await savePushSubscription(subscription.toJSON())
+      if (saved.error) {
+        await subscription.unsubscribe().catch(() => false)
+        setStatus('error')
+        return
+      }
+      setStatus('on')
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  async function disable() {
+    setStatus('working')
+    try {
+      const registration = await navigator.serviceWorker.ready
+      const subscription = await registration.pushManager.getSubscription()
+      if (subscription) {
+        await deletePushSubscription(subscription.endpoint)
+        await subscription.unsubscribe()
+      }
+      setStatus('off')
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  if (device === null || support === null) return null
+
+  const blocked = status === 'blocked' || support === 'denied'
+  return (
+    <section
+      aria-label="Phone setup"
+      className="space-y-2 rounded-lg border border-sky-300 bg-sky-50 p-4 text-sm text-sky-950"
+    >
+      <h2 className="font-semibold">Get call alerts on this phone</h2>
+      {device === 'ios' && (
+        <p>
+          Add Servdeck to your home screen: in Safari tap Share, then <strong>Add to Home Screen</strong>, and open
+          it from the new icon. iPhones show notifications only for apps on the home screen (iOS 16.4 or later).
+        </p>
+      )}
+      {device === 'other' && (
+        <p>
+          Add Servdeck to your home screen: open the browser menu and choose <strong>Install app</strong> or{' '}
+          <strong>Add to Home screen</strong>.
+        </p>
+      )}
+      {!PUBLIC_KEY ? (
+        <p>Notifications are not set up on this server yet.</p>
+      ) : support === 'unsupported' ? (
+        <p>
+          {device === 'ios'
+            ? 'Open Servdeck from its home-screen icon to turn on notifications.'
+            : "This browser can't show notifications. Keep this page open to hear new calls."}
+        </p>
+      ) : status === 'on' ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p>Notifications are on for this phone.</p>
+          <button type="button" onClick={() => void disable()} className="btn-secondary">
+            Turn off notifications
+          </button>
+        </div>
+      ) : blocked ? (
+        <p>Notifications are blocked for this site. Allow them in the browser&apos;s site settings, then reload.</p>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void enable()}
+          disabled={status === 'checking' || status === 'working'}
+          className="btn"
+        >
+          Enable notifications
+        </button>
+      )}
+      {status === 'error' && (
+        <p role="alert" className="text-red-700">
+          Couldn&apos;t change notifications. Try again.
+        </p>
+      )}
+    </section>
+  )
+}

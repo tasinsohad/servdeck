@@ -4,6 +4,7 @@ import { loadActiveCalls } from '@/lib/help/load'
 import { loadOpenTabs } from '@/lib/orders/load'
 import { LiveUpdates } from '../live-updates'
 import { HelpCallsPanel } from './help-calls-panel'
+import { PushSetup } from './push-setup'
 import { TabCard } from './tab-card'
 
 export default async function LiveTablesPage() {
@@ -23,6 +24,7 @@ export default async function LiveTablesPage() {
         <h1 className="text-xl font-semibold">Live tables</h1>
         <LiveUpdates restaurantId={staff.restaurantId} tables={['orders', 'table_sessions', 'help_calls']} />
       </div>
+      <PushSetup />
       <HelpCallsPanel
         calls={calls}
         staffId={staff.staffId}

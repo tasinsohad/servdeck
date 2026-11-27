@@ -88,3 +88,27 @@ test('a customer calls a waiter; the waiter takes the call and finishes it', asy
   await expect(call).toHaveCount(0)
   await expect(status).toHaveText('', { timeout: 15_000 })
 })
+
+test('waiters see how to install the app and turn on notifications; the app files are served', async () => {
+  // Headless Chromium reports notifications as denied (and ignores grantPermissions), which would show the
+  // "blocked" text instead of the button. Present the undecided state a real phone has; the button is never
+  // clicked, so no permission is requested and no push service is contacted.
+  await waiterContext.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'default' })
+  })
+  await waiter.goto('/app/live')
+  const setup = waiter.getByRole('region', { name: 'Phone setup' })
+  await expect(setup).toContainText('Add Servdeck to your home screen')
+  // Enabled once the service worker is registered and no subscription exists yet. Not clicked: e2e never
+  // grants notification permission or talks to a real push service.
+  await expect(setup.getByRole('button', { name: 'Enable notifications' })).toBeEnabled()
+
+  const manifest = await waiter.request.get('/manifest.webmanifest')
+  expect(manifest.ok()).toBe(true)
+  expect(await manifest.json()).toMatchObject({ name: 'Servdeck', start_url: '/app', display: 'standalone' })
+  const worker = await waiter.request.get('/sw.js')
+  expect(worker.headers()['cache-control']).toContain('no-cache')
+  expect(await worker.text()).toContain("addEventListener('push'")
+  const icon = await waiter.request.get('/icon-192.png')
+  expect(icon.headers()['content-type']).toBe('image/png')
+})
