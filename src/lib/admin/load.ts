@@ -1,13 +1,16 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { restaurantRpcArgs, RESTAURANTS_PAGE_SIZE, type RestaurantQuery } from "./query";
 import {
   adminListSchema,
+  restaurantListSchema,
   overviewSchema,
   platformSettingsSchema,
   restaurantDetailSchema,
   type AdminEntry,
   type Overview,
   type PlatformSettings,
+  type RestaurantList,
   type RestaurantDetail,
 } from "./schemas";
 
@@ -41,4 +44,16 @@ export async function loadPlatformSettings(): Promise<PlatformSettings> {
   const { data, error } = await createAdminClient().rpc("admin_get_settings");
   if (error) throw error;
   return platformSettingsSchema.parse(data);
+}
+
+export async function loadRestaurants(
+  query: RestaurantQuery,
+  pageSize: number = RESTAURANTS_PAGE_SIZE,
+): Promise<RestaurantList> {
+  const { data, error } = await createAdminClient().rpc(
+    "admin_list_restaurants",
+    restaurantRpcArgs(query, pageSize),
+  );
+  if (error) throw error;
+  return restaurantListSchema.parse(data);
 }
