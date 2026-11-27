@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { EllipsisIcon } from '@/components/icons'
+import { initialFocusIndex } from '@/lib/menu-focus'
 import { placePopover } from '@/lib/popover'
 
 /** Class for a plain item (a button) inside an OverflowMenu. */
@@ -9,7 +10,7 @@ export const menuItemClass =
   'flex min-h-11 w-full items-center px-4 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50'
 /** Class for a destructive item: red, and put it last after a MenuDivider. */
 export const menuItemDangerClass =
-  'flex min-h-11 w-full items-center px-4 py-2 text-left text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
+  'menu-danger flex min-h-11 w-full items-center px-4 py-2 text-left text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50'
 
 export function MenuDivider() {
   return <hr className="my-1 border-line" />
@@ -30,6 +31,7 @@ export function OverflowMenu({ label, children }: { label: string; children: Rea
   const trigger = useRef<HTMLButtonElement>(null)
   const popover = useRef<HTMLDivElement>(null)
   const popoverId = useId()
+  const triggerId = useId()
 
   const close = useCallback((returnFocus: boolean) => {
     setOpen(false)
@@ -48,7 +50,12 @@ export function OverflowMenu({ label, children }: { label: string; children: Rea
     )
     pop.style.top = `${place.top}px`
     pop.style.left = `${place.left}px`
-    pop.querySelector<HTMLElement>(ITEMS)?.focus({ preventScroll: true })
+    // Never focus a destructive item automatically: the first safe one, else the panel (arrows and Tab still work).
+    const items = Array.from(pop.querySelectorAll<HTMLElement>(ITEMS))
+    const index = initialFocusIndex(
+      items.map((item) => ({ disabled: false, destructive: item.classList.contains('menu-danger') })),
+    )
+    ;(index === null ? pop : items[index]).focus({ preventScroll: true })
   }, [open])
 
   useEffect(() => {
@@ -96,6 +103,7 @@ export function OverflowMenu({ label, children }: { label: string; children: Rea
     <div ref={root} className="relative inline-block">
       <button
         ref={trigger}
+        id={triggerId}
         type="button"
         aria-label={label}
         aria-haspopup="true"
@@ -117,13 +125,15 @@ export function OverflowMenu({ label, children }: { label: string; children: Rea
         id={popoverId}
         role="group"
         aria-label={label}
+        aria-labelledby={triggerId}
+        tabIndex={-1}
         hidden={!open}
         onKeyDown={onPopoverKeyDown}
         // Choosing an item closes the list; its form still submits.
         onClick={(event) => {
           if ((event.target as HTMLElement).closest(ITEMS)) close(true)
         }}
-        className="fixed z-30 w-52 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-white py-1 shadow-lg"
+        className="fixed z-30 outline-none w-52 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-white py-1 shadow-lg"
       >
         {children}
       </div>

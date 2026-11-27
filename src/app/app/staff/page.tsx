@@ -31,8 +31,8 @@ export default async function StaffPage() {
         actions={<AddStaffAction />}
       />
       <div className="card overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
+        <table className="w-full text-left text-sm max-sm:block">
+          <thead className="max-sm:hidden">
             <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
               <th className="px-5 py-3">Name</th>
               <th className="px-5 py-3">Login</th>
@@ -43,7 +43,7 @@ export default async function StaffPage() {
               <th className="px-5 py-3 text-right" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line max-sm:block">
             {team.map((member) => (
               <StaffRow
                 key={member.id}

@@ -48,8 +48,8 @@ export default async function TablesPage() {
         </div>
       ) : (
         <div className="card overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
+          <table className="w-full text-left text-sm max-sm:block">
+            <thead className="max-sm:hidden">
               <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
                 <th className="px-3 py-3 sm:px-5">Label</th>
                 <th className="px-3 py-3 sm:px-5">Status</th>
@@ -57,7 +57,7 @@ export default async function TablesPage() {
                 <th className="px-3 py-3 text-right sm:px-5">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line max-sm:block">
               {tables.map((table) => (
                 <TableRow key={table.id} table={table} />
               ))}

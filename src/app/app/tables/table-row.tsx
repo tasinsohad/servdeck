@@ -30,14 +30,14 @@ export function TableRow({ table }: { table: TableRowData }) {
   const toggleLabel = table.active ? 'Disable' : 'Enable'
 
   return (
-    <tr className="align-top transition-colors hover:bg-mist/60">
-      <td className="px-3 py-4 sm:px-5 font-medium text-ink">{table.label}</td>
-      <td className="px-3 py-4 sm:px-5">
+    <tr className="align-top transition-colors hover:bg-mist/60 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:p-4">
+      <td className="px-3 py-4 font-medium text-ink sm:px-5 max-sm:p-0">{table.label}</td>
+      <td className="px-3 py-4 sm:px-5 max-sm:p-0">
         <span className={`chip ${table.active ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
           {table.active ? 'Active' : 'Disabled'}
         </span>
       </td>
-      <td className="px-3 py-4 sm:px-5">
+      <td className="px-3 py-4 sm:px-5 max-sm:col-span-2 max-sm:p-0">
         <div
           role="img"
           aria-label={`QR code for ${table.label}`}
@@ -54,7 +54,7 @@ export function TableRow({ table }: { table: TableRowData }) {
         </Link>
         <p className="max-w-40 break-all font-mono text-[11px] text-neutral-600">{table.qr.url}</p>
       </td>
-      <td className="px-3 py-4 sm:px-5">
+      <td className="px-3 py-4 sm:px-5 max-sm:col-span-2 max-sm:p-0">
         <div className="flex items-center justify-end gap-2">
           <CreateTrigger label="Edit" ariaLabel={`Edit ${table.label}`} variant="secondary" onOpen={edit.show} />
           <OverflowMenu label={`More actions for ${table.label}`}>
