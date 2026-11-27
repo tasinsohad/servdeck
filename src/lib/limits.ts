@@ -23,6 +23,14 @@ export function limitMessage(error: DbError): string | null {
   return `Your plan allows ${allowed}. ${fix}, or contact Servdeck support for more.`
 }
 
+export const UPLOAD_RATE_MESSAGE = 'Too many photo uploads in a short time. Wait a few minutes and try again.'
+
+/** The manager-facing sentence for an upload the limits refused (full storage or too many uploads), else null. */
+export function uploadRefusal(result: { quotaMb?: number; rateLimited?: boolean }): string | null {
+  if (result.rateLimited) return UPLOAD_RATE_MESSAGE
+  return result.quotaMb ? storageFullMessage(result.quotaMb) : null
+}
+
 export function storageFullMessage(quotaMb: number): string {
   return `Your plan's photo storage (${quotaMb} MB) is full. Remove photos you no longer use, or contact Servdeck support for more.`
 }

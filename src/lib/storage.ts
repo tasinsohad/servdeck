@@ -5,7 +5,7 @@ import { MENU_IMAGES_BUCKET, imagePath, type ImageFile, type ImageKind } from '@
 type Client = Awaited<ReturnType<typeof createClient>>
 
 /** quotaMb is set when the restaurant's photo storage is full (show storageFullMessage()). */
-export type UploadResult = { ok: true; path: string } | { ok: false; message: string; quotaMb?: number }
+export type UploadResult = { ok: true; path: string } | { ok: false; message: string; quotaMb?: number; rateLimited?: true }
 
 const usageSchema = z.object({ usedBytes: z.number(), quotaMb: z.number().int().positive() })
 
@@ -20,6 +20,10 @@ export async function uploadImage(
   kind: ImageKind,
   image: ImageFile,
 ): Promise<UploadResult> {
+  // At most 30 uploads per restaurant in 10 minutes. Only an explicit "no" stops the upload: if the check itself
+  // fails, the storage policy and quota still apply.
+  const { data: slot } = await supabase.rpc('take_upload_slot', { p_restaurant_id: restaurantId })
+  if (slot === false) return { ok: false, message: 'upload rate limit', rateLimited: true }
   const { data: usage, error: usageError } = await supabase.rpc('get_storage_usage', { p_restaurant_id: restaurantId })
   if (!usageError) {
     const parsed = usageSchema.safeParse(usage)

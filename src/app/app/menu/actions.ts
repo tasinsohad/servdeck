@@ -5,7 +5,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
 import { fail, parseId } from '@/lib/actions'
-import { limitMessage, storageFullMessage } from '@/lib/limits'
+import { limitMessage, uploadRefusal } from '@/lib/limits'
 import { readImage, type ImageFile } from '@/lib/images'
 import { removeImage, uploadImage } from '@/lib/storage'
 import { CATEGORY_FIELDS, DISH_FIELDS, categorySchema, dishSchema, parseGroupsField } from '@/lib/menu/schemas'
@@ -193,7 +193,7 @@ async function saveNewDishPhoto(
 ): Promise<string | null> {
   const uploaded = await uploadImage(supabase, restaurantId, 'items', image)
   if (!uploaded.ok) {
-    return uploaded.quotaMb ? storageFullMessage(uploaded.quotaMb) : fail('upload dish photo', { message: uploaded.message })
+    return uploadRefusal(uploaded) ?? fail('upload dish photo', { message: uploaded.message })
   }
   const { error } = await supabase
     .from('menu_items')

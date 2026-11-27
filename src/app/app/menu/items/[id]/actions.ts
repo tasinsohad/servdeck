@@ -7,7 +7,7 @@ import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
 import { fail, parseId } from '@/lib/actions'
 import { readImage } from '@/lib/images'
 import { removeImage, uploadImage } from '@/lib/storage'
-import { storageFullMessage } from '@/lib/limits'
+import { uploadRefusal } from '@/lib/limits'
 import {
   DISH_FIELDS,
   GROUP_FIELDS,
@@ -78,7 +78,7 @@ export async function uploadDishPhoto(itemId: string, _prev: FormState, form: Fo
   const uploaded = await uploadImage(supabase, staff.restaurantId, 'items', image)
   if (!uploaded.ok) {
     return {
-      error: uploaded.quotaMb ? storageFullMessage(uploaded.quotaMb) : fail('upload dish photo', { message: uploaded.message }),
+      error: uploadRefusal(uploaded) ?? fail('upload dish photo', { message: uploaded.message }),
     }
   }
 

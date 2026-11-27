@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { uploadImage } from '@/lib/storage'
 
-function client(usage: { usedBytes: number; quotaMb: number }) {
+function client(usage: { usedBytes: number; quotaMb: number }, slot: boolean | null = true) {
   const uploads: string[] = []
   const supabase = {
-    rpc: async () => ({ data: usage, error: null }),
+    rpc: async (name: string) => ({ data: name === 'take_upload_slot' ? slot : usage, error: null }),
     storage: {
       from: () => ({
         upload: async (path: string) => {
@@ -32,5 +32,11 @@ describe('uploadImage and the storage quota', () => {
     const result = await uploadImage(supabase, RID, 'logo', IMAGE)
     expect(result.ok).toBe(true)
     expect(uploads[0]).toMatch(new RegExp(`^${RID}/logo/[0-9a-f-]{36}\\.png$`))
+  })
+
+  it('refuses without uploading when the restaurant used its 30 uploads in 10 minutes', async () => {
+    const { supabase, uploads } = client({ usedBytes: 0, quotaMb: 100 }, false)
+    expect(await uploadImage(supabase, RID, 'items', IMAGE)).toEqual({ ok: false, message: 'upload rate limit', rateLimited: true })
+    expect(uploads).toEqual([])
   })
 })
