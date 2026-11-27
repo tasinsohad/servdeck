@@ -42,6 +42,9 @@ test('a new order reaches the kitchen live; accepting with an ETA starts the cus
   const fresh = kitchen.getByRole('region', { name: 'New orders' }).getByRole('article', { name: 'Table T1, round 1' })
   await expect(fresh).toBeVisible({ timeout: 15_000 })
   await expect(fresh).toContainText('1 × Chicken Biryani')
+  // Every order has a number, unique in the restaurant: the first of a fresh one is #1, on both screens.
+  await expect(fresh.getByText('#1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Round 1', exact: true }).getByText('Order #1', { exact: true })).toBeVisible()
   await expect(fresh.getByLabel('Wait (minutes)')).toHaveValue('20')
   await fresh.getByRole('button', { name: '−5 min' }).click()
   await expect(fresh.getByLabel('Wait (minutes)')).toHaveValue('15')

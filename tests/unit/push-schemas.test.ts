@@ -42,8 +42,13 @@ describe('recipientsSchema', () => {
 
 describe('orderPushContextSchema', () => {
   it('reads order_push_context()', () => {
-    const context = { orderId: 'o1', restaurantId: 'r1', roundNo: 2, status: 'ready', tableLabel: 'T3' }
+    const context = { orderId: 'o1', restaurantId: 'r1', roundNo: 2, orderNo: 9, status: 'ready', tableLabel: 'T3' }
     expect(orderPushContextSchema.parse(context)).toEqual(context)
+  })
+
+  it('refuses a context without an order number', () => {
+    const context = { orderId: 'o1', restaurantId: 'r1', roundNo: 2, status: 'ready', tableLabel: 'T3' }
+    expect(orderPushContextSchema.safeParse(context).success).toBe(false)
   })
 
   it('accepts null for an unknown order', () => {

@@ -46,3 +46,10 @@ describe('dictionaries', () => {
     }
   })
 })
+
+describe('order number text', () => {
+  it('names the order and its number in both languages', () => {
+    expect(dictionaries.en.orderNumber(42)).toBe('Order #42')
+    expect(dictionaries.bn.orderNumber(42)).toBe('অর্ডার #42')
+  })
+})

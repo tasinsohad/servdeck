@@ -8,6 +8,11 @@ export function progressIndex(status: OrderStatus): number {
   return (PROGRESS_STEPS as readonly string[]).indexOf(status)
 }
 
+/** An order's number as people say it: 42 → "#42". */
+export function formatOrderNo(orderNo: number): string {
+  return `#${orderNo}`
+}
+
 /** Orders that still need someone: a tab with any of these cannot be closed. */
 export const ACTIVE_STATUSES: readonly OrderStatus[] = ['pending_confirm', 'placed', 'accepted', 'ready']
 

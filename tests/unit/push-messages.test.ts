@@ -39,22 +39,22 @@ describe('push messages', () => {
   })
 
   it('tells waiters a round is ready', () => {
-    expect(orderReadyMessage({ orderId: 'o1', tableLabel: 'Patio 2', roundNo: 3 })).toEqual({
+    expect(orderReadyMessage({ orderId: 'o1', tableLabel: 'Patio 2', roundNo: 3, orderNo: 42 })).toEqual({
       title: 'Ready: Table Patio 2',
-      body: 'Round 3 is ready to serve.',
+      body: 'Order #42 · Round 3 is ready to serve.',
       tag: 'order-o1',
       url: '/app/live',
     })
   })
 
   it('asks waiters to confirm a new table, under the tag the ready push later reuses', () => {
-    const pending = pendingOrderMessage({ orderId: 'o1', tableLabel: 'T2', roundNo: 1 })
+    const pending = pendingOrderMessage({ orderId: 'o1', tableLabel: 'T2', roundNo: 1, orderNo: 7 })
     expect(pending).toEqual({
       title: 'New table: T2',
-      body: 'Round 1 is waiting for your confirmation.',
+      body: 'Order #7 · Round 1 is waiting for your confirmation.',
       tag: 'order-o1',
       url: '/app/live',
     })
-    expect(pending.tag).toBe(orderReadyMessage({ orderId: 'o1', tableLabel: 'T2', roundNo: 1 }).tag)
+    expect(pending.tag).toBe(orderReadyMessage({ orderId: 'o1', tableLabel: 'T2', roundNo: 1, orderNo: 7 }).tag)
   })
 })

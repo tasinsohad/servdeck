@@ -33,7 +33,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 import { notifyHelpCall, notifyOrderReady, notifyPendingOrder } from '@/lib/push/notify'
 
 const WES = { id: 's1', endpoint: 'https://push.example.com/s1', p256dh: 'p', auth: 'a' }
-const ORDER = { orderId: 'o1', restaurantId: 'r1', roundNo: 2, status: 'ready', tableLabel: 'T3' }
+const ORDER = { orderId: 'o1', restaurantId: 'r1', roundNo: 2, orderNo: 9, status: 'ready', tableLabel: 'T3' }
 
 beforeEach(() => {
   state.configured = true

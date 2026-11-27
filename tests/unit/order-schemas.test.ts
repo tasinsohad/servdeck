@@ -3,6 +3,7 @@ import { etaSchema, parseOpenTabs, parseTabSnapshot, placedOrderSchema, rejectRe
 
 const order = {
   id: 'o1',
+  orderNo: 42,
   roundNo: 1,
   status: 'accepted',
   total: 30000,
@@ -124,11 +125,19 @@ describe('order JSON the app refuses', () => {
     ['a negative total', { ...order, total: -1 }],
     ['a fractional total', { ...order, total: 1.5 }],
     ['round 0', { ...order, roundNo: 0 }],
+    ['order number 0', { ...order, orderNo: 0 }],
+    ['a fractional order number', { ...order, orderNo: 1.5 }],
+    ['no order number', { ...order, orderNo: undefined }],
     ['a line with quantity 0', { ...order, items: [{ ...order.items[0], qty: 0 }] }],
     ['a line without a name', { ...order, items: [{ ...order.items[0], nameEn: undefined }] }],
     ['an order without lines', { ...order, items: undefined }],
   ])('refuses %s', (_label, bad) => {
     expect(() => parseTabSnapshot({ now: 'x', tab: { id: 't1', openedAt: 'x', orders: [bad] } })).toThrow()
+  })
+
+  it('refuses a placed-order reply without a valid order number', () => {
+    expect(placedOrderSchema.safeParse({ orderId: 'o1', orderNo: 0, status: 'placed', duplicate: false }).success).toBe(false)
+    expect(placedOrderSchema.safeParse({ orderId: 'o1', status: 'placed', duplicate: false }).success).toBe(false)
   })
 
   it('refuses a placed-order reply without the duplicate flag', () => {

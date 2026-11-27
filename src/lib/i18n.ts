@@ -85,6 +85,7 @@ export type Dictionary = {
   menuLink: string
   noOrdersYet: string
   round: (n: number) => string
+  orderNumber: (n: number) => string
   progress: string
   stepPlaced: string
   stepPreparing: string
@@ -170,6 +171,7 @@ const en: Dictionary = {
   menuLink: 'Menu',
   noOrdersYet: 'No orders yet.',
   round: (n) => `Round ${n}`,
+  orderNumber: (n) => `Order #${n}`,
   progress: 'Order progress',
   stepPlaced: 'Placed',
   stepPreparing: 'Preparing',
@@ -253,6 +255,7 @@ const bn: Dictionary = {
   menuLink: 'মেনু',
   noOrdersYet: 'এখনো কোনো অর্ডার নেই।',
   round: (n) => `রাউন্ড ${n}`,
+  orderNumber: (n) => `অর্ডার #${n}`,
   progress: 'অর্ডারের অগ্রগতি',
   stepPlaced: 'অর্ডার হয়েছে',
   stepPreparing: 'তৈরি হচ্ছে',

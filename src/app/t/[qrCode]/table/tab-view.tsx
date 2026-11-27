@@ -91,6 +91,7 @@ function Round({ order, lang, serverNow }: { order: TabOrder; lang: Lang; server
     <section aria-labelledby={headingId} className="card space-y-3 p-4">
       <div className="flex items-baseline gap-2">
         <h3 id={headingId} className="font-semibold text-ink">{t.round(order.roundNo)}</h3>
+        <span className="text-sm font-semibold tabular-nums text-neutral-600">{t.orderNumber(order.orderNo)}</span>
         <span className={`ml-auto font-semibold tabular-nums ${order.status === 'rejected' ? 'text-neutral-500 line-through' : ''}`}>
           {formatTaka(order.total)}
         </span>

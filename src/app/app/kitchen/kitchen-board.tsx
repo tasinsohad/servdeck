@@ -11,6 +11,7 @@ import {
   MIN_ETA,
   clampEta,
   elapsedMinutes,
+  formatOrderNo,
   remainingMs,
   type KitchenColumns,
   type Ticket,
@@ -134,6 +135,9 @@ function TicketCard({ ticket, now, fresh = false, ready = false, children }: Tic
             Round {ticket.roundNo}
           </span>
         </h3>
+        <p className="rounded-md bg-slate-800 px-2 py-0.5 text-sm font-semibold tabular-nums text-slate-300">
+          {formatOrderNo(ticket.orderNo)}
+        </p>
         {minutes !== null && (
           <p
             className={`ml-auto inline-flex items-center gap-1 rounded-md border px-2 py-1 text-sm font-semibold tabular-nums ${chipTone}`}

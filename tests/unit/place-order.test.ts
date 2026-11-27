@@ -58,7 +58,7 @@ const ORDER = '0d3f8a52-6b1e-4c1a-9f3e-2b8c5d7e9a10'
 
 beforeEach(() => {
   state.menu = structuredClone(menu)
-  state.placed = { orderId: ORDER, status: 'placed', duplicate: false }
+  state.placed = { orderId: ORDER, orderNo: 1, status: 'placed', duplicate: false }
   state.placeError = null
   state.placeCalls = []
   state.probe = null
@@ -129,7 +129,7 @@ describe('placeOrder', () => {
 
   it('returns the existing order when a lost-response retry meets a dish that has since sold out', async () => {
     state.probeError = null
-    state.probe = { orderId: ORDER, status: 'placed', duplicate: true }
+    state.probe = { orderId: ORDER, orderNo: 1, status: 'placed', duplicate: true }
     expect(await placeOrder(CODE, REQUEST, [{ itemId: 'fish', optionIds: [], qty: 1, note: '' }])).toEqual({
       ok: true,
       orderId: ORDER,
@@ -141,7 +141,7 @@ describe('placeOrder', () => {
     paused.restaurant.orderingPaused = true
     state.menu = paused
     state.probeError = null
-    state.probe = { orderId: ORDER, status: 'placed', duplicate: true }
+    state.probe = { orderId: ORDER, orderNo: 1, status: 'placed', duplicate: true }
     expect(await placeOrder(CODE, REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])).toEqual({
       ok: true,
       orderId: ORDER,
@@ -209,7 +209,7 @@ describe('placeOrder', () => {
   })
 
   it('asks the waiters on shift to confirm a new table once the response has gone out', async () => {
-    state.placed = { orderId: ORDER, status: 'pending_confirm', duplicate: false }
+    state.placed = { orderId: ORDER, orderNo: 1, status: 'pending_confirm', duplicate: false }
     expect(await placeOrder(CODE, REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])).toEqual({
       ok: true,
       orderId: ORDER,
@@ -222,7 +222,7 @@ describe('placeOrder', () => {
 
   it('does not push a placed order or a retried one', async () => {
     await placeOrder(CODE, REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])
-    state.placed = { orderId: ORDER, status: 'pending_confirm', duplicate: true }
+    state.placed = { orderId: ORDER, orderNo: 1, status: 'pending_confirm', duplicate: true }
     await placeOrder(CODE, REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])
     expect(state.after).toEqual([])
   })

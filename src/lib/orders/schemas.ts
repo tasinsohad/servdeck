@@ -29,6 +29,7 @@ export const orderLineSchema = z.object({
 
 export const tabOrderSchema = z.object({
   id: z.string(),
+  orderNo: z.number().int().positive(),
   roundNo: z.number().int().min(1),
   status: z.enum(ORDER_STATUSES),
   total: poisha,
@@ -60,6 +61,7 @@ export const openTabSchema = z.object({
 
 export const placedOrderSchema = z.object({
   orderId: z.string(),
+  orderNo: z.number().int().positive(),
   status: z.enum(ORDER_STATUSES),
   duplicate: z.boolean(),
 })

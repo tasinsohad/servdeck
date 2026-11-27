@@ -4,6 +4,7 @@ import {
   IDLE_POLL_MS,
   applySnapshot,
   canCloseTab,
+  formatOrderNo,
   clampEta,
   elapsedMinutes,
   formatCountdown,
@@ -22,6 +23,7 @@ import type { OpenTab, OrderStatus, TabOrder, TabSnapshot } from '@/lib/orders/s
 function order(overrides: Partial<TabOrder> = {}): TabOrder {
   return {
     id: 'o1',
+    orderNo: 1,
     roundNo: 1,
     status: 'placed',
     total: 12000,
@@ -269,5 +271,12 @@ describe('hasPayableOrders', () => {
     expect(hasPayableOrders([order({ status: 'rejected' }), order({ status: 'served' })])).toBe(true)
     expect(hasPayableOrders([order({ status: 'rejected' })])).toBe(false)
     expect(hasPayableOrders([])).toBe(false)
+  })
+})
+
+describe('formatOrderNo', () => {
+  it('writes the number with a hash', () => {
+    expect(formatOrderNo(1)).toBe('#1')
+    expect(formatOrderNo(1042)).toBe('#1042')
   })
 })

@@ -16,6 +16,7 @@ export const orderPushContextSchema = z
   .object({
     orderId: z.string(),
     restaurantId: z.string(),
+    orderNo: z.number().int().positive(),
     roundNo: z.number().int().min(1),
     status: z.enum(ORDER_STATUSES),
     tableLabel: z.string(),

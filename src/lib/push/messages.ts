@@ -1,4 +1,5 @@
 import { STAFF_HELP_LABEL, type HelpType } from '@/lib/help/schemas'
+import { formatOrderNo } from '@/lib/orders/status'
 
 /** What public/sw.js shows. A later message with the same tag replaces the earlier notification. */
 export type PushMessage = { title: string; body: string; tag: string; url: string }
@@ -44,19 +45,19 @@ export function escalationMessage(call: {
   }
 }
 
-export function orderReadyMessage(order: { orderId: string; tableLabel: string; roundNo: number }): PushMessage {
+export function orderReadyMessage(order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number }): PushMessage {
   return {
     title: `Ready: Table ${order.tableLabel}`,
-    body: `Round ${order.roundNo} is ready to serve.`,
+    body: `Order ${formatOrderNo(order.orderNo)} · Round ${order.roundNo} is ready to serve.`,
     tag: `order-${order.orderId}`,
     url: LIVE,
   }
 }
 
-export function pendingOrderMessage(order: { orderId: string; tableLabel: string; roundNo: number }): PushMessage {
+export function pendingOrderMessage(order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number }): PushMessage {
   return {
     title: `New table: ${order.tableLabel}`,
-    body: `Round ${order.roundNo} is waiting for your confirmation.`,
+    body: `Order ${formatOrderNo(order.orderNo)} · Round ${order.roundNo} is waiting for your confirmation.`,
     tag: `order-${order.orderId}`,
     url: LIVE,
   }

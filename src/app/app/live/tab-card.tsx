@@ -6,7 +6,7 @@ import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
 import { formatTaka } from '@/lib/money'
 import type { OpenTab, TabOrder } from '@/lib/orders/schemas'
-import { STAFF_STATUS_LABEL, canCloseTab, hasPayableOrders, tabTotal } from '@/lib/orders/status'
+import { STAFF_STATUS_LABEL, canCloseTab, formatOrderNo, hasPayableOrders, tabTotal } from '@/lib/orders/status'
 import { closeTab, closeTabUnpaid, confirmOrder, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
@@ -88,6 +88,7 @@ function RoundRow({ order }: { order: TabOrder }) {
     <article aria-label={`Round ${order.roundNo}`} className="space-y-2 border-t border-line pt-3">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-ink">Round {order.roundNo}</h3>
+        <span className="text-sm font-semibold tabular-nums text-neutral-600">· {formatOrderNo(order.orderNo)}</span>
         <span className={`chip ${STATUS_CHIP[order.status] ?? 'bg-mist text-neutral-700'}`}>
           {STAFF_STATUS_LABEL[order.status]}
         </span>
