@@ -730,6 +730,10 @@ export type Database = {
         };
         Returns: string;
       };
+      delete_push_subscription: {
+        Args: { p_endpoint: string };
+        Returns: undefined;
+      };
       get_active_help_calls: {
         Args: { p_restaurant_id: string };
         Returns: Json;
@@ -748,6 +752,7 @@ export type Database = {
           table_label: string;
         }[];
       };
+      get_today_overview: { Args: { p_restaurant_id: string }; Returns: Json };
       is_manager_of: { Args: { r: string }; Returns: boolean };
       is_staff_of: { Args: { r: string }; Returns: boolean };
       join_or_open_tab: {
@@ -758,12 +763,21 @@ export type Database = {
       mark_order_ready: { Args: { p_order_id: string }; Returns: undefined };
       mark_order_served: { Args: { p_order_id: string }; Returns: undefined };
       order_json: { Args: { p_order_id: string }; Returns: Json };
+      order_push_context: { Args: { p_order_id: string }; Returns: Json };
       place_order: {
         Args: { p_code: string; p_lines: Json; p_request_id: string };
         Returns: Json;
       };
+      push_recipients: {
+        Args: { p_audience: string; p_restaurant_id: string };
+        Returns: Json;
+      };
       reject_order: {
         Args: { p_order_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
         Returns: undefined;
       };
       set_dish_available: {
