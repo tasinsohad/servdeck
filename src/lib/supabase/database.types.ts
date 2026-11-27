@@ -894,7 +894,47 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_attention: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          limit_kind: string;
+          max: number;
+          name: string;
+          rank: number;
+          reason: string;
+          restaurant_id: string;
+          used: number;
+        }[];
+      };
+      admin_audit_entries: {
+        Args: {
+          p_action?: string;
+          p_admin_user_id?: string;
+          p_from?: string;
+          p_page?: number;
+          p_page_size?: number;
+          p_restaurant_id?: string;
+          p_to?: string;
+        };
+        Returns: Json;
+      };
       admin_check_reason: { Args: { p_reason: string }; Returns: string };
+      admin_get_settings: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_list_admins: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_list_restaurants: {
+        Args: {
+          p_page?: number;
+          p_page_size?: number;
+          p_phone?: string;
+          p_plan?: string;
+          p_search?: string;
+          p_sort?: string;
+          p_status?: string;
+        };
+        Returns: Json;
+      };
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_record: {
         Args: {
           p_action: string;
@@ -916,6 +956,10 @@ export type Database = {
       admin_record_login: {
         Args: { p_admin_id: string; p_ip?: unknown };
         Returns: undefined;
+      };
+      admin_restaurant_detail: {
+        Args: { p_restaurant_id: string };
+        Returns: Json;
       };
       call_help: { Args: { p_code: string; p_type: string }; Returns: Json };
       claim_help_call: { Args: { p_call_id: string }; Returns: undefined };
@@ -991,6 +1035,16 @@ export type Database = {
         Returns: undefined;
       };
       reset_shifts: { Args: Record<PropertyKey, never>; Returns: number };
+      restaurant_usage: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          dishes: number;
+          restaurant_id: string;
+          staff: number;
+          storage_bytes: number;
+          tables: number;
+        }[];
+      };
       run_help_call_escalation: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
