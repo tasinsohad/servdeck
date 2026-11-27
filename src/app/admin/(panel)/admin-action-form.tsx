@@ -46,7 +46,7 @@ export function AdminActionForm({ label, action, tone = 'secondary', confirm, co
         }
       }}
     >
-      {description && <p className="text-sm text-neutral-500">{description}</p>}
+      {description && <p className="text-sm text-muted">{description}</p>}
       {children}
       {reason && (
         <TextArea

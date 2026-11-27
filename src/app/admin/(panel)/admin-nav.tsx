@@ -28,9 +28,9 @@ export function AdminNav() {
               <Link
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`relative flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   active
-                    ? 'bg-ink text-white lg:bg-white/10'
+                    ? 'bg-ink text-white lg:bg-white/10 lg:before:absolute lg:before:bottom-1.5 lg:before:left-0 lg:before:top-1.5 lg:before:w-1 lg:before:rounded-r lg:before:bg-emerald-500'
                     : 'text-neutral-600 hover:bg-mist hover:text-ink lg:text-neutral-300 lg:hover:bg-white/5 lg:hover:text-white'
                 }`}
               >

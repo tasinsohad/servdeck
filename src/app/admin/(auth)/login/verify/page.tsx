@@ -4,6 +4,7 @@ import { AuthShell } from '@/components/auth-shell'
 import { getAdminSession } from '@/lib/admin/auth'
 import { createClient } from '@/lib/supabase/server'
 import { adminLogOut } from '../actions'
+import { AdminBadge } from '../../../(panel)/chips'
 import { VerifyForm } from './verify-form'
 
 export const metadata: Metadata = { title: 'Enter your code', robots: { index: false, follow: false } }
@@ -17,6 +18,7 @@ export default async function VerifyPage() {
   if (!data || data.totp.length === 0) redirect('/admin/enroll')
   return (
     <AuthShell
+      badge={<AdminBadge />}
       title="Enter your code"
       subtitle="Open your authenticator app and type the 6-digit code for Servdeck."
       footer={

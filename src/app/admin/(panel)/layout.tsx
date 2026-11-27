@@ -22,10 +22,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
       <aside className="border-b border-line bg-white lg:sticky lg:top-0 lg:row-span-2 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:bg-ink">
-        <div className="hidden items-center gap-2 px-6 pb-2 pt-5 lg:flex">
+        <div className="hidden items-center gap-2.5 px-6 pb-2 pt-5 lg:flex">
           <Logo tone="light" />
           <AdminBadge />
         </div>
+        <p className="hidden px-6 pt-4 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 lg:block">Platform</p>
         <AdminNav />
         <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
           <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Signed in as</p>
@@ -38,8 +39,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Logo size="sm" />
           <AdminBadge />
         </span>
-        <span className="ml-auto truncate text-sm text-neutral-600">
-          {admin.email} · {role}
+        <span className="ml-auto flex min-w-0 items-center gap-2 text-sm text-neutral-600">
+          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-white">
+            {admin.email.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="truncate">
+            {admin.email} · {role}
+          </span>
         </span>
         {!adminRequires2fa() && admin.aal !== 'aal2' && (
           <Link href="/admin/enroll" className="btn-secondary">

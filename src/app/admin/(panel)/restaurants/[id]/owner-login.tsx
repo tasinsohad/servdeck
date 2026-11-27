@@ -8,8 +8,8 @@ import { changeOwnerEmail, sendOwnerPasswordReset } from './actions'
 export function OwnerLogin({ detail: d, role }: { detail: RestaurantDetail; role: AdminRole }) {
   if (!d.owner?.email) return null
   return (
-    <section aria-label="Owner login" className="card space-y-4 p-4 sm:p-6">
-      <h2 className="text-base font-semibold">Owner login</h2>
+    <section aria-label="Owner login" className="card space-y-4 p-4 shadow-sm sm:p-6">
+      <h2 className="text-base font-semibold text-ink">Owner login</h2>
       <AdminActionForm
         label="Send password-reset email"
         action={sendOwnerPasswordReset.bind(null, d.id)}

@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/admin/auth'
 import { formatDhaka } from '@/lib/admin/format'
 import { loadAdmins, loadPlatformSettings } from '@/lib/admin/load'
 import { ADMIN_ROLE_LABEL, can } from '@/lib/admin/permissions'
+import { PageHeader } from '@/components/page-header'
 import { AdminActionForm } from '../admin-action-form'
 import { sweepOrphanFiles, updatePlatformSettings } from './actions'
 
@@ -24,13 +25,18 @@ export default async function SettingsPage() {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <div>
-        <h1 className="page-title">Settings</h1>
-        <p className="text-sm text-neutral-500">Platform-wide switches. Changes apply at once and are logged.</p>
-      </div>
+      <PageHeader
+        eyebrow="Admin · Settings"
+        title="Settings"
+        description="Platform-wide switches. Changes apply at once and are logged."
+      />
 
-      <section aria-label="Platform settings" className="card space-y-4 p-4 sm:p-6">
-        <h2 className="text-base font-semibold">Platform settings</h2>
+      <section aria-label="Platform settings" className="card shadow-sm">
+        <div className="border-b border-line px-4 py-4 sm:px-6">
+          <h2 className="text-base font-semibold text-ink">Platform settings</h2>
+          <p className="mt-0.5 text-sm text-muted">Sign-ups, the staff announcement banner and the defaults for new restaurants.</p>
+        </div>
+        <div className="space-y-4 p-4 sm:p-6">
         {owner ? (
           <AdminActionForm
             label="Save settings"
@@ -61,32 +67,33 @@ export default async function SettingsPage() {
           </AdminActionForm>
         ) : (
           <>
-            <p className="text-sm text-neutral-500">Only owner admins can change platform settings.</p>
+            <p className="text-sm text-muted">Only owner admins can change platform settings.</p>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-neutral-500">Sign-ups</dt>
+                <dt className="text-neutral-600">Sign-ups</dt>
                 <dd className="font-medium">{settings.signupsOpen ? 'Open' : 'Closed'}</dd>
               </div>
               <div>
-                <dt className="text-neutral-500">Banner</dt>
+                <dt className="text-neutral-600">Banner</dt>
                 <dd className="font-medium">{settings.bannerEnabled ? settings.bannerTextEn : 'Off'}</dd>
               </div>
             </dl>
           </>
         )}
-        <p className="text-xs text-neutral-500">Last changed {formatDhaka(settings.updatedAt)}.</p>
+        <p className="text-xs text-neutral-600">Last changed {formatDhaka(settings.updatedAt)}.</p>
+        </div>
       </section>
 
-      <section aria-label="Admins" className="card overflow-hidden">
-        <div className="space-y-1 p-4 sm:p-6">
-          <h2 className="text-base font-semibold">Admins</h2>
-          <p className="text-sm text-neutral-500">
+      <section aria-label="Admins" className="card overflow-hidden shadow-sm">
+        <div className="space-y-1 border-b border-line px-4 py-4 sm:px-6">
+          <h2 className="text-base font-semibold text-ink">Admins</h2>
+          <p className="text-sm text-muted">
             Add or remove admins from the command line: <code className="rounded bg-mist px-1">npm run admin:add -- &lt;email&gt; &lt;owner|support&gt;</code>
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-mist text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            <thead className="bg-mist text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
               <tr>
                 <th scope="col" className="px-4 py-3">Email</th>
                 <th scope="col" className="px-4 py-3">Role</th>
@@ -97,7 +104,7 @@ export default async function SettingsPage() {
             </thead>
             <tbody className="divide-y divide-line">
               {admins.map((entry) => (
-                <tr key={entry.userId}>
+                <tr key={entry.userId} className="transition-colors hover:bg-mist/60">
                   <td className="px-4 py-3">{entry.email ?? '—'}</td>
                   <td className="px-4 py-3">{ADMIN_ROLE_LABEL[entry.role]}</td>
                   <td className="px-4 py-3">
@@ -114,14 +121,15 @@ export default async function SettingsPage() {
         </div>
       </section>
 
-      <section aria-label="Storage" className="card space-y-4 p-4 sm:p-6">
-        <div>
-          <h2 className="text-base font-semibold">Storage</h2>
-          <p className="text-sm text-neutral-500">
+      <section aria-label="Storage" className="card border-red-200 shadow-sm">
+        <div className="border-b border-red-200 px-4 py-4 sm:px-6">
+          <h2 className="text-base font-semibold text-ink">Storage</h2>
+          <p className="mt-0.5 text-sm text-muted">
             Uploads go only into a restaurant&apos;s items/ and logo/ folders, up to its storage limit. Files no dish or logo
             has used for a day (replaced photos, deleted restaurants, abandoned uploads) can be removed here.
           </p>
         </div>
+        <div className="p-4 sm:p-6">
         {owner ? (
           <AdminActionForm
             label="Remove orphan files"
@@ -130,8 +138,9 @@ export default async function SettingsPage() {
             confirm="Remove every menu image that no dish or logo uses? This cannot be undone."
           />
         ) : (
-          <p className="text-sm text-neutral-500">Only owner admins can remove files.</p>
+          <p className="text-sm text-muted">Only owner admins can remove files.</p>
         )}
+        </div>
       </section>
     </div>
   )

@@ -9,11 +9,11 @@ export const ROLE_LABEL: Record<StaffMember['role'], string> = { manager: 'Manag
 
 function StaffActions({ restaurantId, member, role }: { restaurantId: string; member: StaffMember; role: AdminRole }) {
   // The owner signs in with email (Owner login section); accounts without a mobile number have nothing to reset.
-  if (member.isOwner || !member.phone) return <span className="text-neutral-400">—</span>
+  if (member.isOwner || !member.phone) return <span className="text-neutral-500">—</span>
   const masked = maskPhone(member.phone)
   return (
     <details className="group">
-      <summary className="cursor-pointer text-sm font-medium text-brand">Manage {member.name}</summary>
+      <summary className="cursor-pointer text-sm font-semibold text-brand-strong hover:underline">Manage {member.name}</summary>
       <div className="mt-3 w-72 space-y-4">
         <AdminActionForm
           label={`Reset password: ${member.name}`}
@@ -54,7 +54,7 @@ export function StaffTable({ restaurantId, staff, role }: { restaurantId: string
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[820px] text-sm">
-        <thead className="bg-mist text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <thead className="bg-mist text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
           <tr>
             <th scope="col" className="px-4 py-3">Name</th>
             <th scope="col" className="px-4 py-3">Role</th>
@@ -67,7 +67,7 @@ export function StaffTable({ restaurantId, staff, role }: { restaurantId: string
         </thead>
         <tbody className="divide-y divide-line">
           {staff.map((member) => (
-            <tr key={member.id} className="align-top">
+            <tr key={member.id} className="align-top transition-colors hover:bg-mist/60">
               <th scope="row" className="px-4 py-3 text-left font-medium text-ink">{member.name}</th>
               <td className="px-4 py-3">
                 {ROLE_LABEL[member.role]}
@@ -75,10 +75,10 @@ export function StaffTable({ restaurantId, staff, role }: { restaurantId: string
               </td>
               <td className="px-4 py-3 tabular-nums">{member.isOwner ? 'Email login' : maskPhone(member.phone)}</td>
               <td className="px-4 py-3">
-                <span className={`chip ${member.active ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
+                <span className={`chip ${member.active ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
                   {member.active ? 'Active' : 'Deactivated'}
                 </span>
-                {member.mustChangePassword && <span className="chip ml-1 bg-amber-50 text-amber-800">Temporary password</span>}
+                {member.mustChangePassword && <span className="chip ml-1 border border-amber-200 bg-amber-50 text-amber-800">Temporary password</span>}
               </td>
               <td className="px-4 py-3 tabular-nums">{formatDhaka(member.lastSignInAt)}</td>
               <td className="px-4 py-3">{pushStatusLabel(member.pushDevices)}</td>

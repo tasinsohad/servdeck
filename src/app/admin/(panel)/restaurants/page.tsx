@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { DownloadIcon } from '@/components/icons'
+import { DownloadIcon, SearchIcon, StoreIcon } from '@/components/icons'
+import { EmptyState, PageHeader } from '@/components/page-header'
 import { Field, Select } from '@/components/field'
 import { requireAdmin } from '@/lib/admin/auth'
 import { formatDhaka, PLAN_LABEL, STATUS_LABEL } from '@/lib/admin/format'
@@ -45,21 +46,20 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="page-title">Restaurants</h1>
-          <p className="text-sm tabular-nums text-neutral-500">
-            {list.total} restaurant{list.total === 1 ? '' : 's'}
-          </p>
-        </div>
-        <a href={`/admin/restaurants/export${restaurantQueryString(query, { page: 1 })}`} className="btn-secondary">
-          <DownloadIcon />
-          Download CSV
-        </a>
-      </div>
+      <PageHeader
+        eyebrow="Admin · Restaurants"
+        title="Restaurants"
+        description={`${list.total} restaurant${list.total === 1 ? '' : 's'} on Servdeck. Search, filter and open one to manage it.`}
+        actions={
+          <a href={`/admin/restaurants/export${restaurantQueryString(query, { page: 1 })}`} className="btn-secondary">
+            <DownloadIcon />
+            Download CSV
+          </a>
+        }
+      />
 
       {first(params.deleted) === '1' && (
-        <p role="status" className="rounded-lg border border-line bg-white px-4 py-3 text-sm text-neutral-700">
+        <p role="status" className="rounded-lg border border-brand/30 bg-brand-tint px-4 py-3 text-sm font-medium text-brand-strong">
           Restaurant deleted. Its entries stay in the audit log.
         </p>
       )}
@@ -68,7 +68,7 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
         method="get"
         role="search"
         aria-label="Find restaurants"
-        className="card grid gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end"
+        className="card grid gap-3 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end"
       >
         <Field label="Search" name="q" defaultValue={query.q} placeholder="Name, owner email or mobile number" />
         <Select
@@ -89,15 +89,19 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
           defaultValue={query.sort}
           options={RESTAURANT_SORTS.map((s) => ({ value: s, label: SORT_LABEL[s] }))}
         />
-        <button className="btn">Apply</button>
+        <button className="btn">
+          <SearchIcon />
+          Apply
+        </button>
       </form>
 
-      <div className="card overflow-x-auto">
+      <div className="card overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
         <table className="w-full min-w-[960px] text-sm">
           <caption className="sr-only">
             Restaurants, page {query.page} of {pages}
           </caption>
-          <thead className="bg-mist text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          <thead className="bg-mist text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">
             <tr>
               {COLUMNS.map((column) => (
                 <th key={column} scope="col" className="px-4 py-3">
@@ -109,22 +113,22 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
           <tbody className="divide-y divide-line">
             {list.rows.length === 0 ? (
               <tr>
-                <td colSpan={COLUMNS.length} className="px-4 py-6 text-center text-neutral-500">
-                  No restaurants match.
+                <td colSpan={COLUMNS.length}>
+                  <EmptyState icon={<StoreIcon className="h-5 w-5" />}>No restaurants match.</EmptyState>
                 </td>
               </tr>
             ) : (
               list.rows.map((row) => (
-                <tr key={row.id}>
+                <tr key={row.id} className="transition-colors hover:bg-mist/60">
                   <td className="px-4 py-3">
                     <Link href={`/admin/restaurants/${row.id}`} className="font-medium text-ink hover:underline">
                       {row.name}
                     </Link>
-                    <p className="text-xs text-neutral-500">{row.slug}</p>
+                    <p className="font-mono text-xs text-neutral-600">{row.slug}</p>
                   </td>
                   <td className="px-4 py-3">
                     {row.ownerName ?? '—'}
-                    <p className="text-xs text-neutral-500">{row.ownerEmail ?? ''}</p>
+                    <p className="text-xs text-neutral-600">{row.ownerEmail ?? ''}</p>
                   </td>
                   <td className="px-4 py-3">
                     <StatusChip status={row.status} />
@@ -143,9 +147,8 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
             )}
           </tbody>
         </table>
-      </div>
-
-      <nav aria-label="Pages" className="flex items-center justify-between gap-3 text-sm">
+        </div>
+      <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line bg-mist/50 px-4 py-3 text-sm">
         {query.page > 1 ? (
           <Link href={here({ page: query.page - 1 })} className="btn-secondary">Previous page</Link>
         ) : (
@@ -160,6 +163,7 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
           <span />
         )}
       </nav>
+      </div>
     </div>
   )
 }

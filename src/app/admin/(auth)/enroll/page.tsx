@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { getAdminSession } from '@/lib/admin/auth'
 import { adminRequires2fa } from '@/lib/admin/config'
 import { createClient } from '@/lib/supabase/server'
+import { AdminBadge } from '../../(panel)/chips'
 import { EnrollForm } from './enroll-form'
 
 export const metadata: Metadata = { title: 'Turn on two-step login', robots: { index: false, follow: false } }
@@ -18,6 +19,7 @@ export default async function EnrollPage() {
   if (data && data.totp.length > 0) redirect('/admin/login/verify')
   return (
     <AuthShell
+      badge={<AdminBadge />}
       title="Turn on two-step login"
       subtitle="Servdeck admins sign in with a password and a 6-digit code from an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password."
       footer={
