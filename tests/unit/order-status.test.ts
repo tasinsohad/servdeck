@@ -152,7 +152,7 @@ describe('newArrivals', () => {
 })
 
 describe('applySnapshot', () => {
-  const tab = (id: string): TabSnapshot['tab'] => ({ id, openedAt: '2026-11-28T10:00:00.000Z', orders: [order()] })
+  const tab = (id: string): TabSnapshot['tab'] => ({ id, openedAt: '2026-11-28T10:00:00.000Z', orders: [order()], calls: [] })
   const snapshot = (now: string, current: TabSnapshot['tab']): TabSnapshot => ({ now, tab: current })
   const NOW = '2026-11-28T10:00:05.000Z'
 

@@ -55,6 +55,14 @@ beforeEach(() => {
 })
 
 describe('placeOrder', () => {
+  it('treats an over-long code as inactive without placing anything', async () => {
+    expect(await placeOrder('a'.repeat(65), REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])).toEqual({
+      ok: false,
+      error: 'inactive',
+    })
+    expect(state.placeCalls).toEqual([])
+  })
+
   it('prices the order from the menu and sends it to place_order', async () => {
     const result = await placeOrder(CODE, REQUEST, [
       { itemId: 'biryani', optionIds: ['large', 'raita'], qty: 2, note: ' no onions ', unitPrice: 1 },
@@ -191,14 +199,18 @@ describe('fetchTab', () => {
     expect(await fetchTab(CODE)).toEqual({ ok: true, snapshot: { now: '2026-01-01T00:00:00Z', tab: null } })
   })
 
-  it('reports an unknown code', async () => {
+  it('reports an unknown or disabled code as inactive', async () => {
     state.tab = null
-    expect(await fetchTab(CODE)).toEqual({ ok: false })
+    expect(await fetchTab(CODE)).toEqual({ ok: false, reason: 'inactive' })
+  })
+
+  it('reports an over-long code as inactive', async () => {
+    expect(await fetchTab('a'.repeat(65))).toEqual({ ok: false, reason: 'inactive' })
   })
 
   it('hides a failed read', async () => {
     state.tabError = { message: 'boom' }
-    expect(await fetchTab(CODE)).toEqual({ ok: false })
+    expect(await fetchTab(CODE)).toEqual({ ok: false, reason: 'failed' })
     expect(console.error).toHaveBeenCalled()
   })
 })

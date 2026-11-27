@@ -15,3 +15,11 @@ export function parseId(value: unknown): string | null {
   const parsed = uuid.safeParse(value)
   return parsed.success ? parsed.data.toLowerCase() : null
 }
+
+/** Real codes are 32 hex characters; anon actions never look up anything longer than this. */
+export const MAX_QR_CODE_LENGTH = 64
+
+/** A QR code reaching an anon server action (untrusted): a string of 1–64 characters, or null. */
+export function parseQrCode(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_QR_CODE_LENGTH ? value : null
+}

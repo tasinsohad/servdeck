@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { etaSchema, parseOpenTabs, parseTabSnapshot, rejectReasonSchema } from '@/lib/orders/schemas'
+import { etaSchema, parseOpenTabs, parseTabSnapshot, placedOrderSchema, rejectReasonSchema } from '@/lib/orders/schemas'
 
 const order = {
   id: 'o1',
@@ -92,5 +92,50 @@ describe('rejectReasonSchema', () => {
   it('allows 140 characters, counted like Postgres', () => {
     expect(rejectReasonSchema.safeParse('😀'.repeat(140)).success).toBe(true)
     expect(rejectReasonSchema.safeParse('😀'.repeat(141)).success).toBe(false)
+  })
+})
+
+describe('tab help calls', () => {
+  it("reads the tab's help calls", () => {
+    const snapshot = parseTabSnapshot({
+      now: 'x',
+      tab: {
+        id: 't1',
+        openedAt: 'x',
+        orders: [],
+        calls: [{ id: 'c1', type: 'water', status: 'claimed', createdAt: 'x', claimedAt: 'x', doneAt: null }],
+      },
+    })
+    expect(snapshot?.tab?.calls[0].status).toBe('claimed')
+  })
+
+  it('treats a tab without a calls list as having none', () => {
+    expect(parseTabSnapshot({ now: 'x', tab: { id: 't1', openedAt: 'x', orders: [] } })?.tab?.calls).toEqual([])
+  })
+
+  it('throws on a call status the app does not know', () => {
+    const calls = [{ id: 'c1', type: 'water', status: 'lost', createdAt: 'x', claimedAt: null, doneAt: null }]
+    expect(() => parseTabSnapshot({ now: 'x', tab: { id: 't1', openedAt: 'x', orders: [], calls } })).toThrow()
+  })
+})
+
+describe('order JSON the app refuses', () => {
+  it.each([
+    ['a negative total', { ...order, total: -1 }],
+    ['a fractional total', { ...order, total: 1.5 }],
+    ['round 0', { ...order, roundNo: 0 }],
+    ['a line with quantity 0', { ...order, items: [{ ...order.items[0], qty: 0 }] }],
+    ['a line without a name', { ...order, items: [{ ...order.items[0], nameEn: undefined }] }],
+    ['an order without lines', { ...order, items: undefined }],
+  ])('refuses %s', (_label, bad) => {
+    expect(() => parseTabSnapshot({ now: 'x', tab: { id: 't1', openedAt: 'x', orders: [bad] } })).toThrow()
+  })
+
+  it('refuses a placed-order reply without the duplicate flag', () => {
+    expect(placedOrderSchema.safeParse({ orderId: 'o1', status: 'placed' }).success).toBe(false)
+  })
+
+  it('refuses an open tab without its table label', () => {
+    expect(() => parseOpenTabs([{ id: 't1', openedAt: 'x', orders: [order] }])).toThrow()
   })
 })

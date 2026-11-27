@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { customerCallSchema } from '@/lib/help/schemas'
 
 // The order JSON of public.order_json() / get_tab_by_qr() / get_open_tabs(), and staff form input.
 // Money is integer poisha; timestamps are ISO strings from Postgres (microseconds included).
@@ -40,7 +41,13 @@ export const tabOrderSchema = z.object({
   items: z.array(orderLineSchema),
 })
 
-export const customerTabSchema = z.object({ id: z.string(), openedAt: timestamp, orders: z.array(tabOrderSchema) })
+export const customerTabSchema = z.object({
+  id: z.string(),
+  openedAt: timestamp,
+  orders: z.array(tabOrderSchema),
+  // Open and claimed help calls, plus calls done in the last 2 minutes (get_tab_by_qr). Missing = none.
+  calls: z.array(customerCallSchema).default([]),
+})
 
 export const tabSnapshotSchema = z.object({ now: timestamp, tab: customerTabSchema.nullable() })
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { GENERIC_ERROR, fail, parseId } from '@/lib/actions'
+import { GENERIC_ERROR, fail, parseId, parseQrCode } from '@/lib/actions'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -26,5 +26,16 @@ describe('parseId', () => {
 
   it.each(['', 'abc', '5f0c7a3e', 42, null, undefined])('rejects %s', (value) => {
     expect(parseId(value)).toBeNull()
+  })
+})
+
+describe('parseQrCode', () => {
+  it('accepts a code of up to 64 characters', () => {
+    expect(parseQrCode('aaaaaaaaaaaaaaaaaaaaaaaaaaaa1001')).toBe('aaaaaaaaaaaaaaaaaaaaaaaaaaaa1001')
+    expect(parseQrCode('x'.repeat(64))).toBe('x'.repeat(64))
+  })
+
+  it.each(['', 'x'.repeat(65), 42, null, undefined])('refuses %j', (value) => {
+    expect(parseQrCode(value)).toBeNull()
   })
 })

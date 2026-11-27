@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { fail, parseId } from '@/lib/actions'
+import { fail, parseId, parseQrCode } from '@/lib/actions'
 import { customerMenuSchema } from '@/lib/menu/parse'
 import { buildOrder } from '@/lib/orders/build'
 import { placeOrderRpcFailure, type FetchTabResult, type PlaceOrderResult } from '@/lib/orders/errors'
@@ -17,12 +17,13 @@ import { loadTab } from './load'
  * because place_order() looks the request up before it checks anything else (see existingOrderId).
  */
 export async function placeOrder(qrCode: string, requestId: string, lines: unknown): Promise<PlaceOrderResult> {
-  if (typeof qrCode !== 'string') return { ok: false, error: 'inactive' }
+  const code = parseQrCode(qrCode)
+  if (!code) return { ok: false, error: 'inactive' }
   const id = parseId(requestId)
   if (!id) return { ok: false, error: 'invalid' }
 
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('get_menu_by_qr', { p_code: qrCode })
+  const { data, error } = await supabase.rpc('get_menu_by_qr', { p_code: code })
   if (error) {
     fail('read menu for order', error)
     return { ok: false, error: 'failed' }
@@ -38,14 +39,14 @@ export async function placeOrder(qrCode: string, requestId: string, lines: unkno
   if (built && !built.ok && built.reason === 'invalid') return { ok: false, error: 'invalid' }
   if (!built || !built.ok) {
     // Nothing orderable now. A retry of an order that already went through still succeeds.
-    const existing = await existingOrderId(qrCode, id)
+    const existing = await existingOrderId(code, id)
     if (existing) return { ok: true, orderId: existing }
     if (!built) return { ok: false, error: 'paused' }
     return { ok: false, error: 'lines', problems: built.reason === 'lines' ? built.problems : [] }
   }
 
   const { data: placed, error: placeError } = await createAdminClient().rpc('place_order', {
-    p_code: qrCode,
+    p_code: code,
     p_request_id: id,
     p_lines: built.lines.map((line) => line.payload),
   })
@@ -79,14 +80,15 @@ async function existingOrderId(qrCode: string, requestId: string): Promise<strin
   return result.success && result.data.duplicate ? result.data.orderId : null
 }
 
-/** The customer's tab, polled by My table. { ok: false } when the code stopped working or the read failed. */
+/** The customer's tab, polled by My table and the Help button. Says whether the code stopped working or the read failed. */
 export async function fetchTab(qrCode: string): Promise<FetchTabResult> {
-  if (typeof qrCode !== 'string') return { ok: false }
+  const code = parseQrCode(qrCode)
+  if (!code) return { ok: false, reason: 'inactive' }
   try {
-    const snapshot = await loadTab(qrCode)
-    return snapshot ? { ok: true, snapshot } : { ok: false }
+    const snapshot = await loadTab(code)
+    return snapshot ? { ok: true, snapshot } : { ok: false, reason: 'inactive' }
   } catch (error) {
     fail('read tab', error instanceof Error ? error : { message: String(error) })
-    return { ok: false }
+    return { ok: false, reason: 'failed' }
   }
 }

@@ -53,3 +53,21 @@ describe('staffOrderError', () => {
     expect(staffOrderError({ message: 'constructor' })).toBeNull()
   })
 })
+
+describe('staffOrderError for help calls, push and closing', () => {
+  it.each([
+    'call_not_found',
+    'call_not_open',
+    'call_not_claimed',
+    'call_not_yours',
+    'call_finished',
+    'tab_nothing_to_pay',
+    'tab_has_payable_orders',
+    'invalid_on_shift',
+    'invalid_subscription',
+  ])('explains %s', (message) => {
+    const text = staffOrderError({ code: 'P0001', message })
+    expect(text).toEqual(expect.any(String))
+    expect(text).not.toBe(message)
+  })
+})
