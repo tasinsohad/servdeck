@@ -1,0 +1,249 @@
+import type { Metadata } from 'next'
+import Image from 'next/image'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { TextArea } from '@/components/field'
+import { requireAdmin } from '@/lib/admin/auth'
+import { auditActionLabel, describeChange, formatDhaka, STATUS_LABEL } from '@/lib/admin/format'
+import { loadRestaurantDetail } from '@/lib/admin/load'
+import type { RestaurantDetail } from '@/lib/admin/schemas'
+import { usageRows, usageTone } from '@/lib/admin/usage'
+import { parseId } from '@/lib/actions'
+import { publicImageUrl } from '@/lib/images'
+import { formatTaka } from '@/lib/money'
+import { STAFF_STATUS_LABEL } from '@/lib/orders/status'
+import { AdminActionForm } from '../../admin-action-form'
+import { PlanChip, StatusChip } from '../../chips'
+import { AccountActions } from './account-actions'
+import { addNote } from './actions'
+import { StaffTable } from './staff-table'
+
+export const metadata: Metadata = { title: 'Restaurant' }
+
+const CARD = 'card p-4 sm:p-6'
+const H2 = 'text-base font-semibold'
+
+function Item({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{label}</dt>
+      <dd className="mt-0.5 text-sm tabular-nums text-ink">{value}</dd>
+    </div>
+  )
+}
+
+function orderingText(d: RestaurantDetail): string {
+  if (d.settings.orderingLocked) return 'Paused by Servdeck'
+  return d.settings.orderingPaused ? 'Paused by the restaurant' : 'Taking orders'
+}
+
+export default async function RestaurantDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const admin = await requireAdmin()
+  const { id } = await params
+  const restaurantId = parseId(id)
+  if (!restaurantId) notFound()
+  const d = await loadRestaurantDetail(restaurantId)
+  if (!d) notFound()
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {d.logoPath && (
+            <Image
+              src={publicImageUrl(d.logoPath)}
+              alt={`${d.name} logo`}
+              width={48}
+              height={48}
+              className="h-12 w-12 rounded-lg border border-line object-contain"
+            />
+          )}
+          <div className="min-w-0">
+            <h1 className="page-title truncate">{d.name}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-neutral-500">
+              <StatusChip status={d.status} testId="restaurant-status" />
+              <PlanChip plan={d.plan} />
+              <span>Signed up {formatDhaka(d.createdAt, false)}</span>
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/admin/audit?restaurant=${d.id}`} className="btn-secondary">Audit log for this restaurant</Link>
+          <Link href="/admin/restaurants" className="btn-secondary">All restaurants</Link>
+        </div>
+      </div>
+
+      {d.status !== 'active' && (
+        <p role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {STATUS_LABEL[d.status]}
+          {d.statusChangedAt ? ` since ${formatDhaka(d.statusChangedAt)}` : ''}
+          {d.statusReason ? ` — ${d.statusReason}` : ''}. Staff can&apos;t use Servdeck and customers see “temporarily
+          unavailable”.
+        </p>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-6">
+          <section aria-label="Profile" className={CARD}>
+            <h2 className={H2}>Profile</h2>
+            <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+              <Item label="Owner" value={d.owner?.name ?? 'No owner account'} />
+              <Item label="Owner email" value={d.owner?.email ?? '—'} />
+              <Item label="Owner last sign-in" value={formatDhaka(d.owner?.lastSignInAt ?? null)} />
+              <Item label="Web address" value={d.slug} />
+              <Item label="Default wait" value={`${d.settings.defaultWaitMinutes} minutes`} />
+              <Item label="Waiter confirms first order" value={d.settings.confirmFirstOrder ? 'Yes' : 'No'} />
+              <Item label="Ordering" value={orderingText(d)} />
+              <Item label="AI menu import" value={d.settings.aiImportEnabled ? 'On' : 'Off'} />
+            </dl>
+          </section>
+
+          <section aria-label="Usage and limits" className={CARD}>
+            <h2 className={H2}>Usage and limits</h2>
+            <ul className="mt-4 space-y-3">
+              {usageRows(d.usage, d.limits).map((row) => (
+                <li key={row.kind}>
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span>{row.label}</span>
+                    <span className="tabular-nums text-neutral-600">
+                      {row.used} of {row.max}
+                    </span>
+                  </div>
+                  <div aria-hidden className="mt-1 h-2 rounded-full bg-mist">
+                    <div className={`h-2 rounded-full ${usageTone(row.percent)}`} style={{ width: `${row.percent}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-neutral-500">
+              AI menu imports: up to {d.limits.aiImportsPerMonth} a month (counted once AI import is available).
+            </p>
+          </section>
+
+          <section aria-label="Staff" className="card overflow-hidden">
+            <h2 className={`${H2} px-4 pt-4 sm:px-6 sm:pt-6`}>Staff</h2>
+            <div className="mt-3">
+              <StaffTable staff={d.staff} />
+            </div>
+          </section>
+
+          <section aria-label="Tables and menu" className={CARD}>
+            <h2 className={H2}>Tables and menu</h2>
+            <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-4">
+              <Item label="Active tables" value={`${d.tables.active} of ${d.tables.total}`} />
+              <Item label="Categories" value={String(d.menu.categories)} />
+              <Item label="Dishes" value={String(d.menu.dishes)} />
+              <Item label="Unavailable now" value={String(d.menu.unavailable)} />
+            </dl>
+            {d.menu.byCategory.length > 0 && (
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {d.menu.byCategory.map((category, i) => (
+                  <li key={`${category.name}-${i}`} className="chip bg-mist text-neutral-700">
+                    {category.name} · {category.dishes}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-label="Orders" className={CARD}>
+            <h2 className={H2}>Orders</h2>
+            <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <Item label="Orders today" value={String(d.today.orders)} />
+              <Item label="Paid today" value={formatTaka(d.today.revenue)} />
+              <Item label="Open tables" value={String(d.today.openTabs)} />
+              <Item label="Open help calls" value={String(d.today.openCalls)} />
+            </dl>
+            {d.recentOrders.length === 0 ? (
+              <p className="mt-4 text-sm text-neutral-500">No orders yet.</p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead className="bg-mist text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <tr>
+                      <th scope="col" className="px-4 py-3">Order</th>
+                      <th scope="col" className="px-4 py-3">Placed</th>
+                      <th scope="col" className="px-4 py-3">Table</th>
+                      <th scope="col" className="px-4 py-3">Round</th>
+                      <th scope="col" className="px-4 py-3">Status</th>
+                      <th scope="col" className="px-4 py-3 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {d.recentOrders.map((order) => (
+                      <tr key={order.id}>
+                        <td className="px-4 py-3 tabular-nums">#{order.orderNo}</td>
+                        <td className="px-4 py-3 tabular-nums">{formatDhaka(order.placedAt)}</td>
+                        <td className="px-4 py-3">{order.tableLabel}</td>
+                        <td className="px-4 py-3 tabular-nums">{order.roundNo}</td>
+                        <td className="px-4 py-3">{STAFF_STATUS_LABEL[order.status]}</td>
+                        <td className="px-4 py-3 text-right tabular-nums">{formatTaka(order.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section aria-label="Internal notes" className={`${CARD} space-y-4`}>
+            <div>
+              <h2 className={H2}>Internal notes</h2>
+              <p className="text-sm text-neutral-500">Only Servdeck admins see these.</p>
+            </div>
+            <AdminActionForm label="Add note" tone="primary" reason={false} action={addNote.bind(null, d.id)}>
+              <TextArea label="Note" name="body" rows={3} maxLength={2000} required />
+            </AdminActionForm>
+            {d.notes.length === 0 ? (
+              <p className="text-sm text-neutral-500">No notes yet.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {d.notes.map((note) => (
+                  <li key={note.id} className="py-3">
+                    <p className="whitespace-pre-wrap text-sm text-ink">{note.body}</p>
+                    <p className="mt-1 text-xs text-neutral-500">
+                      {note.adminEmail} · {formatDhaka(note.createdAt)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-label="Recent admin activity" className={CARD}>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className={H2}>Recent admin activity</h2>
+              <Link href={`/admin/audit?restaurant=${d.id}`} className="text-sm font-medium text-brand hover:underline">
+                See all
+              </Link>
+            </div>
+            {d.audit.length === 0 ? (
+              <p className="mt-3 text-sm text-neutral-500">No admin actions yet.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line">
+                {d.audit.map((entry) => {
+                  const change = describeChange(entry.before, entry.after)
+                  return (
+                    <li key={entry.id} className="py-3 text-sm">
+                      <p>
+                        <span className="font-medium text-ink">{auditActionLabel(entry.action)}</span>
+                        <span className="text-neutral-500"> · {entry.adminEmail ?? 'unknown admin'}</span>
+                      </p>
+                      {entry.reason && <p className="text-neutral-700">{entry.reason}</p>}
+                      {change && <p className="text-xs text-neutral-500">{change}</p>}
+                      <p className="text-xs tabular-nums text-neutral-500">{formatDhaka(entry.createdAt)}</p>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <aside aria-label="Account actions" className="space-y-6">
+          <AccountActions detail={d} role={admin.role} />
+        </aside>
+      </div>
+    </div>
+  )
+}

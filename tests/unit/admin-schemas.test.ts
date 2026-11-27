@@ -134,6 +134,7 @@ const DETAIL = {
   recentOrders: [
     {
       id: "o1",
+      orderNo: 7,
       roundNo: 1,
       status: "served",
       total: 25000,

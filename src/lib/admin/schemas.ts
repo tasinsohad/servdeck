@@ -181,6 +181,7 @@ export const restaurantDetailSchema = z.object({
   recentOrders: z.array(
     z.object({
       id: z.string(),
+      orderNo: count,
       roundNo: count,
       status: z.enum(ORDER_STATUSES),
       total: count,
