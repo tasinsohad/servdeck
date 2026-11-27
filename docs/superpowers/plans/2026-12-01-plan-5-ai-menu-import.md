@@ -5098,6 +5098,71 @@ git commit -m "feat: admin overview and restaurant detail show AI menu imports t
 Append to `README.md`:
 
 ```markdown
+
+## Addendum A — AI provider settings in the admin panel (user request, binding)
+
+User: "add the config to admin side so that i can toggle that on off and add key from any providers like
+anthropic, open ai, google, nvidia nim, open router, grok, custom etc".
+
+This replaces "the key lives only in `.env.local`". Build it as **Task 5A** (after Task 5, before Task 6) and adjust
+Tasks 5, 6, 9 and 10 to read the provider from it. Everything in Plan 5 not contradicted here stands.
+
+### Settings (database, owner admins only)
+- New migration `202612010001xx_ai_provider_settings.sql`: single-row table `public.ai_settings`
+  (`id boolean primary key default true check (id)`, `enabled boolean not null default false` — the **platform-wide AI
+  import switch**, `provider text not null default 'anthropic' check (provider in ('anthropic','openai','google',
+  'nvidia','openrouter','xai','custom'))`, `model text` (1–120 chars), `base_url text` (https only, ≤ 300),
+  `key_secret_id uuid` (a Supabase **Vault** secret), `key_last4 text`, `updated_at`, `updated_by`). RLS on, no
+  policies, `revoke all … from public, anon, authenticated` — browsers can never read it.
+- The **API key is stored encrypted in Supabase Vault** (`vault.create_secret` / `vault.update_secret`, name
+  `servdeck_ai_key`), never in a normal column, never returned to the browser after saving (the UI shows only
+  "Key saved · ends in 1a2b"), never logged, never written to the audit log.
+- Service-role-only definer RPCs, each checking the acting admin is an **owner** via Plan 6's `admin_actor` and writing
+  one audit row (no key material): `admin_set_ai_settings(p_admin_id, p_enabled, p_provider, p_model, p_base_url,
+  p_reason, p_ip)`, `admin_set_ai_key(p_admin_id, p_key, p_reason, p_ip)` (validates 10–500 printable chars, stores in
+  Vault, keeps the last 4), `admin_clear_ai_key(...)`. `admin_get_settings()` (Plan 6) gains an `ai` object WITHOUT the
+  key: `{enabled, provider, model, baseUrl, keySaved, keyLast4, updatedAt}`.
+- Server-only runtime read `ai_runtime_config()` (service_role only) returns provider, model, base URL, enabled and the
+  decrypted key from `vault.decrypted_secrets` — called only from `src/lib/ai/config.ts`.
+- pgTAP: support admins refused; anon/authenticated have no access to the table or functions; the key round-trips
+  through Vault and `admin_get_settings()` never contains it; audit rows contain no key; enabled=false blocks
+  `create_menu_import` (the existing per-restaurant switch and monthly limit still apply on top).
+- `ANTHROPIC_API_KEY` in the environment becomes an optional **fallback** used only when no key is saved in the panel
+  and the provider is `anthropic` (handy for local dev); `SERVDECK_FAKE_AI=1` still wins outside production.
+
+### Providers (`src/lib/ai/providers/*`, server-only)
+One interface `MenuReader.read(images, prompt) → ExtractedMenu | failure`, two adapters:
+1. **Anthropic** — exactly Plan 5 Task 5's Claude call (`@anthropic-ai/sdk`, `claude-opus-5-5` default model,
+   structured output, refusal fallback, error mapping). Model field overridable from the panel.
+2. **OpenAI-compatible** — used for `openai`, `google`, `nvidia`, `openrouter`, `xai`, `custom`, via `fetch` to
+   `POST {baseUrl}/chat/completions` with `Authorization: Bearer <key>`, the photos as `image_url` data URLs, the same
+   system prompt, and `response_format: { type: 'json_object' }` (omit it for providers that reject it, retrying once
+   without). The reply is parsed with the same zod `extractedMenuSchema`; if parsing fails, one repair request
+   ("return only valid JSON for this schema"), then `failed`. Default base URLs (editable): openai
+   `https://api.openai.com/v1`, google `https://generativelanguage.googleapis.com/v1beta/openai`, nvidia
+   `https://integrate.api.nvidia.com/v1`, openrouter `https://openrouter.ai/api/v1`, xai `https://api.x.ai/v1`;
+   custom requires one. The admin types the **model name** (placeholder examples only — never hard-code other vendors'
+   model ids as defaults; the model must support image input). Timeouts/status mapping as Plan 5 (`busy` /
+   `unavailable` / `failed` / `too_long`); never store or show the provider's raw text or the key.
+   Base URL rules: `https:` only; in production refuse localhost, link-local and private-network hosts (SSRF).
+- Record `provider` and served `model` on each import with token usage when the provider returns it.
+
+### Admin UI (Plan 6 settings page, owner only; restyle brief)
+Section **"AI menu import"** on `/admin/settings`: the on/off switch; provider select (Anthropic, OpenAI, Google
+Gemini, NVIDIA NIM, OpenRouter, xAI Grok, Custom OpenAI-compatible); model; base URL (shown for Custom, "Advanced"
+override for others); API key as a write-only password field with **Save key**, **Replace**, **Remove**;
+**Test connection** (a tiny text-only request with the saved settings, showing "Connected" or a short reason —
+"Wrong key", "Model not found", "Can't reach the server" — never the raw response); a reason field for audited saves.
+Support admins see the section read-only (without key details beyond "saved / not saved").
+The manager's "Import from photo" button and the admin overview's AI numbers respect the platform switch.
+
+### Tests
+Unit: provider registry (default base URLs, validation, SSRF rules), the OpenAI-compatible adapter with a stand-in
+`fetch` (success, json repair, 401 → unavailable, 429 → busy, timeout → busy, non-JSON → failed), config precedence
+(panel key > env fallback > fake in dev > null). e2e (fake reader): an owner admin saves provider + model + a dummy
+key (never a real one), sees "Key saved · ends in …", toggles AI import off → the manager's Import button is gone →
+on again. No automated test calls any real provider.
+
 ## AI menu import
 
 - Managers open **Menu → Import from photo** and upload 1–5 photos of the printed menu (JPEG, PNG or WebP, up to 4 MB each). The browser sends them one per request (Vercel caps a request at 4.5 MB) into `<restaurant>/imports/` of `menu-images`, then lands on a progress page that checks the import every 3 seconds.
