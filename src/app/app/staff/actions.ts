@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { newTempPassword } from '@/lib/codes'
+import { issueTempPassword } from '@/lib/staff/accounts'
 import { staffLoginEmail } from '@/lib/phone'
 import { staffAccountSchema } from '@/lib/validation'
 import { firstIssue, type FormState } from '@/lib/forms'
@@ -82,15 +83,14 @@ export async function resetStaffPassword(staffId: string, _prev: ResetState, _fo
   if (member.is_owner) return { error: "The restaurant owner's password can't be reset here" }
   if (!member.phone) return { error: 'This account signs in with email and manages its own password' }
 
-  const tempPassword = newTempPassword()
   const admin = createAdminClient()
-  const { error: authError } = await admin.auth.admin.updateUserById(member.user_id, { password: tempPassword })
-  if (authError) return { error: fail('updateUserById', authError) }
+  const issued = await issueTempPassword(admin, member.user_id)
+  if (!issued.ok) return { error: issued.error }
   const { error: flagError } = await admin.from('staff').update({ must_change_password: true }).eq('id', id)
   if (flagError) return { error: fail('flag must_change_password', flagError) }
 
   revalidatePath('/app/staff')
-  return { message: 'Password reset. New temporary password:', tempPassword }
+  return { message: 'Password reset. New temporary password:', tempPassword: issued.tempPassword }
 }
 
 // useActionState passes (prev, formData) after the bound arguments; both are unused here

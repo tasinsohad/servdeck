@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { addFirstTable, openStaffSession, signUpManager } from './helpers'
+import { addFirstTable, createStaff, logIn, openStaffSession, signUpManager } from './helpers'
 import { logInAndEnrol, openRestaurant, removePlatformAdmin, seedPlatformAdmin, type SeededAdmin } from './admin-helpers'
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -74,6 +74,38 @@ test('plan limits stop the manager at the cap with a clear message', async () =>
   await expect(add.getByRole('alert')).toHaveText(
     'Your plan allows 1 active table. Turn off a table you no longer use, or contact Servdeck support for more.',
   )
+})
+
+test('an owner admin resets a staff password, deactivates the account and releases its number', async ({ browser }) => {
+  const { mobile } = await createStaff(manager, 'Rina Releasable', 'waiter')
+  await openRestaurant(admin, restaurantName)
+  const row = admin.getByRole('row').filter({ hasText: 'Rina Releasable' })
+  await row.getByText('Manage Rina Releasable').click()
+
+  const reset = admin.getByRole('form', { name: 'Reset password: Rina Releasable' })
+  await reset.getByLabel('Reason').fill('Forgot it (e2e)')
+  admin.once('dialog', (dialog) => dialog.accept())
+  await reset.getByRole('button', { name: 'Reset password: Rina Releasable' }).click()
+  const temp = await reset.getByLabel('Temporary password', { exact: true }).inputValue()
+  expect(temp).toMatch(/^[A-Za-z0-9]{10}$/)
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await logIn(page, mobile, temp)
+  await expect(page.getByLabel('New password', { exact: true })).toBeVisible()
+  await context.close()
+
+  const deactivate = admin.getByRole('form', { name: 'Deactivate: Rina Releasable' })
+  await deactivate.getByLabel('Reason').fill('Left the restaurant (e2e)')
+  admin.once('dialog', (dialog) => dialog.accept())
+  await deactivate.getByRole('button', { name: 'Deactivate: Rina Releasable' }).click()
+  await expect(row.getByText('Deactivated', { exact: true })).toBeVisible()
+
+  const release = admin.getByRole('form', { name: 'Release number: Rina Releasable' })
+  if (!(await release.isVisible())) await row.getByText('Manage Rina Releasable').click()
+  await release.getByLabel('Reason').fill('Number moving (e2e)')
+  admin.once('dialog', (dialog) => dialog.accept())
+  await release.getByRole('button', { name: 'Release number: Rina Releasable' }).click()
+  await expect(admin.getByRole('row').filter({ hasText: 'Rina Releasable' })).toHaveCount(0)
 })
 
 test('a support admin can read and export, but not change the account', async ({ browser, request }) => {

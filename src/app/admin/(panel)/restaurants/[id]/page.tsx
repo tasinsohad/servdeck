@@ -16,6 +16,7 @@ import { AdminActionForm } from '../../admin-action-form'
 import { PlanChip, StatusChip } from '../../chips'
 import { AccountActions } from './account-actions'
 import { addNote } from './actions'
+import { OwnerLogin } from './owner-login'
 import { StaffTable } from './staff-table'
 
 export const metadata: Metadata = { title: 'Restaurant' }
@@ -123,7 +124,7 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
           <section aria-label="Staff" className="card overflow-hidden">
             <h2 className={`${H2} px-4 pt-4 sm:px-6 sm:pt-6`}>Staff</h2>
             <div className="mt-3">
-              <StaffTable staff={d.staff} />
+              <StaffTable restaurantId={d.id} staff={d.staff} role={admin.role} />
             </div>
           </section>
 
@@ -241,6 +242,7 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
         </div>
 
         <aside aria-label="Account actions" className="space-y-6">
+          <OwnerLogin detail={d} role={admin.role} />
           <AccountActions detail={d} role={admin.role} />
         </aside>
       </div>
