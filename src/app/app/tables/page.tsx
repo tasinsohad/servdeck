@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { sortByLabel } from '@/lib/tables'
+import { requestSiteUrl, tableQr } from '@/lib/site-server'
 import { AddTablesForm } from './add-tables-form'
 import { TableRow } from './table-row'
 
@@ -13,10 +14,13 @@ export default async function TablesPage() {
     .select('id, label, qr_code, active')
     .eq('restaurant_id', staff.restaurantId)
   if (error) throw error
-  const tables = sortByLabel(data)
+  const base = await requestSiteUrl()
+  const tables = await Promise.all(
+    sortByLabel(data).map(async (table) => ({ ...table, qr: await tableQr(table.qr_code, base) })),
+  )
 
   return (
-    <section className="max-w-3xl space-y-6">
+    <section className="max-w-4xl space-y-6">
       <div className="flex items-center gap-4">
         <h1 className="text-xl font-semibold">Tables</h1>
         {tables.length > 0 && (
@@ -32,7 +36,7 @@ export default async function TablesPage() {
             <tr className="border-b">
               <th className="py-2 pr-4">Label</th>
               <th className="py-2 pr-4">Status</th>
-              <th className="py-2 pr-4">Customer page</th>
+              <th className="py-2 pr-4">QR code</th>
               <th className="py-2">Actions</th>
             </tr>
           </thead>

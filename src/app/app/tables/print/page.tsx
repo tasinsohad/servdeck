@@ -1,10 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import QRCode from 'qrcode'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { sortByLabel } from '@/lib/tables'
-import { tableUrl } from '@/lib/site'
+import { requestSiteUrl, tableQr } from '@/lib/site-server'
 import { publicImageUrl } from '@/lib/images'
 import { PrintButton } from './print-button'
 
@@ -18,12 +17,9 @@ export default async function PrintQrCodesPage() {
     .eq('active', true)
   if (error) throw error
 
+  const base = await requestSiteUrl()
   const cards = await Promise.all(
-    sortByLabel(data).map(async (table) => {
-      const url = tableUrl(table.qr_code)
-      const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })
-      return { ...table, url, svg }
-    }),
+    sortByLabel(data).map(async (table) => ({ ...table, ...(await tableQr(table.qr_code, base)) })),
   )
 
   const logoUrl = staff.restaurantLogoPath ? publicImageUrl(staff.restaurantLogoPath) : null

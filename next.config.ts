@@ -7,7 +7,9 @@ if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_SUPABASE_U
 const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Development only: let phones on the same Wi-Fi load the dev server at the Mac's private address
+  // (e.g. http://192.168.0.230:3000), which QR codes printed from that address point to.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", "*.local"],
   turbopack: {
     rules: {
       "*.css": {
