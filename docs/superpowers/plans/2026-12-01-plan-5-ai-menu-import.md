@@ -5163,6 +5163,30 @@ Unit: provider registry (default base URLs, validation, SSRF rules), the OpenAI-
 key (never a real one), sees "Key saved · ends in …", toggles AI import off → the manager's Import button is gone →
 on again. No automated test calls any real provider.
 
+
+## Addendum B — Plan 6 final-review requirements for Plan 5 (binding)
+
+1. Import photos go in a **private bucket `menu-imports`** (not `menu-images`, and do not loosen the
+   `can_upload_menu_image` `items|logo` regex). Its policy uses `manages_storage_folder` (suspension-aware) and its
+   own size/type limits; photos are deleted after apply/discard/failure.
+2. Plan 6's orphan sweep (`admin_orphan_objects`) covers `menu-images` only — never touches `menu-imports`. If an
+   import-photo cleanup sweep is added, it must keep photos of imports still `pending|processing|ready`.
+3. Delete-permanently (`admin_begin_restaurant_delete` / `admin_finish_restaurant_delete` and the server action) must
+   also list and remove the restaurant's `menu-imports` objects and guard on them; `menu_imports.restaurant_id`
+   references `restaurants` **on delete cascade**.
+4. Import photos do **not** count toward the menu-photo storage quota (separate bucket); cap them per import
+   (≤ 5 × 4 MB) and per restaurant (≤ 1 import in progress).
+5. `menu_imports` RLS uses `is_staff_of` / `is_manager_of`; every import RPC goes through `acting_staff_id` (so a
+   suspended restaurant can't import).
+6. Vault key: never include the key or its secret id in `admin_get_settings()` — its output is written into the
+   insert-only audit log by `admin_update_settings`. The AI-settings audit rows carry only
+   `{ enabled, provider, model, baseUrlSet, keySet, keyLast4 }`. Functions that read `vault.decrypted_secrets` are
+   service-role only and never reachable from `get_public_settings()`.
+7. The platform AI switch (`ai_settings.enabled`) **defaults to false**, so nothing turns on until an owner enables it.
+8. SSRF for the custom provider and "Test connection": https only; resolve the host and refuse private, loopback,
+   link-local (incl. 169.254.169.254) and metadata ranges in production; no redirects followed; 10 s timeout for the
+   test call.
+
 ## AI menu import
 
 - Managers open **Menu → Import from photo** and upload 1–5 photos of the printed menu (JPEG, PNG or WebP, up to 4 MB each). The browser sends them one per request (Vercel caps a request at 4.5 MB) into `<restaurant>/imports/` of `menu-images`, then lands on a progress page that checks the import every 3 seconds.
