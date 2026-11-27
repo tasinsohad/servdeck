@@ -3,8 +3,11 @@
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { adminFor, requestIp } from '@/lib/admin/auth'
+import { recordAdminAction } from '@/lib/admin/audit'
 import { adminRpcFailure } from '@/lib/admin/errors'
-import { checkbox, limitFields, settingsFormSchema } from '@/lib/admin/forms'
+import { checkbox, limitFields, reasonSchema, settingsFormSchema } from '@/lib/admin/forms'
+import { orphanListSchema } from '@/lib/admin/schemas'
+import { removeStorageObjects } from '@/lib/admin/storage'
 import { firstIssue, formValues } from '@/lib/forms'
 import type { AdminFormState } from '../admin-action-form'
 
@@ -39,4 +42,28 @@ export async function updatePlatformSettings(_prev: AdminFormState, form: FormDa
   revalidatePath('/signup')
   revalidatePath('/login')
   return { message: 'Settings saved.' }
+}
+
+/** Owner admins: remove menu-images files older than a day that no dish or logo uses (up to 1000 per run). */
+export async function sweepOrphanFiles(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const gate = await adminFor('sweep_storage')
+  if (!gate.ok) return { error: gate.error }
+  const reason = reasonSchema.safeParse(form.get('reason') ?? '')
+  if (!reason.success) return { error: firstIssue(reason.error), values: formValues(form) }
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc('admin_orphan_objects', { p_admin_id: gate.admin.userId })
+  if (error) return { error: adminRpcFailure('admin_orphan_objects', error) }
+  const paths = orphanListSchema.parse(data)
+  if (paths.length === 0) return { message: 'No orphan files found.' }
+  const result = await removeStorageObjects(admin, paths)
+  const auditError = await recordAdminAction(
+    gate.admin.userId,
+    'storage_swept',
+    { reason: reason.data, after: { found: paths.length, removed: result.removed } },
+    await requestIp(),
+  )
+  if (!result.ok) return { error: `Removed ${result.removed} of ${paths.length} files, then storage refused. Run it again.` }
+  if (auditError) return { error: `Removed ${result.removed} files, but the audit entry failed: ${auditError}` }
+  const more = paths.length === 1000 ? ' There may be more: run it again.' : ''
+  return { message: `Removed ${result.removed} orphan file${result.removed === 1 ? '' : 's'}.${more}` }
 }

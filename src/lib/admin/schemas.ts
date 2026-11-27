@@ -234,3 +234,6 @@ export const staffTargetSchema = z.object({
   phone: z.string(),
   role: z.enum(['manager', 'kitchen', 'waiter']),
 })
+
+/** admin_orphan_objects(): menu-images paths nothing uses. */
+export const orphanListSchema = z.array(z.string())

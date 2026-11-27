@@ -140,11 +140,7 @@ export function GroupEditor({ dishId, group }: { dishId: string; group: GroupDat
         ))}
       </ul>
       <AddOptionForm dishId={dishId} groupId={group.id} />
-      <form action={deleteOptionGroup.bind(null, dishId, group.id)}>
-        <ConfirmSubmit message={`Delete the ${group.name_en} group and its options?`} className="btn-danger">
-          Delete group
-        </ConfirmSubmit>
-      </form>
+      <DeleteGroupForm dishId={dishId} group={group} />
     </section>
   )
 }
@@ -169,9 +165,7 @@ function OptionRow({ dishId, option }: { dishId: string; option: OptionData }) {
         <button disabled={pending} className="btn-secondary">Save option</button>
       </form>
       <FormMessage state={state} />
-      <form action={deleteOption.bind(null, dishId, option.id)} className="mt-1">
-        <button className="btn-danger">Delete option</button>
-      </form>
+      <DeleteOptionForm dishId={dishId} optionId={option.id} />
     </div>
   )
 }
@@ -186,6 +180,28 @@ function AddOptionForm({ dishId, groupId }: { dishId: string; groupId: string })
       <div className="sm:col-span-4">
         <FormMessage state={state} />
       </div>
+    </form>
+  )
+}
+
+function DeleteGroupForm({ dishId, group }: { dishId: string; group: GroupData }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(deleteOptionGroup.bind(null, dishId, group.id), {})
+  return (
+    <form action={formAction} className="space-y-2">
+      <ConfirmSubmit message={`Delete the ${group.name_en} group and its options?`} className="btn-danger" disabled={pending}>
+        Delete group
+      </ConfirmSubmit>
+      {state.error && <FormMessage state={{ error: state.error }} />}
+    </form>
+  )
+}
+
+function DeleteOptionForm({ dishId, optionId }: { dishId: string; optionId: string }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(deleteOption.bind(null, dishId, optionId), {})
+  return (
+    <form action={formAction} className="mt-1 space-y-2">
+      <button disabled={pending} className="btn-danger">Delete option</button>
+      {state.error && <FormMessage state={{ error: state.error }} />}
     </form>
   )
 }

@@ -1027,6 +1027,10 @@ export type Database = {
         Args: { p_email: string; p_ip?: string };
         Returns: boolean;
       };
+      admin_orphan_objects: {
+        Args: { p_admin_id: string; p_limit?: number };
+        Returns: Json;
+      };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_record: {
         Args: {
@@ -1151,6 +1155,7 @@ export type Database = {
         Returns: undefined;
       };
       call_help: { Args: { p_code: string; p_type: string }; Returns: Json };
+      can_upload_menu_image: { Args: { p_name: string }; Returns: boolean };
       claim_help_call: { Args: { p_call_id: string }; Returns: undefined };
       clear_must_change_password: {
         Args: Record<PropertyKey, never>;
@@ -1186,6 +1191,7 @@ export type Database = {
       get_menu_by_qr: { Args: { p_code: string }; Returns: Json };
       get_open_tabs: { Args: { p_restaurant_id: string }; Returns: Json };
       get_public_settings: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_storage_usage: { Args: { p_restaurant_id: string }; Returns: Json };
       get_tab_by_qr: { Args: { p_code: string }; Returns: Json };
       get_table_by_qr: {
         Args: { p_code: string };
@@ -1247,6 +1253,10 @@ export type Database = {
         Returns: undefined;
       };
       set_my_on_shift: { Args: { p_on_shift: boolean }; Returns: undefined };
+      storage_used_bytes: {
+        Args: { p_restaurant_id: string };
+        Returns: number;
+      };
       take_escalations: { Args: Record<PropertyKey, never>; Returns: Json };
       write_admin_audit: {
         Args: {

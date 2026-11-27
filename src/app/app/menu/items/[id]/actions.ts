@@ -7,6 +7,7 @@ import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
 import { fail, parseId } from '@/lib/actions'
 import { readImage } from '@/lib/images'
 import { removeImage, uploadImage } from '@/lib/storage'
+import { storageFullMessage } from '@/lib/limits'
 import {
   DISH_FIELDS,
   GROUP_FIELDS,
@@ -75,7 +76,11 @@ export async function uploadDishPhoto(itemId: string, _prev: FormState, form: Fo
   if (!dish) return { error: DISH_NOT_FOUND }
 
   const uploaded = await uploadImage(supabase, staff.restaurantId, 'items', image)
-  if (!uploaded.ok) return { error: fail('upload dish photo', { message: uploaded.message }) }
+  if (!uploaded.ok) {
+    return {
+      error: uploaded.quotaMb ? storageFullMessage(uploaded.quotaMb) : fail('upload dish photo', { message: uploaded.message }),
+    }
+  }
 
   const { data, error } = await supabase
     .from('menu_items')
@@ -93,11 +98,12 @@ export async function uploadDishPhoto(itemId: string, _prev: FormState, form: Fo
   return { message: 'Photo saved' }
 }
 
-export async function removeDishPhoto(itemId: string): Promise<void> {
+// useActionState passes (prev, formData) after the bound arguments; both are unused here
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function removeDishPhoto(itemId: string, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(itemId)
-  if (!id) return
-
+  if (!id) return { error: DISH_NOT_FOUND }
   const supabase = await createClient()
   const { data: dish, error: readError } = await supabase
     .from('menu_items')
@@ -105,23 +111,18 @@ export async function removeDishPhoto(itemId: string): Promise<void> {
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
     .maybeSingle()
-  if (readError) {
-    fail('read dish', readError)
-    return
-  }
-  if (!dish?.photo_path) return
-
+  if (readError) return { error: fail('read dish', readError) }
+  if (!dish) return { error: DISH_NOT_FOUND }
+  if (!dish.photo_path) return { message: 'Photo removed' } // already gone (another tab removed it)
   const { error } = await supabase
     .from('menu_items')
     .update({ photo_path: null })
     .eq('id', id)
     .eq('restaurant_id', staff.restaurantId)
-  if (error) {
-    fail('clear dish photo', error)
-    return
-  }
+  if (error) return { error: fail('clear dish photo', error) }
   await removeImage(supabase, dish.photo_path)
   revalidatePath(dishPath(id))
+  return { message: 'Photo removed' }
 }
 
 export async function addOptionGroup(itemId: string, _prev: FormState, form: FormData): Promise<FormState> {
@@ -189,24 +190,26 @@ export async function updateOptionGroup(
   return { message: 'Group saved' }
 }
 
-export async function deleteOptionGroup(itemId: string, groupId: string): Promise<void> {
+// useActionState passes (prev, formData) after the bound arguments; both are unused here
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function deleteOptionGroup(itemId: string, groupId: string, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(itemId)
   const gid = parseId(groupId)
-  if (!id || !gid) return
+  if (!id || !gid) return { error: GROUP_NOT_FOUND }
   const supabase = await createClient()
   // Its options go with it (on delete cascade).
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('option_groups')
     .delete()
     .eq('id', gid)
     .eq('item_id', id)
     .eq('restaurant_id', staff.restaurantId)
-  if (error) {
-    fail('delete option group', error)
-    return
-  }
+    .select('id')
+  if (error) return { error: fail('delete option group', error) }
+  if (data.length === 0) return { error: GROUP_NOT_FOUND }
   revalidatePath(dishPath(id))
+  return { message: 'Group deleted' }
 }
 
 export async function addOption(itemId: string, groupId: string, _prev: FormState, form: FormData): Promise<FormState> {
@@ -273,16 +276,22 @@ export async function updateOption(
   return { message: 'Option saved' }
 }
 
-export async function deleteOption(itemId: string, optionId: string): Promise<void> {
+// useActionState passes (prev, formData) after the bound arguments; both are unused here
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function deleteOption(itemId: string, optionId: string, _prev: FormState, _form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(itemId)
   const oid = parseId(optionId)
-  if (!id || !oid) return
+  if (!id || !oid) return { error: OPTION_NOT_FOUND }
   const supabase = await createClient()
-  const { error } = await supabase.from('options').delete().eq('id', oid).eq('restaurant_id', staff.restaurantId)
-  if (error) {
-    fail('delete option', error)
-    return
-  }
+  const { data, error } = await supabase
+    .from('options')
+    .delete()
+    .eq('id', oid)
+    .eq('restaurant_id', staff.restaurantId)
+    .select('id')
+  if (error) return { error: fail('delete option', error) }
+  if (data.length === 0) return { error: OPTION_NOT_FOUND }
   revalidatePath(dishPath(id))
+  return { message: 'Option deleted' }
 }

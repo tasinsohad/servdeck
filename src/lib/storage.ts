@@ -1,17 +1,32 @@
+import { z } from 'zod'
 import type { createClient } from '@/lib/supabase/server'
 import { MENU_IMAGES_BUCKET, imagePath, type ImageFile, type ImageKind } from '@/lib/images'
 
 type Client = Awaited<ReturnType<typeof createClient>>
 
-export type UploadResult = { ok: true; path: string } | { ok: false; message: string }
+/** quotaMb is set when the restaurant's photo storage is full (show storageFullMessage()). */
+export type UploadResult = { ok: true; path: string } | { ok: false; message: string; quotaMb?: number }
 
-/** Uploads with the manager's own session, so the storage policies decide (never the service role). */
+const usageSchema = z.object({ usedBytes: z.number(), quotaMb: z.number().int().positive() })
+
+/**
+ * Uploads with the manager's own session, so the storage policies decide (never the service role). The policy
+ * refuses a full folder; asking first turns that into a clear message. If the usage read fails, the upload is
+ * still tried and the policy still decides.
+ */
 export async function uploadImage(
   supabase: Client,
   restaurantId: string,
   kind: ImageKind,
   image: ImageFile,
 ): Promise<UploadResult> {
+  const { data: usage, error: usageError } = await supabase.rpc('get_storage_usage', { p_restaurant_id: restaurantId })
+  if (!usageError) {
+    const parsed = usageSchema.safeParse(usage)
+    if (parsed.success && parsed.data.usedBytes >= parsed.data.quotaMb * 1048576) {
+      return { ok: false, message: 'storage quota reached', quotaMb: parsed.data.quotaMb }
+    }
+  }
   const path = imagePath(restaurantId, kind, image.ext)
   const { error } = await supabase.storage.from(MENU_IMAGES_BUCKET).upload(path, image.bytes, {
     contentType: image.contentType,
@@ -21,7 +36,7 @@ export async function uploadImage(
   return error ? { ok: false, message: error.message } : { ok: true, path }
 }
 
-/** Best effort: a leftover object is harmless, so failures are logged, not shown. */
+/** Best effort: a leftover object is harmless (the admin sweep removes it later), so failures are logged, not shown. */
 export async function removeImage(supabase: Client, path: string): Promise<void> {
   const { error } = await supabase.storage.from(MENU_IMAGES_BUCKET).remove([path])
   if (error) console.error('remove image failed', path, error.message)

@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { parseSettingsForm } from '@/lib/validation'
 import { firstIssue, formValues, type FormState } from '@/lib/forms'
 import { fail } from '@/lib/actions'
-import { limitMessage } from '@/lib/limits'
+import { limitMessage, storageFullMessage } from '@/lib/limits'
 import { readImage } from '@/lib/images'
 import { removeImage, uploadImage } from '@/lib/storage'
 
@@ -46,7 +46,9 @@ export async function uploadLogo(_prev: FormState, form: FormData): Promise<Form
   if (readError) return { error: fail('read restaurant', readError) }
 
   const uploaded = await uploadImage(supabase, staff.restaurantId, 'logo', image)
-  if (!uploaded.ok) return { error: fail('upload logo', { message: uploaded.message }) }
+  if (!uploaded.ok) {
+    return { error: uploaded.quotaMb ? storageFullMessage(uploaded.quotaMb) : fail('upload logo', { message: uploaded.message }) }
+  }
 
   const { data: updated, error } = await supabase
     .from('restaurants')

@@ -104,10 +104,10 @@ select throws_ok(
   '23503', null,
   'a category with dishes cannot be deleted');
 select ok(
-  public.manages_storage_folder('a1a1a1a1-0000-0000-0000-000000000001/items/x.png'),
+  public.manages_storage_folder('a1a1a1a1-0000-0000-0000-000000000001/items/00000000-0000-4000-8000-000000000001.png'),
   'a manager may write images in their restaurant folder');
 select ok(
-  not public.manages_storage_folder('b1b1b1b1-0000-0000-0000-000000000002/items/x.png'),
+  not public.manages_storage_folder('b1b1b1b1-0000-0000-0000-000000000002/items/00000000-0000-4000-8000-000000000001.png'),
   'a manager may not write images in another restaurant folder');
 select ok(
   not public.manages_storage_folder('not-a-folder.png'),
@@ -125,7 +125,7 @@ select lives_ok(
   $$ update public.menu_items set available = true where id = 'd0000000-0000-0000-0000-000000000002' $$,
   'a waiter availability update runs but matches no rows');
 select ok(
-  not public.manages_storage_folder('a1a1a1a1-0000-0000-0000-000000000001/items/x.png'),
+  not public.manages_storage_folder('a1a1a1a1-0000-0000-0000-000000000001/items/00000000-0000-4000-8000-000000000001.png'),
   'a waiter may not write menu images');
 
 -- Bob, manager of Beta

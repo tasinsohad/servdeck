@@ -33,11 +33,18 @@ export function PhotoForm({ dishId, dishName, photoUrl }: Props) {
       </form>
       <p className="text-sm text-neutral-500">JPEG, PNG or WebP, up to 4 MB. A square photo looks best.</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
-      {photoUrl && (
-        <form action={removeDishPhoto.bind(null, dishId)}>
-          <ConfirmSubmit message="Remove this photo?" className="btn-danger">Remove photo</ConfirmSubmit>
-        </form>
-      )}
+      {photoUrl && <RemovePhotoForm dishId={dishId} />}
     </div>
+  )
+}
+
+function RemovePhotoForm({ dishId }: { dishId: string }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(removeDishPhoto.bind(null, dishId), {})
+  return (
+    <form action={formAction} className="space-y-2">
+      <ConfirmSubmit message="Remove this photo?" className="btn-danger" disabled={pending}>Remove photo</ConfirmSubmit>
+      {/* Success removes the photo (and this form); only a failure needs words. */}
+      {state.error && <FormMessage state={{ error: state.error }} />}
+    </form>
   )
 }

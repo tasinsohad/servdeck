@@ -5,7 +5,7 @@ import { formatDhaka } from '@/lib/admin/format'
 import { loadAdmins, loadPlatformSettings } from '@/lib/admin/load'
 import { ADMIN_ROLE_LABEL, can } from '@/lib/admin/permissions'
 import { AdminActionForm } from '../admin-action-form'
-import { updatePlatformSettings } from './actions'
+import { sweepOrphanFiles, updatePlatformSettings } from './actions'
 
 export const metadata: Metadata = { title: 'Settings' }
 
@@ -107,6 +107,26 @@ export default async function SettingsPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-label="Storage" className="card space-y-4 p-4 sm:p-6">
+        <div>
+          <h2 className="text-base font-semibold">Storage</h2>
+          <p className="text-sm text-neutral-500">
+            Uploads go only into a restaurant&apos;s items/ and logo/ folders, up to its storage limit. Files no dish or logo
+            has used for a day (replaced photos, deleted restaurants, abandoned uploads) can be removed here.
+          </p>
+        </div>
+        {owner ? (
+          <AdminActionForm
+            label="Remove orphan files"
+            tone="danger"
+            action={sweepOrphanFiles}
+            confirm="Remove every menu image that no dish or logo uses? This cannot be undone."
+          />
+        ) : (
+          <p className="text-sm text-neutral-500">Only owner admins can remove files.</p>
+        )}
       </section>
     </div>
   )
