@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=1280, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Servdeck Kitchen Board — Professional Dark</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bgDark: '#0B1220',
+            cardDark: '#111827',
+            cardBorder: '#1F2937',
+            textLight: '#F8FAFC',
+            slateMuted: '#94A3B8',
+            emeraldMain: '#047857',
+            emeraldBright: '#10B981',
+            blueTag: '#3B82F6',
+            amberAlert: '#B45309',
+            amberBright: '#F59E0B',
+            redAlert: '#B91C1C',
+            redBright: '#EF4444'
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbar styling for kitchen ticket columns */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B1220;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1F2937;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+  </style>
+</head>
+<body class="bg-bgDark text-textLight font-sans min-h-screen flex flex-col antialiased select-none overflow-x-hidden">
+
+  <!-- Top Kitchen Bar (56px-64px height with high contrast tactile buttons) -->
+  <header class="h-16 px-6 bg-cardDark border-b border-cardBorder flex items-center justify-between z-30 shrink-0">
+    <!-- Left: Brand Lockup & View Title -->
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2.5">
+        <!-- SVG Servdeck Professional Cloche-on-deck Mark -->
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Tray base -->
+          <rect x="14" y="80" width="92" height="14" rx="7" fill="#F8FAFC"/>
+          <!-- Food cloche dome -->
+          <path d="M22 74 C22 36, 98 36, 98 74 Z" fill="#F8FAFC"/>
+          <!-- Top handle knob -->
+          <rect x="53" y="24" width="14" height="8" rx="4" fill="#F8FAFC"/>
+          <!-- Center QR finder square in Emerald -->
+          <rect x="44" y="44" width="32" height="32" rx="4" fill="#0B1220"/>
+          <rect x="48" y="48" width="24" height="24" rx="2" fill="#F8FAFC"/>
+          <rect x="53" y="53" width="14" height="14" rx="2" fill="#047857"/>
+        </svg>
+        <span class="text-xl font-bold tracking-tight text-textLight">Kitchen</span>
+      </div>
+
+      <!-- Live Indicator Pill -->
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emeraldBright/10 border border-emeraldBright/25 text-emeraldBright text-xs font-semibold tracking-wide">
+        <span class="w-2 h-2 rounded-full bg-emeraldBright animate-pulse"></span>
+        <span>Live</span>
+      </div>
+
+      <div class="h-5 w-[1px] bg-cardBorder mx-1"></div>
+      <span class="text-xs font-medium text-slateMuted">Dhaka Demo Kitchen &bull; Shift 1</span>
+    </div>
+
+    <!-- Right: Quick Tablet Actions (All touch targets >= 56px height or width) -->
+    <div class="flex items-center gap-4">
+      <!-- Enable Sound Toggle -->
+      <button type="button" class="h-14 px-4 rounded-xl bg-cardBorder/40 hover:bg-cardBorder/80 border border-cardBorder flex items-center gap-3 transition-colors active:scale-[0.98]">
+        <div class="w-9 h-9 rounded-lg bg-emeraldBright/15 text-emeraldBright flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">volume_up</span>
+        </div>
+        <div class="flex flex-col text-left">
+          <span class="text-xs font-medium text-slateMuted leading-tight">Audio alert</span>
+          <span class="text-sm font-semibold text-textLight leading-tight">Sound on</span>
+        </div>
+        <!-- Toggle switch representation -->
+        <div class="w-10 h-6 bg-emeraldMain rounded-full p-0.5 ml-1 flex items-center justify-end">
+          <div class="w-5 h-5 rounded-full bg-textLight shadow"></div>
+        </div>
+      </button>
+
+      <!-- Sold Out Today Outline Button (56px touch target) -->
+      <button type="button" class="h-14 px-5 rounded-xl border border-cardBorder hover:border-slateMuted/60 bg-transparent text-textLight font-semibold text-sm flex items-center gap-2.5 transition-colors active:scale-[0.98]">
+        <span class="material-symbols-outlined text-slateMuted text-[20px]">block</span>
+        <span>Sold out today</span>
+        <span class="px-2 py-0.5 rounded-md bg-cardBorder text-slateMuted text-xs font-mono">1</span>
+      </button>
+
+      <!-- Clock display -->
+      <div class="h-14 px-3 flex flex-col justify-center text-right font-mono">
+        <span class="text-base font-bold text-textLight leading-tight">19:42</span>
+        <span class="text-[11px] text-slateMuted leading-tight">DHAKA</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3-Column Ticket Board Canvas (Responsive grid with 3 dedicated lanes) -->
+  <main class="flex-1 p-6 grid grid-cols-3 gap-6 overflow-hidden max-w-[1280px] w-full mx-auto">
+
+    <!-- ================= COLUMN 1: NEW (3) ================= -->
+    <section class="flex flex-col min-h-0 bg-bgDark rounded-2xl">
+      <!-- Column Header -->
+      <div class="flex items-center justify-between pb-3.5 mb-1 px-1 border-b border-cardBorder/60">
+        <div class="flex items-center gap-2.5">
+          <!-- Neutral Slate status dot -->
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <h2 class="text-base font-bold tracking-tight text-textLight">New</h2>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full bg-cardDark border border-cardBorder text-xs font-bold text-slateMuted font-mono">3</span>
+      </div>
+
+      <!-- Tickets Container -->
+      <div class="flex-1 overflow-y-auto pr-1 space-y-4 pt-3 pb-8">
+
+        <!-- Ticket 1: Table T4 (Round 2) - Elapsed 4 min (Neutral) -->
+        <article class="bg-cardDark rounded-xl border border-cardBorder p-4 flex flex-col shadow-sm">
+          <!-- Ticket Header -->
+          <div class="flex items-start justify-between pb-3 border-b border-cardBorder">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl font-extrabold text-textLight tracking-tight">T4</span>
+              <span class="px-2 py-0.5 rounded bg-cardBorder text-slateMuted text-xs font-medium">Round 2</span>
+            </div>
+            <!-- Elapsed Time (4 min - neutral slate pill) -->
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cardBorder/80 text-xs font-semibold text-slateMuted font-mono">
+              <span class="material-symbols-outlined text-[15px]">schedule</span>
+              <span>4 min</span>
+            </div>
+          </div>
+
+          <!-- Ticket Order Items Lines -->
+          <div class="py-3.5 space-y-3">
+            <!-- Line Item 1 -->
+            <div class="space-y-1">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">2 &times;</span>
+                  <span class="font-semibold">Chicken Biryani</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Basmati rice &bull; Large &bull; Extra boiled egg</p>
+              <!-- Special Note: Amber-outlined box -->
+              <div class="ml-7 mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-amberAlert bg-amberAlert/10 text-amberBright text-xs font-medium">
+                <span class="material-symbols-outlined text-[14px]">edit_note</span>
+                <span>less spicy</span>
+              </div>
+            </div>
+
+            <!-- Line Item 2 -->
+            <div class="space-y-1 pt-1 border-t border-cardBorder/50">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">1 &times;</span>
+                  <span class="font-semibold">Beef Tehari</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Mustard oil rice &bull; Extra green chili</p>
+            </div>
+          </div>
+
+          <!-- Action Stepper & Buttons (56px Touch Target for Accept) -->
+          <div class="pt-3 border-t border-cardBorder flex flex-col gap-2.5">
+            <!-- ETA Stepper -->
+            <div class="h-11 bg-bgDark rounded-lg border border-cardBorder flex items-center justify-between px-2">
+              <button type="button" class="w-10 h-8 rounded bg-cardDark hover:bg-cardBorder border border-cardBorder/60 text-slateMuted hover:text-textLight font-bold flex items-center justify-center text-lg active:scale-95 transition-all">
+                &minus;
+              </button>
+              <div class="flex items-center gap-1.5 text-xs font-mono font-semibold text-textLight">
+                <span class="material-symbols-outlined text-[16px] text-slateMuted">timer</span>
+                <span>15 min</span>
+              </div>
+              <button type="button" class="w-10 h-8 rounded bg-cardDark hover:bg-cardBorder border border-cardBorder/60 text-slateMuted hover:text-textLight font-bold flex items-center justify-center text-lg active:scale-95 transition-all">
+                &#43;
+              </button>
+            </div>
+
+            <!-- Action Buttons: 56px Primary Emerald Accept + Quiet Reject -->
+            <div class="flex items-center gap-2">
+              <!-- Primary Emerald Accept (56px height touch target) -->
+              <button type="button" class="flex-1 h-14 rounded-xl bg-emeraldMain hover:bg-emeraldBright text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+                <span class="material-symbols-outlined text-[20px]">check</span>
+                <span>Accept</span>
+              </button>
+              <!-- Quiet Reject Text Button (56px height touch target) -->
+              <button type="button" class="h-14 px-4 rounded-xl text-slateMuted hover:text-redBright hover:bg-cardBorder/50 font-medium text-xs tracking-wide transition-colors active:scale-95">
+                Reject
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Ticket 2: Table T7 (Round 1) - Elapsed 12 min (Amber Warning > 10 min) -->
+        <article class="bg-cardDark rounded-xl border border-cardBorder p-4 flex flex-col shadow-sm">
+          <!-- Ticket Header -->
+          <div class="flex items-start justify-between pb-3 border-b border-cardBorder">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl font-extrabold text-textLight tracking-tight">T7</span>
+              <span class="px-2 py-0.5 rounded bg-cardBorder text-slateMuted text-xs font-medium">Round 1</span>
+            </div>
+            <!-- Elapsed Time (12 min - Amber Alert > 10 min) -->
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amberAlert/20 border border-amberAlert/60 text-xs font-bold text-amberBright font-mono">
+              <span class="material-symbols-outlined text-[15px] animate-pulse">warning</span>
+              <span>12 min</span>
+            </div>
+          </div>
+
+          <!-- Ticket Order Items Lines -->
+          <div class="py-3.5 space-y-3">
+            <div class="space-y-1">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">3 &times;</span>
+                  <span class="font-semibold">Singara (2 pcs)</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Fresh fried &bull; Coriander dip</p>
+              <div class="ml-7 mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-amberAlert bg-amberAlert/10 text-amberBright text-xs font-medium">
+                <span class="material-symbols-outlined text-[14px]">edit_note</span>
+                <span>extra chutney</span>
+              </div>
+            </div>
+
+            <div class="space-y-1 pt-1 border-t border-cardBorder/50">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">2 &times;</span>
+                  <span class="font-semibold">Special Spiced Milk Tea</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Malai blend &bull; Hot</p>
+            </div>
+          </div>
+
+          <!-- Action Stepper & Buttons -->
+          <div class="pt-3 border-t border-cardBorder flex flex-col gap-2.5">
+            <div class="h-11 bg-bgDark rounded-lg border border-cardBorder flex items-center justify-between px-2">
+              <button type="button" class="w-10 h-8 rounded bg-cardDark hover:bg-cardBorder border border-cardBorder/60 text-slateMuted hover:text-textLight font-bold flex items-center justify-center text-lg active:scale-95 transition-all">
+                &minus;
+              </button>
+              <div class="flex items-center gap-1.5 text-xs font-mono font-semibold text-textLight">
+                <span class="material-symbols-outlined text-[16px] text-slateMuted">timer</span>
+                <span>15 min</span>
+              </div>
+              <button type="button" class="w-10 h-8 rounded bg-cardDark hover:bg-cardBorder border border-cardBorder/60 text-slateMuted hover:text-textLight font-bold flex items-center justify-center text-lg active:scale-95 transition-all">
+                &#43;
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" class="flex-1 h-14 rounded-xl bg-emeraldMain hover:bg-emeraldBright text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+                <span class="material-symbols-outlined text-[20px]">check</span>
+                <span>Accept</span>
+              </button>
+              <button type="button" class="h-14 px-4 rounded-xl text-slateMuted hover:text-redBright hover:bg-cardBorder/50 font-medium text-xs tracking-wide transition-colors active:scale-95">
+                Reject
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Ticket 3: Table T2 (Round 1) - Elapsed 2 min (Neutral) -->
+        <article class="bg-cardDark rounded-xl border border-cardBorder p-4 flex flex-col shadow-sm">
+          <div class="flex items-start justify-between pb-3 border-b border-cardBorder">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl font-extrabold text-textLight tracking-tight">T2</span>
+              <span class="px-2 py-0.5 rounded bg-cardBorder text-slateMuted text-xs font-medium">Round 1</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cardBorder/80 text-xs font-semibold text-slateMuted font-mono">
+              <span class="material-symbols-outlined text-[15px]">schedule</span>
+              <span>2 min</span>
+            </div>
+          </div>
+
+          <div class="py-3.5 space-y-3">
+            <div class="space-y-1">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">1 &times;</span>
+                  <span class="font-semibold">Fish Curry with Rice</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Fresh Rui fish in turmeric broth</p>
+            </div>
+
+            <div class="space-y-1 pt-1 border-t border-cardBorder/50">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">1 &times;</span>
+                  <span class="font-semibold">Chicken Fuchka</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">6 pcs &bull; Tangy tamarind mix</p>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-cardBorder flex flex-col gap-2.5">
+            <div class="h-11 bg-bgDark rounded-lg border border-cardBorder flex items-center justify-between px-2">
+              <button type="button" class="w-10 h-8 rounded bg-cardDark hover:bg-cardBorder border border-cardBorder/60 text-slateMuted hover:text-textLight font-bold flex items-center justify-center text-lg active:scale-95 transition-all">
+                &minus;
+              </button>
+              <div class="flex items-center gap-1.5 text-xs font-mono font-semibold text-textLight">
+                <span class="material-symbols-outlined text-[16px] text-slateMuted">timer</span>
+                <span>15 min</span>
+              </div>
+              <button type="button" class="w-10 h-8 rounded bg-cardDark hover:bg-cardBorder border border-cardBorder/60 text-slateMuted hover:text-textLight font-bold flex items-center justify-center text-lg active:scale-95 transition-all">
+                &#43;
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" class="flex-1 h-14 rounded-xl bg-emeraldMain hover:bg-emeraldBright text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+                <span class="material-symbols-outlined text-[20px]">check</span>
+                <span>Accept</span>
+              </button>
+              <button type="button" class="h-14 px-4 rounded-xl text-slateMuted hover:text-redBright hover:bg-cardBorder/50 font-medium text-xs tracking-wide transition-colors active:scale-95">
+                Reject
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ================= COLUMN 2: PREPARING (2) ================= -->
+    <section class="flex flex-col min-h-0 bg-bgDark rounded-2xl">
+      <!-- Column Header -->
+      <div class="flex items-center justify-between pb-3.5 mb-1 px-1 border-b border-cardBorder/60">
+        <div class="flex items-center gap-2.5">
+          <!-- Blue #3B82F6 status dot -->
+          <span class="w-2.5 h-2.5 rounded-full bg-blueTag"></span>
+          <h2 class="text-base font-bold tracking-tight text-textLight">Preparing</h2>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full bg-cardDark border border-cardBorder text-xs font-bold text-slateMuted font-mono">2</span>
+      </div>
+
+      <!-- Tickets Container -->
+      <div class="flex-1 overflow-y-auto pr-1 space-y-4 pt-3 pb-8">
+
+        <!-- Ticket 1: Table T5 (Round 1) - Elapsed 14 min (Amber), ETA 6 min left -->
+        <article class="bg-cardDark rounded-xl border border-cardBorder p-4 flex flex-col shadow-sm">
+          <!-- Header -->
+          <div class="flex items-start justify-between pb-3 border-b border-cardBorder">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl font-extrabold text-textLight tracking-tight">T5</span>
+              <span class="px-2 py-0.5 rounded bg-cardBorder text-slateMuted text-xs font-medium">Round 1</span>
+            </div>
+            <!-- Elapsed Time (14 min - Amber Alert) -->
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amberAlert/20 border border-amberAlert/60 text-xs font-bold text-amberBright font-mono">
+              <span class="material-symbols-outlined text-[15px]">schedule</span>
+              <span>14 min</span>
+            </div>
+          </div>
+
+          <!-- Items -->
+          <div class="py-3.5 space-y-3">
+            <div class="space-y-1">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">2 &times;</span>
+                  <span class="font-semibold">Chicken Biryani</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Regular &bull; Potato included</p>
+              <div class="ml-7 mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-amberAlert bg-amberAlert/10 text-amberBright text-xs font-medium">
+                <span class="material-symbols-outlined text-[14px]">edit_note</span>
+                <span>less spicy</span>
+              </div>
+            </div>
+
+            <div class="space-y-1 pt-1 border-t border-cardBorder/50">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">1 &times;</span>
+                  <span class="font-semibold">Beef Tehari</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Mustard aromatic rice</p>
+            </div>
+          </div>
+
+          <!-- Preparing Status & Large Emerald Ready Button (56px Touch Target) -->
+          <div class="pt-3 border-t border-cardBorder flex flex-col gap-2.5">
+            <!-- Countdown ETA Pill -->
+            <div class="h-10 px-3 rounded-lg bg-blueTag/10 border border-blueTag/25 flex items-center justify-center gap-2 text-blueTag text-xs font-bold font-mono">
+              <span class="material-symbols-outlined text-[16px]">hourglass_top</span>
+              <span>ETA 6 min left</span>
+            </div>
+
+            <!-- Large Emerald "Ready" button (56px touch target) -->
+            <button type="button" class="w-full h-14 rounded-xl bg-emeraldMain hover:bg-emeraldBright text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[22px]">room_service</span>
+              <span>Ready</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Ticket 2: Table T1 (Round 2) - Elapsed 22 min (Red Alert > 20 min) -->
+        <article class="bg-cardDark rounded-xl border-2 border-redAlert/80 p-4 flex flex-col shadow-sm">
+          <!-- Header -->
+          <div class="flex items-start justify-between pb-3 border-b border-cardBorder">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl font-extrabold text-textLight tracking-tight">T1</span>
+              <span class="px-2 py-0.5 rounded bg-cardBorder text-slateMuted text-xs font-medium">Round 2</span>
+            </div>
+            <!-- Elapsed Time (22 min - Red Alert > 20 min) -->
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-redAlert/25 border border-redAlert text-xs font-bold text-redBright font-mono animate-pulse">
+              <span class="material-symbols-outlined text-[15px]">priority_high</span>
+              <span>22 min</span>
+            </div>
+          </div>
+
+          <!-- Items -->
+          <div class="py-3.5 space-y-3">
+            <div class="space-y-1">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">3 &times;</span>
+                  <span class="font-semibold">Singara (2 pcs)</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Fresh fried pastries</p>
+            </div>
+
+            <div class="space-y-1 pt-1 border-t border-cardBorder/50">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">2 &times;</span>
+                  <span class="font-semibold">Special Milk Tea</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Malai blend &bull; Extra ginger</p>
+            </div>
+          </div>
+
+          <!-- Preparing Status & Large Emerald Ready Button (56px Touch Target) -->
+          <div class="pt-3 border-t border-cardBorder flex flex-col gap-2.5">
+            <!-- Overdue Warning ETA -->
+            <div class="h-10 px-3 rounded-lg bg-redAlert/15 border border-redAlert/40 flex items-center justify-center gap-2 text-redBright text-xs font-bold font-mono">
+              <span class="material-symbols-outlined text-[16px]">alarm</span>
+              <span>Overdue &bull; Plating now</span>
+            </div>
+
+            <!-- Large Emerald "Ready" button (56px touch target) -->
+            <button type="button" class="w-full h-14 rounded-xl bg-emeraldMain hover:bg-emeraldBright text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[22px]">room_service</span>
+              <span>Ready</span>
+            </button>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ================= COLUMN 3: READY (1) ================= -->
+    <section class="flex flex-col min-h-0 bg-bgDark rounded-2xl">
+      <!-- Column Header -->
+      <div class="flex items-center justify-between pb-3.5 mb-1 px-1 border-b border-cardBorder/60">
+        <div class="flex items-center gap-2.5">
+          <!-- Emerald #10B981 status dot -->
+          <span class="w-2.5 h-2.5 rounded-full bg-emeraldBright"></span>
+          <h2 class="text-base font-bold tracking-tight text-textLight">Ready</h2>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full bg-cardDark border border-cardBorder text-xs font-bold text-slateMuted font-mono">1</span>
+      </div>
+
+      <!-- Tickets Container -->
+      <div class="flex-1 overflow-y-auto pr-1 space-y-4 pt-3 pb-8">
+
+        <!-- Ticket 1: Table T3 (Round 1) - Elapsed 8 min, Plated on Pass -->
+        <article class="bg-cardDark rounded-xl border border-cardBorder p-4 flex flex-col shadow-sm">
+          <!-- Header -->
+          <div class="flex items-start justify-between pb-3 border-b border-cardBorder">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl font-extrabold text-textLight tracking-tight">T3</span>
+              <span class="px-2 py-0.5 rounded bg-cardBorder text-slateMuted text-xs font-medium">Round 1</span>
+            </div>
+            <!-- Elapsed Time (8 min - emerald / neutral) -->
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emeraldBright/15 border border-emeraldBright/30 text-xs font-bold text-emeraldBright font-mono">
+              <span class="material-symbols-outlined text-[15px]">timer</span>
+              <span>8 min</span>
+            </div>
+          </div>
+
+          <!-- Items -->
+          <div class="py-3.5 space-y-3">
+            <div class="space-y-1">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">1 &times;</span>
+                  <span class="font-semibold">Fish Curry with Rice</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Fresh Rui fish in light golden gravy</p>
+            </div>
+
+            <div class="space-y-1 pt-1 border-t border-cardBorder/50">
+              <div class="flex items-baseline justify-between">
+                <div class="text-base text-textLight">
+                  <span class="font-extrabold text-textLight text-lg mr-1.5">1 &times;</span>
+                  <span class="font-semibold">Beef Tehari</span>
+                </div>
+              </div>
+              <p class="text-xs text-slateMuted pl-7">Old Dhaka style mustard oil rice</p>
+            </div>
+          </div>
+
+          <!-- Counter Pass note -->
+          <div class="p-2.5 rounded-lg bg-bgDark border border-cardBorder flex items-center justify-between text-xs text-slateMuted mb-1 font-mono">
+            <span>Pass: Counter A</span>
+            <span class="text-emeraldBright font-semibold">Plated 2m ago</span>
+          </div>
+
+          <!-- Action: 56px Outline "Served" Button -->
+          <div class="pt-3 border-t border-cardBorder">
+            <button type="button" class="w-full h-14 rounded-xl border border-cardBorder hover:border-slateMuted/60 bg-transparent text-textLight font-semibold text-sm tracking-wide flex items-center justify-center gap-2.5 hover:bg-cardBorder/30 transition-colors active:scale-[0.98]">
+              <span class="material-symbols-outlined text-slateMuted text-[22px]">restaurant</span>
+              <span>Served</span>
+            </button>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Fast-Action Bar (Fixed touch bar for tablet quick triage) -->
+  <footer class="h-14 px-6 bg-cardDark border-t border-cardBorder flex items-center justify-between text-xs text-slateMuted shrink-0">
+    <div class="flex items-center gap-6">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span>&lt; 10 min: Normal</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amberBright"></span>
+        <span>&gt; 10 min: Amber alert</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-redBright"></span>
+        <span>&gt; 20 min: Red urgent</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="font-mono text-slateMuted">Active tickets: 6 total</span>
+      <div class="h-4 w-[1px] bg-cardBorder"></div>
+      <button type="button" class="h-9 px-3 rounded-lg bg-cardBorder/50 hover:bg-cardBorder text-textLight font-medium text-xs flex items-center gap-1.5 transition-colors">
+        <span class="material-symbols-outlined text-[16px]">refresh</span>
+        <span>Sync</span>
+      </button>
+    </div>
+  </footer>
+
+</body>
+</html>

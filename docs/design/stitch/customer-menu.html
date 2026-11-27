@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dhaka Demo Kitchen — Table T4 Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#0F172A',
+            emerald: {
+              DEFAULT: '#047857',
+              600: '#047857',
+              700: '#065F46',
+              50: '#ECFDF5'
+            },
+            paper: '#F8FAFC',
+            mist: '#F1F5F9',
+            bordercol: '#E2E8F0',
+            slatecustom: '#64748B'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            bengali: ['"Noto Sans Bengali"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Hide scrollbars for pill tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F8FAFC] flex justify-center pb-28">
+
+  <!-- Mobile screen container (390px max-width) -->
+  <main class="w-full max-w-[390px] bg-[#F8FAFC] min-h-screen relative flex flex-col border-x border-[#E2E8F0] shadow-sm">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-[#E2E8F0]">
+      <div class="px-4 pt-3.5 pb-2.5">
+        <!-- Row 1: Restaurant branding & table pill & EN|বাংলা toggle -->
+        <div class="flex items-center justify-between gap-2">
+
+          <!-- Logo mark & Restaurant Name -->
+          <div class="flex items-center gap-2 min-w-0">
+            <!-- Servdeck Cloche Logo in Slate/Emerald theme -->
+            <div class="w-8 h-8 rounded-lg bg-[#0F172A] flex-shrink-0 flex items-center justify-center p-1.5 shadow-sm">
+              <svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="14" y="80" width="92" height="14" rx="7" fill="#FFFFFF"/>
+                <path d="M22 74 C22 36, 98 36, 98 74 Z" fill="#FFFFFF"/>
+                <rect x="53" y="24" width="14" height="8" rx="4" fill="#FFFFFF"/>
+                <rect x="44" y="44" width="32" height="32" rx="4" fill="#0F172A"/>
+                <rect x="50" y="50" width="20" height="20" rx="2" fill="#047857"/>
+              </svg>
+            </div>
+
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h1 class="text-[14px] font-bold text-[#0F172A] tracking-tight truncate leading-tight">Dhaka Demo Kitchen</h1>
+              </div>
+              <p class="text-[11px] text-[#64748B] flex items-center gap-1 leading-none mt-0.5">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#047857]"></span>
+                Servdeck Dine-in
+              </p>
+            </div>
+          </div>
+
+          <!-- Table Pill & Language Toggle -->
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <!-- Slate Pill "Table T4" -->
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0] text-[11px] font-semibold text-[#0F172A] tracking-wide">
+              Table T4
+            </span>
+
+            <!-- Language segmented toggle -->
+            <div class="flex items-center p-0.5 rounded-md bg-[#F1F5F9] border border-[#E2E8F0] text-[11px] font-medium">
+              <span class="px-2 py-0.5 rounded bg-[#0F172A] text-white font-semibold shadow-xs">EN</span>
+              <span class="px-2 py-0.5 text-[#64748B] font-bengali hover:text-[#0F172A] cursor-pointer">বাংলা</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Average wait quiet status bar -->
+        <div class="mt-2.5 pt-2 border-t border-[#F1F5F9] flex items-center justify-between text-[11.5px] text-[#64748B]">
+          <div class="flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-[#64748B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>Average wait <span class="font-medium text-[#0F172A]">~20 min</span></span>
+          </div>
+          <span class="text-[11px] text-[#64748B] bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0]">No login required</span>
+        </div>
+      </div>
+
+      <!-- Category Tabs with Underline (Ink active) -->
+      <nav class="flex border-t border-[#E2E8F0] px-4 bg-white text-[13px] font-semibold overflow-x-auto no-scrollbar">
+        <button class="relative py-2.5 px-3 text-[#0F172A] whitespace-nowrap">
+          Mains
+          <span class="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0F172A]"></span>
+        </button>
+        <button class="py-2.5 px-3 text-[#64748B] hover:text-[#0F172A] whitespace-nowrap transition-colors">
+          Snacks
+        </button>
+        <button class="py-2.5 px-3 text-[#64748B] hover:text-[#0F172A] whitespace-nowrap transition-colors">
+          Drinks
+        </button>
+        <button class="py-2.5 px-3 text-[#64748B] hover:text-[#0F172A] whitespace-nowrap transition-colors">
+          Desserts
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content List -->
+    <div class="px-4 py-4 space-y-6">
+
+      <!-- Section: Mains -->
+      <section>
+        <div class="flex items-baseline justify-between mb-2.5">
+          <h2 class="text-[15px] font-bold text-[#0F172A] tracking-tight">Mains</h2>
+          <span class="text-[11px] font-medium text-[#64748B]">4 items</span>
+        </div>
+
+        <div class="space-y-2.5">
+
+          <!-- Dish 1: Chicken Biryani -->
+          <article class="bg-white rounded-lg p-3 border border-[#E2E8F0] flex gap-3 items-center shadow-xs">
+            <div class="flex-1 min-w-0 pr-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h3 class="text-[14px] font-semibold text-[#0F172A] leading-snug">Chicken Biryani</h3>
+                <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-medium bg-[#F1F5F9] text-[#64748B] border border-[#E2E8F0]">Options</span>
+              </div>
+              <p class="text-[12px] text-[#64748B] line-clamp-1 mt-0.5 leading-relaxed">Basmati rice, slow-cooked chicken</p>
+
+              <div class="flex items-center justify-between mt-2.5">
+                <span class="text-[14px] font-bold text-[#0F172A] tabular">৳ 250</span>
+                <button class="inline-flex items-center justify-center px-2.5 py-1 rounded text-[12px] font-semibold text-[#047857] bg-white border border-[#047857] hover:bg-[#ECFDF5] active:bg-[#D1FAE5] transition-colors">
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Dish Photo (88px rounded-8) -->
+            <div class="w-[88px] h-[88px] rounded-lg overflow-hidden flex-shrink-0 bg-[#F1F5F9] border border-[#E2E8F0]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCqiNUVMmfBffRdje71y4gNV73dR31xCswqSxCxQkmJKiSDntwK-hRxDqx6Eb4WJwecjmLr7aEVJl914Dy30oBMdWgPX4kZDspZc-U7MvF_iSz5jgvy5oXjuRARz4w7klK77uL0y0T6R8R9DG_DsddEdFncv-B97dH69fUZnTzKxqai_Nh_RjklA6XT2rhjgfinnzOL8ntH_TaQeyMu-EAfUPEU-ac9WQglrs64Apk" alt="Chicken Biryani" class="w-full h-full object-cover" />
+            </div>
+          </article>
+
+          <!-- Dish 2: Beef Tehari -->
+          <article class="bg-white rounded-lg p-3 border border-[#E2E8F0] flex gap-3 items-center shadow-xs">
+            <div class="flex-1 min-w-0 pr-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h3 class="text-[14px] font-semibold text-[#0F172A] leading-snug">Beef Tehari</h3>
+                <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-medium bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">Popular</span>
+              </div>
+              <p class="text-[12px] text-[#64748B] line-clamp-1 mt-0.5 leading-relaxed">Mustard-oil rice with tender beef pieces</p>
+
+              <div class="flex items-center justify-between mt-2.5">
+                <span class="text-[14px] font-bold text-[#0F172A] tabular">৳ 220</span>
+                <button class="inline-flex items-center justify-center px-2.5 py-1 rounded text-[12px] font-semibold text-[#047857] bg-white border border-[#047857] hover:bg-[#ECFDF5] active:bg-[#D1FAE5] transition-colors">
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Dish Photo -->
+            <div class="w-[88px] h-[88px] rounded-lg overflow-hidden flex-shrink-0 bg-[#F1F5F9] border border-[#E2E8F0]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCpHGROCcTHOkzCJptY9voLkIjhLh98gqa4iIflvpWM7e-8PzM6LlCoololc0FoJB3r7Knp_oPkYgC2OL9sxQ9JVoX_IJqVmtH04SSiNvmsqEX8RAAr_DsrrZROlOLwPQmy8uDpd8cFEVpXYnMLVsUUqrbsJR1jGCfjUMLoDH1_2AqIb_x0tkDutsvJcsqAGunn3TUEjsGvceSOvKoBXHeCSjPPO2wE9cK9p79ZAXyp" alt="Beef Tehari" class="w-full h-full object-cover" />
+            </div>
+          </article>
+
+          <!-- Dish 3: Fish Curry with Rice -->
+          <article class="bg-white rounded-lg p-3 border border-[#E2E8F0] flex gap-3 items-center shadow-xs">
+            <div class="flex-1 min-w-0 pr-1">
+              <h3 class="text-[14px] font-semibold text-[#0F172A] leading-snug">Fish Curry with Rice</h3>
+              <p class="text-[12px] text-[#64748B] line-clamp-1 mt-0.5 leading-relaxed">Fresh Rui in light turmeric gravy &amp; rice</p>
+
+              <div class="flex items-center justify-between mt-2.5">
+                <span class="text-[14px] font-bold text-[#0F172A] tabular">৳ 180</span>
+                <button class="inline-flex items-center justify-center px-2.5 py-1 rounded text-[12px] font-semibold text-[#047857] bg-white border border-[#047857] hover:bg-[#ECFDF5] active:bg-[#D1FAE5] transition-colors">
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Dish Photo -->
+            <div class="w-[88px] h-[88px] rounded-lg overflow-hidden flex-shrink-0 bg-[#F1F5F9] border border-[#E2E8F0]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDJMwr0O8qP2k6biE-tTt7slyr2MUL89HvcxMaKKr7J4HoBcUZz34Rbs14yVDr1sKHaLmQw3lz9-MURdrm8cd11lWY3bGs8orAWHH2hRn1dBCDNVHDpz-qlbJy06LOD2mm6p5qAGGsjbwW7NZonhn3fBfh0mHXX-W1wDiikpCzWedByYsDGfbe_49BLNLsdEN4gxQ-hpC-Ed_UMkYaYMfNXrxhUjd4oVM249WRRxsqf" alt="Fish Curry with Rice" class="w-full h-full object-cover" />
+            </div>
+          </article>
+
+          <!-- Dish 4: Kacchi Biryani (Sold out today) -->
+          <article class="bg-white rounded-lg p-3 border border-[#E2E8F0] flex gap-3 items-center shadow-xs opacity-85">
+            <div class="flex-1 min-w-0 pr-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h3 class="text-[14px] font-semibold text-[#64748B] leading-snug line-through">Kacchi Biryani</h3>
+                <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">Sold out today</span>
+              </div>
+              <p class="text-[12px] text-[#94A3B8] line-clamp-1 mt-0.5 leading-relaxed">Fragrant mutton, saffron, potato</p>
+
+              <div class="flex items-center justify-between mt-2.5">
+                <span class="text-[14px] font-bold text-[#94A3B8] tabular">৳ 380</span>
+                <button disabled class="inline-flex items-center justify-center px-2.5 py-1 rounded text-[12px] font-medium text-[#94A3B8] bg-[#F1F5F9] border border-[#E2E8F0] cursor-not-allowed">
+                  Unavailable
+                </button>
+              </div>
+            </div>
+
+            <!-- Dish Photo (grayscale / faded) -->
+            <div class="w-[88px] h-[88px] rounded-lg overflow-hidden flex-shrink-0 bg-[#F1F5F9] border border-[#E2E8F0] relative">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAd_JjBcdzrNxojGekeoSI0uUMHWVZg5GDhxHz4ItUKngUdI13rAa-mDCOoJSACx87YjDMK4MZ3W2OOuDvyotYKJp9-HOClDZWPWm-LLt9h19WBEfIHdGTLFH8nWpEtZy0HiTaHEsRB-kL3FUQKNKS5_MGmQDbiD_X2T06gxvU3ZrmERVEE6r_sRJ_fP5Kp98zRQ1vJIAr3tvcEEYUGY8g_vA1YWVJsihuvubhCMXc" alt="Kacchi Biryani" class="w-full h-full object-cover grayscale opacity-70" />
+              <div class="absolute inset-0 bg-[#0F172A]/10"></div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Section: Snacks -->
+      <section>
+        <div class="flex items-baseline justify-between mb-2.5">
+          <h2 class="text-[15px] font-bold text-[#0F172A] tracking-tight">Snacks</h2>
+          <span class="text-[11px] font-medium text-[#64748B]">2 items</span>
+        </div>
+
+        <div class="space-y-2.5">
+
+          <!-- Dish 5: Singara (2 pcs) -->
+          <article class="bg-white rounded-lg p-3 border border-[#E2E8F0] flex gap-3 items-center shadow-xs">
+            <div class="flex-1 min-w-0 pr-1">
+              <h3 class="text-[14px] font-semibold text-[#0F172A] leading-snug">Singara (2 pcs)</h3>
+              <p class="text-[12px] text-[#64748B] line-clamp-1 mt-0.5 leading-relaxed">Crispy spiced potato pastries &amp; tamarind chutney</p>
+
+              <div class="flex items-center justify-between mt-2.5">
+                <span class="text-[14px] font-bold text-[#0F172A] tabular">৳ 40</span>
+                <button class="inline-flex items-center justify-center px-2.5 py-1 rounded text-[12px] font-semibold text-[#047857] bg-white border border-[#047857] hover:bg-[#ECFDF5] active:bg-[#D1FAE5] transition-colors">
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Dish Photo -->
+            <div class="w-[88px] h-[88px] rounded-lg overflow-hidden flex-shrink-0 bg-[#F1F5F9] border border-[#E2E8F0]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDybbzxrOSiz_BRWq36ArAk7_HFFLUJS3XnuvNyNfy34EeQeT97L3Gz0YiXivvfGjt3phqP_iBclk6pAyuf0C9ViIWapZYL5CITdMxNx7QDlj8jezdEQAt3QsPTWTQzogU4G_I8bCyUuAisSnzxoIeIu46NdedFxQ5WU3LLhxFzQ1QdSQys6pXOBm0bIZplkUDW-BAOzLrhxWm6wtUZsx6g81aaaLj9d_YHSrDZGk2q" alt="Singara" class="w-full h-full object-cover" />
+            </div>
+          </article>
+
+          <!-- Dish 6: Chicken Fuchka -->
+          <article class="bg-white rounded-lg p-3 border border-[#E2E8F0] flex gap-3 items-center shadow-xs">
+            <div class="flex-1 min-w-0 pr-1">
+              <h3 class="text-[14px] font-semibold text-[#0F172A] leading-snug">Chicken Fuchka</h3>
+              <p class="text-[12px] text-[#64748B] line-clamp-1 mt-0.5 leading-relaxed">Crispy shells with chickpea mix, chicken &amp; tangy water</p>
+
+              <div class="flex items-center justify-between mt-2.5">
+                <span class="text-[14px] font-bold text-[#0F172A] tabular">৳ 120</span>
+                <button class="inline-flex items-center justify-center px-2.5 py-1 rounded text-[12px] font-semibold text-[#047857] bg-white border border-[#047857] hover:bg-[#ECFDF5] active:bg-[#D1FAE5] transition-colors">
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Dish Photo -->
+            <div class="w-[88px] h-[88px] rounded-lg overflow-hidden flex-shrink-0 bg-[#F1F5F9] border border-[#E2E8F0]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD0Xd-8QISi-C1fx4bLbYsGo2eJMaUF8RLsO17tADgPx3jwDhmY18FSHCIRv4BLjiOFokagKrzuBJonZoDuonmfECEaAuEBiJwUcRpk2HoXWigR3kECpwOhGkqD76phaGmaSJl9TeVLUZcJNS_Edzc2AsX6vvXmZSb0MR7ZelJMcnS0XBtykY4dosKOfrqdoE-aOiYPR8KOP572EdcG9CZ8yzoYyIuxVEB1u01u7-a3" alt="Chicken Fuchka" class="w-full h-full object-cover" />
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Trust & Service footer note -->
+      <div class="pt-2 pb-6 text-center">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#E2E8F0] text-[11px] text-[#64748B] shadow-2xs">
+          <svg class="w-3.5 h-3.5 text-[#047857]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Freshly prepared • 100% Halal kitchen</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Floating Help / Call Waiter Button (above sticky cart) -->
+    <div class="fixed bottom-20 right-4 sm:right-[calc(50%-179px)] z-40">
+      <button class="flex items-center gap-1.5 px-3.5 py-2.5 bg-white text-[#0F172A] rounded-full border border-[#0F172A] shadow-md hover:bg-[#F8FAFC] active:scale-95 transition-all text-[12px] font-semibold">
+        <svg class="w-4 h-4 text-[#0F172A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
+        <span>Help</span>
+      </button>
+    </div>
+
+    <!-- Sticky Ink Cart Bar at the bottom -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none px-4 pb-3 pt-1">
+      <div class="w-full max-w-[358px] pointer-events-auto">
+        <button class="w-full bg-[#0F172A] text-white px-4 py-3 rounded-xl flex items-center justify-between shadow-lg hover:bg-[#1E293B] active:scale-[0.99] transition-all">
+          <div class="flex items-center gap-2.5">
+            <div class="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center text-[12px]">
+              <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            </div>
+            <div class="text-left">
+              <span class="text-[13px] font-medium tracking-tight">2 items · <span class="font-bold tabular">৳ 470</span></span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 text-[13px] font-semibold text-white">
+            <span>View cart</span>
+            <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        </button>
+      </div>
+    </footer>
+
+  </main>
+
+</body>
+</html>
