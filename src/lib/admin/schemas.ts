@@ -220,3 +220,6 @@ export const platformSettingsSchema = z.object({
   updatedAt: timestamp,
 });
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
+
+/** admin_begin_restaurant_delete(): what the server removes before the restaurant row goes. */
+export const deletePlanSchema = z.object({ userIds: z.array(z.string()), objects: z.array(z.string()) })
