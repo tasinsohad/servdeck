@@ -5,10 +5,15 @@ import { createClient } from '@/lib/supabase/server'
 import { signUpSchema } from '@/lib/validation'
 import { firstIssue, type FormState } from '@/lib/forms'
 import { makeRestaurantSlug } from '@/lib/slug'
+import { loadPublicSettings } from '@/lib/settings-server'
+
+const SIGNUPS_PAUSED = 'New restaurant sign-ups are paused right now. Please try again later.'
 
 export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = signUpSchema.safeParse(Object.fromEntries(form))
   if (!parsed.success) return { error: firstIssue(parsed.error) }
+  // Closed by a Servdeck admin: refuse before creating a login (the database refuses the restaurant too).
+  if (!(await loadPublicSettings()).signupsOpen) return { error: SIGNUPS_PAUSED }
   const { restaurantName, managerName, email, password } = parsed.data
 
   const supabase = await createClient()
@@ -35,6 +40,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   })
   if (rpcError) {
     console.error('create_restaurant_with_manager failed', rpcError.code, rpcError.message)
+    if (rpcError.message === 'signups_closed') return { error: SIGNUPS_PAUSED }
     return { error: 'Could not create your restaurant. Please try again.' }
   }
   redirect('/app')

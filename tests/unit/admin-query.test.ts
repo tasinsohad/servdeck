@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pageCount, parseRestaurantQuery, restaurantQueryString, restaurantRpcArgs } from '@/lib/admin/query'
+import { auditQueryString, auditRpcArgs, pageCount, parseAuditQuery, parseRestaurantQuery, restaurantQueryString, restaurantRpcArgs } from '@/lib/admin/query'
 
 describe('restaurant list query', () => {
   it('defaults to every restaurant, newest sign-ups first, page 1', () => {
@@ -49,5 +49,47 @@ describe('restaurant list query', () => {
     expect(pageCount(0, 25)).toBe(1)
     expect(pageCount(25, 25)).toBe(1)
     expect(pageCount(26, 25)).toBe(2)
+  })
+})
+
+describe('audit log query', () => {
+  const ADMIN = '0a0a0a0a-0000-4000-8000-000000000001'
+  const RESTAURANT = '0b0b0b0b-0000-4000-8000-000000000002'
+
+  it('reads valid filters and drops the rest', () => {
+    expect(parseAuditQuery({ admin: ADMIN, action: 'restaurant_suspended', restaurant: RESTAURANT, from: '2026-11-01', to: '2026-11-30', page: '2' })).toEqual({
+      admin: ADMIN,
+      action: 'restaurant_suspended',
+      restaurant: RESTAURANT,
+      from: '2026-11-01',
+      to: '2026-11-30',
+      page: 2,
+    })
+    expect(parseAuditQuery({ admin: 'nope', action: 'drop_table', from: '30/11/2026', to: '2026-13-45' })).toEqual({
+      admin: null,
+      action: null,
+      restaurant: null,
+      from: null,
+      to: null,
+      page: 1,
+    })
+  })
+
+  it('turns Dhaka days into a time range that includes the whole "to" day', () => {
+    expect(auditRpcArgs(parseAuditQuery({ from: '2026-11-01', to: '2026-11-30' }), 50)).toEqual({
+      p_admin_user_id: undefined,
+      p_action: undefined,
+      p_restaurant_id: undefined,
+      p_from: '2026-11-01T00:00:00+06:00',
+      p_to: '2026-12-01T00:00:00+06:00',
+      p_page: 1,
+      p_page_size: 50,
+    })
+  })
+
+  it('builds links that keep the filters', () => {
+    const query = parseAuditQuery({ restaurant: RESTAURANT, action: 'note_added', page: '3' })
+    expect(auditQueryString(query, { page: 1 })).toBe(`?action=note_added&restaurant=${RESTAURANT}`)
+    expect(auditQueryString(query, { restaurant: null, page: 1 })).toBe('?action=note_added')
   })
 })

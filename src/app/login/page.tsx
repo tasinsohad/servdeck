@@ -1,20 +1,24 @@
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth-shell'
+import { loadPublicSettings } from '@/lib/settings-server'
 import { LoginForm } from './login-form'
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams
+  const settings = await loadPublicSettings()
   return (
     <AuthShell
       title="Log in"
       subtitle="Managers use their email. Kitchen and waiter staff use their mobile number."
       footer={
-        <>
-          New restaurant?{' '}
-          <Link href="/signup" className="font-medium text-brand underline-offset-4 hover:underline">
-            Create an account
-          </Link>
-        </>
+        settings.signupsOpen ? (
+          <>
+            New restaurant?{' '}
+            <Link href="/signup" className="font-medium text-brand underline-offset-4 hover:underline">
+              Create an account
+            </Link>
+          </>
+        ) : undefined
       }
     >
       {error === 'no-access' && (

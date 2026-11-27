@@ -1,3 +1,5 @@
+import { parseId } from '@/lib/actions'
+import { AUDIT_ACTION_LABEL } from './format'
 import { normalizeBdMobile } from '@/lib/phone'
 import { PLANS, RESTAURANT_STATUSES, type Plan, type RestaurantStatus } from './schemas'
 
@@ -76,4 +78,72 @@ export function restaurantRpcArgs(query: RestaurantQuery, pageSize: number) {
 
 export function pageCount(total: number, pageSize: number): number {
   return Math.max(1, Math.ceil(total / pageSize))
+}
+
+export const AUDIT_PAGE_SIZE = 50
+
+export type AuditQuery = {
+  admin: string | null
+  action: string | null
+  restaurant: string | null
+  from: string | null
+  to: string | null
+  page: number
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+function day(value: string): string | null {
+  if (!DAY.test(value)) return null
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null
+}
+
+export function parseAuditQuery(params: SearchParams): AuditQuery {
+  const action = first(params.action)
+  return {
+    admin: parseId(first(params.admin)),
+    action: Object.hasOwn(AUDIT_ACTION_LABEL, action) ? action : null,
+    restaurant: parseId(first(params.restaurant)),
+    from: day(first(params.from)),
+    to: day(first(params.to)),
+    page: parsePage(first(params.page)),
+  }
+}
+
+/** Midnight in Dhaka (UTC+6 all year) at the start of a YYYY-MM-DD day. */
+export function dhakaDayStart(day: string): string {
+  return `${day}T00:00:00+06:00`
+}
+
+export function nextDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + 1)
+  return date.toISOString().slice(0, 10)
+}
+
+/** admin_audit_entries() arguments: "from" is inclusive, "to" includes that whole day. */
+export function auditRpcArgs(query: AuditQuery, pageSize: number) {
+  return {
+    p_admin_user_id: query.admin ?? undefined,
+    p_action: query.action ?? undefined,
+    p_restaurant_id: query.restaurant ?? undefined,
+    p_from: query.from ? dhakaDayStart(query.from) : undefined,
+    p_to: query.to ? dhakaDayStart(nextDay(query.to)) : undefined,
+    p_page: query.page,
+    p_page_size: pageSize,
+  }
+}
+
+export function auditQueryString(query: AuditQuery, changes: Partial<AuditQuery> = {}): string {
+  const q = { ...query, ...changes }
+  const params = new URLSearchParams()
+  if (q.admin) params.set('admin', q.admin)
+  if (q.action) params.set('action', q.action)
+  if (q.restaurant) params.set('restaurant', q.restaurant)
+  if (q.from) params.set('from', q.from)
+  if (q.to) params.set('to', q.to)
+  if (q.page > 1) params.set('page', String(q.page))
+  const text = params.toString()
+  return text ? `?${text}` : ''
 }

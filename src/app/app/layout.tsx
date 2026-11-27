@@ -3,7 +3,9 @@ import Image from 'next/image'
 import { Logo } from '@/components/logo'
 import { LogOutIcon } from '@/components/icons'
 import { requireStaff } from '@/lib/auth/staff'
+import { loadPublicSettings } from '@/lib/settings-server'
 import { publicImageUrl } from '@/lib/images'
+import { AnnouncementBanner } from './announcement-banner'
 import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
 import { GateRedirect } from './gate-redirect'
@@ -17,7 +19,10 @@ export const metadata: Metadata = {
 }
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
-  const staff = await requireStaff(undefined, { allowMustChangePassword: true })
+  const [staff, settings] = await Promise.all([
+    requireStaff(undefined, { allowMustChangePassword: true }),
+    loadPublicSettings(),
+  ])
   if (staff.mustChangePassword) {
     return (
       <main className="mx-auto max-w-sm px-4 py-12">
@@ -85,7 +90,10 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           </button>
         </form>
       </header>
-      <main className="px-4 py-6 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">{children}</main>
+      <main className="px-4 py-6 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
+        <AnnouncementBanner text={settings.banner} />
+        {children}
+      </main>
     </div>
   )
 }

@@ -1,13 +1,15 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { restaurantRpcArgs, RESTAURANTS_PAGE_SIZE, type RestaurantQuery } from "./query";
+import { auditRpcArgs, AUDIT_PAGE_SIZE, restaurantRpcArgs, RESTAURANTS_PAGE_SIZE, type AuditQuery, type RestaurantQuery } from "./query";
 import {
   adminListSchema,
+  auditPageSchema,
   restaurantListSchema,
   overviewSchema,
   platformSettingsSchema,
   restaurantDetailSchema,
   type AdminEntry,
+  type AuditPage,
   type Overview,
   type PlatformSettings,
   type RestaurantList,
@@ -56,4 +58,10 @@ export async function loadRestaurants(
   );
   if (error) throw error;
   return restaurantListSchema.parse(data);
+}
+
+export async function loadAuditEntries(query: AuditQuery, pageSize: number = AUDIT_PAGE_SIZE): Promise<AuditPage> {
+  const { data, error } = await createAdminClient().rpc('admin_audit_entries', auditRpcArgs(query, pageSize))
+  if (error) throw error
+  return auditPageSchema.parse(data)
 }
