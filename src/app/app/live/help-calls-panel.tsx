@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertIcon, DropletIcon, HandIcon, ReceiptIcon } from '@/components/icons'
+import { AlertIcon, CheckIcon, DropletIcon, HandIcon, ReceiptIcon } from '@/components/icons'
 import { STAFF_HELP_LABEL, type StaffCall } from '@/lib/help/schemas'
 import { callChimeKeys, sortStaffCalls } from '@/lib/help/status'
 import { elapsedMinutes } from '@/lib/orders/status'
@@ -25,10 +25,16 @@ export function HelpCallsPanel({ calls, staffId, isManager, onShift }: Props) {
 
   return (
     <section aria-label="Help calls" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-base font-semibold text-ink">Calls ({calls.length})</h2>
-        <ChimeButton chime={chime} />
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink">
+          Calls
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded bg-red-700 px-1 text-xs font-bold text-white">
+            {calls.length}
+          </span>
+        </h2>
+        <span className="text-xs font-medium text-neutral-600">Most urgent first</span>
       </div>
+      <ChimeButton chime={chime} />
       {!isManager && !onShift && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           You are off shift: calls still show here, but your phone won&apos;t get notifications.
@@ -78,13 +84,19 @@ function CallCard({ call, now, mine, isManager }: CallCardProps) {
         <div className="flex items-center gap-2 bg-red-700 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white">
           <AlertIcon className="h-3.5 w-3.5" />
           Escalated
+          {now !== null && (
+            <span className="font-semibold normal-case tracking-normal">
+              · Waiting {elapsedMinutes(call.createdAt, now)} min
+            </span>
+          )}
         </div>
       )}
       <div className="space-y-3 p-3">
         <header className="flex items-start gap-3">
           <span
-            className={`flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-lg text-lg font-bold leading-none ${tile}`}
+            className={`flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-lg border border-line text-lg font-bold leading-none ${tile}`}
           >
+            <span className="mb-0.5 text-[10px] font-bold uppercase tracking-wide opacity-80">Table</span>
             {call.tableLabel}
           </span>
           <div className="min-w-0 flex-1">
@@ -93,16 +105,17 @@ function CallCard({ call, now, mine, isManager }: CallCardProps) {
               {label}
             </h3>
             {call.status === 'claimed' && (
-              <p className="text-sm font-medium text-brand-strong">
+              <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-brand-tint px-2 py-0.5 text-xs font-semibold text-brand-strong">
+                <CheckIcon className="h-3 w-3" />
                 {mine ? 'You are on it' : `${call.claimedByName ?? 'Someone'} is on it`}
               </p>
             )}
           </div>
           {now !== null && (
             <p
-              className={`shrink-0 text-sm tabular-nums ${escalated ? 'font-semibold text-red-700' : 'text-neutral-500'}`}
+              className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${escalated ? 'border-red-200 bg-red-50 text-red-700' : 'border-line bg-mist text-neutral-700'}`}
             >
-              {elapsedMinutes(call.createdAt, now)} min ago
+              {elapsedMinutes(call.createdAt, now)}m ago
             </p>
           )}
         </header>
@@ -113,6 +126,7 @@ function CallCard({ call, now, mine, isManager }: CallCardProps) {
               label="I'm on it"
               className="btn-action min-h-11 w-full"
               formClassName="w-full"
+              icon={<CheckIcon className="h-4 w-4" />}
             />
           )}
           {canFinish && (

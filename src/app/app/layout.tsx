@@ -50,7 +50,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   ]
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-      <aside className="border-b border-line bg-white print:hidden lg:sticky lg:top-0 lg:row-span-2 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:bg-ink">
+      <aside className="print:hidden lg:sticky lg:border-b-0 lg:bg-ink lg:top-0 lg:row-span-2 lg:flex lg:h-screen lg:flex-col">
         <div className="hidden px-6 pb-2 pt-5 lg:block">
           <Logo tone="light" />
         </div>
@@ -90,7 +90,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           </button>
         </form>
       </header>
-      <main className="px-4 py-6 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
+      <main className="px-4 py-6 max-lg:pb-24 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
         <AnnouncementBanner text={settings.banner} />
         {children}
       </main>

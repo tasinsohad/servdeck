@@ -1,6 +1,7 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useId, useState } from 'react'
+import { ChevronDownIcon } from '@/components/icons'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
@@ -23,24 +24,74 @@ export function TabCard({ tab }: { tab: OpenTab }) {
   const closable = canCloseTab(tab.orders)
   const payable = hasPayableOrders(tab.orders)
   const waiting = tab.orders.some((order) => order.status === 'pending_confirm')
+  const ready = tab.orders.some((order) => order.status === 'ready')
+  const cooking = tab.orders.some((order) => order.status === 'accepted' || order.status === 'placed')
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const bodyId = useId()
+  // Rows that need the waiter (or can be closed) open by themselves; a tap on the row overrides that.
+  const open = chosen ?? (waiting || ready || closable || !payable)
+  const rounds = tab.orders.length
+  const status = waiting
+    ? { text: 'New table — confirm', cls: 'bg-amber-50 text-amber-800' }
+    : ready
+      ? { text: 'Ready to serve', cls: 'bg-brand-tint text-brand-strong' }
+      : cooking
+        ? { text: 'Preparing in kitchen', cls: 'bg-blue-50 text-blue-700' }
+        : { text: 'All served', cls: 'bg-mist text-neutral-700' }
+  const action = waiting
+    ? { text: 'Confirm', cls: 'border border-amber-500 bg-white text-amber-800' }
+    : payable && closable
+      ? { text: 'Mark paid & close', cls: 'bg-ink text-white' }
+      : !payable
+        ? { text: 'Close', cls: 'border border-line bg-white text-ink' }
+        : null
 
   return (
     <section
       aria-label={`Table ${tab.tableLabel}`}
-      className={`card space-y-3 p-4 ${waiting ? 'border-amber-400 ring-1 ring-amber-300' : ''}`}
+      className={`card overflow-hidden ${waiting ? 'border-amber-400 ring-1 ring-amber-300' : ''}`}
     >
-      <header className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold text-ink">
-          <span className="sr-only">Table </span>
+      <h2 className="text-base font-semibold text-ink">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={() => setChosen(!open)}
+          className="flex min-h-16 w-full items-center gap-3 p-3 text-left hover:bg-mist/60"
+        >
           <span
-            className={`inline-flex min-w-10 items-center justify-center rounded-lg px-2 py-1 ${waiting ? 'bg-amber-50 text-amber-900' : 'bg-mist text-ink'}`}
+            aria-hidden
+            className={`flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border px-2 text-base font-bold ${waiting ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-line bg-mist text-ink'}`}
           >
             {tab.tableLabel}
           </span>
-        </h2>
-        {waiting && <span className="chip bg-amber-50 text-amber-800">New table — confirm</span>}
-        <p className="ml-auto text-lg font-semibold tabular-nums text-ink">{formatTaka(total)}</p>
-      </header>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink">
+              Table {tab.tableLabel}
+              <span className="font-normal text-neutral-600">
+                {' '}
+                · {rounds} {rounds === 1 ? 'round' : 'rounds'} ·{' '}
+              </span>
+              <span className="tabular-nums">{formatTaka(total)}</span>
+            </span>
+            <span className={`chip mt-1 ${status.cls}`}>{status.text}</span>
+          </span>
+          {action && (
+            <span
+              aria-hidden
+              className={`hidden shrink-0 rounded-lg px-3 py-2 text-sm font-semibold min-[420px]:inline-block ${action.cls}`}
+            >
+              {action.text}
+            </span>
+          )}
+          <ChevronDownIcon className={`h-5 w-5 shrink-0 text-neutral-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </h2>
+      <div
+        id={bodyId}
+        inert={!open}
+        className={open ? 'space-y-3 border-t border-line p-4' : 'max-h-0 overflow-hidden'}
+      >
       {tab.orders.map((order) => (
         <RoundRow key={order.id} order={order} />
       ))}
@@ -70,6 +121,7 @@ export function TabCard({ tab }: { tab: OpenTab }) {
         <p className="text-sm text-neutral-500">Serve or reject every order before closing the table.</p>
       )}
       <FormMessage state={payable ? paidState : unpaidState} />
+      </div>
     </section>
   )
 }
