@@ -5,9 +5,10 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
 import { fail, parseId } from '@/lib/actions'
-import { limitMessage } from '@/lib/limits'
-import { removeImage } from '@/lib/storage'
-import { CATEGORY_FIELDS, DISH_FIELDS, categorySchema, dishSchema } from '@/lib/menu/schemas'
+import { limitMessage, storageFullMessage } from '@/lib/limits'
+import { readImage, type ImageFile } from '@/lib/images'
+import { removeImage, uploadImage } from '@/lib/storage'
+import { CATEGORY_FIELDS, DISH_FIELDS, categorySchema, dishSchema, parseGroupsField } from '@/lib/menu/schemas'
 import { isDirection, moveInOrder, type Direction } from '@/lib/menu/sort'
 
 const MENU = '/app/menu'
@@ -120,50 +121,90 @@ export async function moveCategory(categoryId: string, direction: Direction, _pr
   return {}
 }
 
+/** Add dish: the dish, its sizes/extras (the builder's JSON `groups` field) and an optional photo. */
 export async function addDish(_prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff(['manager'])
   const parsed = dishSchema.safeParse(formFields(form, DISH_FIELDS))
   if (!parsed.success) return { error: firstIssue(parsed.error), values: formValues(form) }
   const dish = parsed.data
+  const groups = parseGroupsField(formFields(form, ['groups']).groups)
+  if (!groups.ok) return { error: groups.error, values: formValues(form) }
+
+  // A chosen photo is checked before anything is created, so a wrong file loses nothing but the file.
+  const file = form.get('photo')
+  const hasPhoto = typeof file === 'object' && file !== null && file.size > 0
+  const image = hasPhoto ? await readImage(file) : null
+  if (image && !image.ok) return { error: image.error, values: formValues(form) }
 
   const supabase = await createClient()
-  const { data: last, error: readError } = await supabase
-    .from('menu_items')
-    .select('sort')
-    .eq('restaurant_id', staff.restaurantId)
-    .eq('category_id', dish.categoryId)
-    .order('sort', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (readError) return { error: fail('read dishes', readError), values: formValues(form) }
-
-  const { data: created, error } = await supabase
-    .from('menu_items')
-    .insert({
-      restaurant_id: staff.restaurantId,
+  const { data: itemId, error } = await supabase.rpc('create_dish_with_options', {
+    p_restaurant_id: staff.restaurantId,
+    p_dish: {
       category_id: dish.categoryId,
       name_en: dish.nameEn,
       name_bn: dish.nameBn,
       description_en: dish.descriptionEn,
       description_bn: dish.descriptionBn,
       price: dish.price,
-      sort: (last?.sort ?? -1) + 1,
-    })
-    .select('id')
-    .single()
+    },
+    p_groups: groups.groups.map((group) => ({
+      name_en: group.nameEn,
+      name_bn: group.nameBn,
+      min_select: group.minSelect,
+      max_select: group.maxSelect,
+      options: group.options.map((option) => ({
+        name_en: option.nameEn,
+        name_bn: option.nameBn,
+        price_delta: option.priceDelta,
+      })),
+    })),
+  })
   if (error) {
     // 23503: the category is not one of this restaurant's (composite foreign key)
     return {
-      error: error.code === '23503' ? 'Pick a category' : (limitMessage(error) ?? fail('insert dish', error)),
+      error: error.code === '23503' ? 'Pick a category' : (limitMessage(error) ?? fail('create dish', error)),
       values: formValues(form),
     }
   }
 
+  const editor = `/app/menu/items/${itemId}`
+  let photoProblem: string | null = null
+  if (image?.ok) photoProblem = await saveNewDishPhoto(supabase, staff.restaurantId, itemId, image)
+
   revalidatePath(MENU)
+  if (photoProblem) {
+    return {
+      message: `Added ${dish.nameEn}, but the photo didn't upload: ${photoProblem}`,
+      next: { href: editor, label: `Add the photo to ${dish.nameEn}` },
+    }
+  }
   return {
     message: `Added ${dish.nameEn}`,
-    next: { href: `/app/menu/items/${created.id}#options`, label: `Add sizes, extras and a photo to ${dish.nameEn}` },
+    next: { href: `${editor}#options`, label: `Add sizes, extras and a photo to ${dish.nameEn}` },
   }
+}
+
+/** Uploads a new dish's photo and links it; returns why it failed, or null. A failed link removes the object again. */
+async function saveNewDishPhoto(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  restaurantId: string,
+  itemId: string,
+  image: ImageFile,
+): Promise<string | null> {
+  const uploaded = await uploadImage(supabase, restaurantId, 'items', image)
+  if (!uploaded.ok) {
+    return uploaded.quotaMb ? storageFullMessage(uploaded.quotaMb) : fail('upload dish photo', { message: uploaded.message })
+  }
+  const { error } = await supabase
+    .from('menu_items')
+    .update({ photo_path: uploaded.path })
+    .eq('id', itemId)
+    .eq('restaurant_id', restaurantId)
+  if (error) {
+    await removeImage(supabase, uploaded.path)
+    return fail('save dish photo', error)
+  }
+  return null
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-unused-vars */

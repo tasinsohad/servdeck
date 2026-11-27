@@ -1168,6 +1168,10 @@ export type Database = {
       };
       complete_help_call: { Args: { p_call_id: string }; Returns: undefined };
       confirm_order: { Args: { p_order_id: string }; Returns: undefined };
+      create_dish_with_options: {
+        Args: { p_dish: Json; p_groups: Json; p_restaurant_id: string };
+        Returns: string;
+      };
       create_restaurant_with_manager: {
         Args: {
           p_manager_name: string;

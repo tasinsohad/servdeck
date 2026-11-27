@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { TINY_PNG, addCategory, addDish, addOption, addOptionGroup, signUpManager } from './helpers'
+import { TINY_PNG, addCategory, addDish, addFirstTable, addOption, addOptionGroup, signUpManager } from './helpers'
 
 test('manager builds a menu of categories and dishes', async ({ page }) => {
   await signUpManager(page, 'Menu Cafe')
@@ -202,4 +202,74 @@ test('oversized dish photos are refused in the browser', async ({ page }) => {
   }
   expect(uploads).toHaveLength(0)
   await expect(photo.getByText('No photo yet.')).toBeVisible()
+})
+
+test('Add dish builds a dish with Bangla text, sizes, extras and a photo in one go', async ({ page }) => {
+  test.slow()
+  await signUpManager(page, 'Full Dish Cafe')
+  const menuHref = await addFirstTable(page)
+  await addCategory(page, 'Mains')
+  await page.goto('/app/menu')
+
+  const form = page.getByRole('form', { name: 'Add dish' })
+  // the quick path stays short: the extra sections are closed
+  await expect(form.getByLabel('Description in Bangla (optional)')).toBeHidden()
+  await expect(form.getByLabel('Dish photo')).toBeHidden()
+  await expect(form.getByRole('button', { name: 'Add sizes', exact: true })).toBeHidden()
+
+  await form.getByLabel('Category').selectOption({ label: 'Mains' })
+  await form.getByLabel('Name in English', { exact: true }).fill('Special Biryani')
+  await form.getByLabel('Price (৳)').fill('250')
+  await form.getByText('Description', { exact: true }).click()
+  await form.getByLabel('Description in Bangla (optional)').fill('সুগন্ধি চালে রান্না')
+  await form.getByText('Photo (optional)', { exact: true }).click()
+  await form.getByLabel('Dish photo').setInputFiles({ name: 'dish.png', mimeType: 'image/png', buffer: TINY_PNG })
+  await form.getByText('Sizes & extras', { exact: true }).click()
+
+  await form.getByRole('button', { name: 'Add sizes', exact: true }).click()
+  await expect(form.getByLabel('Option group 1 name in English', { exact: true })).toHaveValue('Size')
+  await expect(form.getByText('Required · choose 1 · Regular, Large', { exact: true })).toBeVisible()
+  await form.getByLabel('Option 2 of group 1 extra cost (৳)', { exact: true }).fill('abc')
+  await form.getByRole('button', { name: 'Add dish', exact: true }).click()
+  await expect(form.getByRole('alert')).toHaveText('Option group 1, option 2: Enter an extra price like 0, 20 or 20.50')
+  // the failed save keeps the builder open with everything in it
+  await expect(form.getByLabel('Option 2 of group 1 extra cost (৳)', { exact: true })).toHaveValue('abc')
+  await expect(form.getByLabel('Description in Bangla (optional)')).toHaveValue('সুগন্ধি চালে রান্না')
+
+  await form.getByLabel('Option 2 of group 1 extra cost (৳)', { exact: true }).fill('80')
+  await expect(form.getByText('Required · choose 1 · Regular, Large +৳ 80', { exact: true })).toBeVisible()
+  await form.getByRole('button', { name: 'Add extras', exact: true }).click()
+  await form.getByLabel('Option 1 of group 2 name in English', { exact: true }).fill('Extra egg')
+  await form.getByLabel('Option 1 of group 2 extra cost (৳)', { exact: true }).fill('25')
+  await form.getByLabel('Dish photo').setInputFiles({ name: 'dish.png', mimeType: 'image/png', buffer: TINY_PNG })
+  await form.getByRole('button', { name: 'Add dish', exact: true }).click()
+  await expect(form.getByRole('status')).toHaveText('Added Special Biryani')
+  // the whole form resets, builder included
+  await expect(form.getByLabel('Name in English', { exact: true })).toHaveValue('')
+  await expect(form.getByLabel('Option group 1 name in English')).toHaveCount(0)
+
+  const row = page.getByRole('region', { name: 'Category Mains', exact: true }).getByRole('row', { name: /Special Biryani/ })
+  await expect(row).toContainText('Size · Required · choose 1')
+  await expect(row).toContainText('Regular, Large +৳ 80')
+  await expect(row).toContainText('Extras · Optional · up to 3')
+  await expect(row).toContainText('Extra egg +৳ 25')
+  await expect(row).not.toContainText('Needs options')
+
+  await page.goto(menuHref)
+  await page.getByRole('button', { name: 'Add Special Biryani', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'Special Biryani' })
+  await expect(sheet.getByRole('radio', { name: 'Regular', exact: true })).toBeVisible()
+  await expect(sheet.getByRole('radio', { name: 'Large', exact: true })).toBeVisible()
+  await expect(sheet.getByRole('checkbox', { name: 'Extra egg', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.goto('/app/menu')
+  await page.getByRole('link', { name: 'Edit Special Biryani', exact: true }).click()
+  await expect(page.getByRole('form', { name: 'Dish details' }).getByLabel('Description in Bangla (optional)')).toHaveValue(
+    'সুগন্ধি চালে রান্না',
+  )
+  const photo = page.getByRole('region', { name: 'Photo', exact: true })
+  const img = photo.getByRole('img', { name: 'Photo of Special Biryani' })
+  await expect(img).toBeVisible()
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
 })
