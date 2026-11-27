@@ -14,6 +14,20 @@ const state = vi.hoisted(() => ({
   tab: null as unknown,
   tabError: null as DbError | null,
   placeCalls: [] as { fn: string; args: Record<string, unknown> }[],
+  after: [] as (() => unknown)[],
+  pushed: [] as string[],
+}))
+
+vi.mock('next/server', () => ({
+  after: (task: () => unknown) => {
+    state.after.push(task)
+  },
+}))
+
+vi.mock('@/lib/push/notify', () => ({
+  notifyPendingOrder: async (orderId: string) => {
+    state.pushed.push(orderId)
+  },
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -51,6 +65,8 @@ beforeEach(() => {
   state.probeError = { code: '22023', message: 'invalid_lines' }
   state.tab = null
   state.tabError = null
+  state.after = []
+  state.pushed = []
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -190,6 +206,40 @@ describe('placeOrder', () => {
       error: 'failed',
     })
     expect(console.error).toHaveBeenCalledWith('place order failed', 'XX000', 'connection reset')
+  })
+
+  it('asks the waiters on shift to confirm a new table once the response has gone out', async () => {
+    state.placed = { orderId: ORDER, status: 'pending_confirm', duplicate: false }
+    expect(await placeOrder(CODE, REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])).toEqual({
+      ok: true,
+      orderId: ORDER,
+    })
+    expect(state.pushed).toEqual([])
+    expect(state.after).toHaveLength(1)
+    await state.after[0]()
+    expect(state.pushed).toEqual([ORDER])
+  })
+
+  it('does not push a placed order or a retried one', async () => {
+    await placeOrder(CODE, REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])
+    state.placed = { orderId: ORDER, status: 'pending_confirm', duplicate: true }
+    await placeOrder(CODE, REQUEST, [{ itemId: 'lassi', optionIds: [], qty: 1, note: '' }])
+    expect(state.after).toEqual([])
+  })
+
+  it('logs a request id already used at another table during the retry probe', async () => {
+    state.probeError = { code: 'P0001', message: 'request_conflict' }
+    const result = await placeOrder(CODE, REQUEST, [{ itemId: 'fish', optionIds: [], qty: 1, note: '' }])
+    expect(result).toMatchObject({ ok: false, error: 'lines' })
+    expect(console.error).toHaveBeenCalledWith('order retry probe failed', 'P0001', 'request_conflict')
+  })
+
+  it('logs an unexpected retry-probe failure, not the usual refusals', async () => {
+    await placeOrder(CODE, REQUEST, [{ itemId: 'fish', optionIds: [], qty: 1, note: '' }])
+    expect(console.error).not.toHaveBeenCalled()
+    state.probeError = { code: 'XX000', message: 'connection reset' }
+    await placeOrder(CODE, REQUEST, [{ itemId: 'fish', optionIds: [], qty: 1, note: '' }])
+    expect(console.error).toHaveBeenCalledWith('order retry probe failed', 'XX000', 'connection reset')
   })
 })
 

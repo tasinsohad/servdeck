@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fail, parseId, parseQrCode } from '@/lib/actions'
@@ -7,7 +8,11 @@ import { customerMenuSchema } from '@/lib/menu/parse'
 import { buildOrder } from '@/lib/orders/build'
 import { placeOrderRpcFailure, type FetchTabResult, type PlaceOrderResult } from '@/lib/orders/errors'
 import { placedOrderSchema } from '@/lib/orders/schemas'
+import { notifyPendingOrder } from '@/lib/push/notify'
 import { loadTab } from './load'
+
+/** What the retry probe (no lines) normally hears for a request that never placed an order. */
+const PROBE_REFUSALS = new Set(['invalid_lines', 'ordering_paused', 'table_inactive'])
 
 /**
  * Places the cart as an order for the table behind qrCode. Every price comes from the menu read here,
@@ -15,6 +20,7 @@ import { loadTab } from './load'
  * one place that decides what an order costs. The same requestId always returns the same order: a retry
  * after a lost response gets the existing order even if the menu has changed or ordering was paused since,
  * because place_order() looks the request up before it checks anything else (see existingOrderId).
+ * A new table's first order waiting for confirmation is pushed to the waiters on shift after the response.
  */
 export async function placeOrder(qrCode: string, requestId: string, lines: unknown): Promise<PlaceOrderResult> {
   const code = parseQrCode(qrCode)
@@ -61,13 +67,15 @@ export async function placeOrder(qrCode: string, requestId: string, lines: unkno
     fail('read placed order', { message: result.error.message })
     return { ok: false, error: 'failed' }
   }
-  return { ok: true, orderId: result.data.orderId }
+  const { orderId, status, duplicate } = result.data
+  if (status === 'pending_confirm' && !duplicate) after(() => notifyPendingOrder(orderId))
+  return { ok: true, orderId }
 }
 
 /**
  * The order a retried request already placed, if any. place_order() with no lines returns the existing order
  * for a known request id (duplicate) and otherwise refuses (invalid_lines, ordering_paused, ...), which
- * places nothing. Null for anything but a duplicate.
+ * places nothing. Null for anything but a duplicate; request_conflict and unexpected errors are logged.
  */
 async function existingOrderId(qrCode: string, requestId: string): Promise<string | null> {
   const { data, error } = await createAdminClient().rpc('place_order', {
@@ -75,9 +83,16 @@ async function existingOrderId(qrCode: string, requestId: string): Promise<strin
     p_request_id: requestId,
     p_lines: [],
   })
-  if (error) return null
+  if (error) {
+    if (!PROBE_REFUSALS.has(error.message)) fail('order retry probe', error)
+    return null
+  }
   const result = placedOrderSchema.safeParse(data)
-  return result.success && result.data.duplicate ? result.data.orderId : null
+  if (!result.success) {
+    fail('read order retry probe', { message: result.error.message })
+    return null
+  }
+  return result.data.duplicate ? result.data.orderId : null
 }
 
 /** The customer's tab, polled by My table and the Help button. Says whether the code stopped working or the read failed. */

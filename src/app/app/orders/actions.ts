@@ -1,11 +1,13 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { fail, parseId } from '@/lib/actions'
 import { firstIssue, formValues, type FormState, type FormValues } from '@/lib/forms'
 import { staffOrderError } from '@/lib/orders/errors'
+import { notifyOrderReady } from '@/lib/push/notify'
 import { etaSchema, rejectReasonSchema } from '@/lib/orders/schemas'
 
 const ORDER_NOT_FOUND = 'Order not found. It may have been removed.'
@@ -57,7 +59,10 @@ export async function markOrderReady(orderId: string, _prev: FormState, _form: F
   const id = parseId(orderId)
   if (!id) return { error: ORDER_NOT_FOUND }
   const supabase = await createClient()
-  return transition('mark order ready', supabase.rpc('mark_order_ready', { p_order_id: id }))
+  const state = await transition('mark order ready', supabase.rpc('mark_order_ready', { p_order_id: id }))
+  // Sent from here once the RPC succeeded (never from a trigger), after the response has gone out.
+  if (!state.error) after(() => notifyOrderReady(id))
+  return state
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-unused-vars */
