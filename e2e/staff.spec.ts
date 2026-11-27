@@ -24,6 +24,8 @@ test('manager creates a waiter; the waiter logs in by mobile number and sets a p
   await expect(waiter).toHaveURL(/\/app$/)
 
   await waiter.getByRole('button', { name: 'Log out' }).click()
+  // Wait for sign-out to finish: it takes a waiter off shift first, and a late sign-out would end the next session
+  await expect(waiter).toHaveURL(/\/login$/)
   await logIn(waiter, mobile, NEW_PASSWORD)
   await expect(waiter).toHaveURL(/\/app$/)
   await expect(waiter.getByRole('banner').getByText('Wasi Waiter · waiter')).toBeVisible()
