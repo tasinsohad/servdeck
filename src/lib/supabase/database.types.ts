@@ -400,6 +400,30 @@ export type Database = {
           },
         ];
       };
+      order_counters: {
+        Row: {
+          last_no: number;
+          restaurant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_no?: number;
+          restaurant_id: string;
+        };
+        Update: {
+          last_no?: number;
+          restaurant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_counters_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: true;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       order_items: {
         Row: {
           id: string;
@@ -473,6 +497,7 @@ export type Database = {
           accepted_at: string | null;
           eta_minutes: number | null;
           id: string;
+          order_no: number;
           placed_at: string;
           ready_at: string | null;
           reject_reason: string | null;
@@ -490,6 +515,7 @@ export type Database = {
           accepted_at?: string | null;
           eta_minutes?: number | null;
           id?: string;
+          order_no: number;
           placed_at?: string;
           ready_at?: string | null;
           reject_reason?: string | null;
@@ -506,6 +532,7 @@ export type Database = {
           accepted_at?: string | null;
           eta_minutes?: number | null;
           id?: string;
+          order_no?: number;
           placed_at?: string;
           ready_at?: string | null;
           reject_reason?: string | null;
