@@ -1,0 +1,115 @@
+import { createClient } from '@supabase/supabase-js'
+import { expect, type Page } from '@playwright/test'
+import { PASSWORD, uniqueEmail } from './helpers'
+import { totp } from './totp'
+
+// Admin specs seed platform admins with the service role (admins are never created in the UI) and enrol a real
+// authenticator factor through the UI. Reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from .env.local;
+// never prints them.
+try {
+  process.loadEnvFile('.env.local')
+} catch {
+  // the variables must then come from the environment
+}
+
+function serviceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SECRET_KEY
+  if (!url || !key) throw new Error('admin e2e tests need NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local')
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
+}
+
+export type SeededAdmin = { userId: string; email: string; password: string; role: 'owner' | 'support'; secret?: string }
+
+export async function seedPlatformAdmin(role: 'owner' | 'support'): Promise<SeededAdmin> {
+  const db = serviceClient()
+  const email = uniqueEmail(`admin-${role}`)
+  const { data, error } = await db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true })
+  if (error) throw error
+  const { error: rowError } = await db.from('platform_admins').insert({ user_id: data.user.id, role })
+  if (rowError) throw rowError
+  return { userId: data.user.id, email, password: PASSWORD, role }
+}
+
+/** Deletes the login; its platform_admins row goes with it. Audit entries stay (they have no foreign keys). */
+export async function removePlatformAdmin(admin: SeededAdmin | undefined) {
+  if (!admin) return
+  const { error } = await serviceClient().auth.admin.deleteUser(admin.userId)
+  if (error) console.error('removePlatformAdmin failed', error.code)
+}
+
+/** Reopens sign-ups and turns the banner off, keeping the default limits (runs in afterAll of settings specs). */
+export async function restorePlatformSettings(owner: SeededAdmin) {
+  const db = serviceClient()
+  const { data, error } = await db.rpc('admin_get_settings')
+  if (error) throw error
+  const defaults = (data as { defaults: Record<'maxTables' | 'maxStaff' | 'maxDishes' | 'storageMb' | 'aiImportsPerMonth', number> })
+    .defaults
+  const { error: updateError } = await db.rpc('admin_update_settings', {
+    p_admin_id: owner.userId,
+    p_signups_open: true,
+    p_banner_enabled: false,
+    p_banner_text_en: '',
+    p_default_max_tables: defaults.maxTables,
+    p_default_max_staff: defaults.maxStaff,
+    p_default_max_dishes: defaults.maxDishes,
+    p_default_storage_mb: defaults.storageMb,
+    p_default_ai_imports_per_month: defaults.aiImportsPerMonth,
+    p_reason: 'e2e cleanup',
+  })
+  if (updateError) throw updateError
+}
+
+const usedStep = new Map<string, number>()
+
+/** A code from a 30-second step this secret has not used yet (a code is not accepted twice). */
+export async function freshCode(secret: string): Promise<string> {
+  for (;;) {
+    const step = Math.floor(Date.now() / 30_000)
+    if (usedStep.get(secret) !== step) {
+      usedStep.set(secret, step)
+      return totp(secret)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+  }
+}
+
+export async function submitAdminLogin(page: Page, admin: { email: string; password: string }) {
+  await page.goto('/admin/login')
+  const form = page.getByRole('form', { name: 'Admin login' })
+  await form.getByLabel('Email').fill(admin.email)
+  await form.getByLabel('Password').fill(admin.password)
+  await form.getByRole('button', { name: 'Log in' }).click()
+}
+
+/** First login of a seeded admin: password, then authenticator setup. Returns (and remembers) the setup key. */
+export async function logInAndEnrol(page: Page, admin: SeededAdmin): Promise<string> {
+  await submitAdminLogin(page, admin)
+  await expect(page).toHaveURL(/\/admin\/enroll$/)
+  await page.getByRole('button', { name: 'Set up authenticator' }).click()
+  const secret = (await page.getByLabel('Setup key').inputValue()).replace(/\s+/g, '')
+  const form = page.getByRole('form', { name: 'Confirm authenticator' })
+  await form.getByLabel('6-digit code').fill(await freshCode(secret))
+  await form.getByRole('button', { name: 'Turn on two-step login' }).click()
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible()
+  admin.secret = secret
+  return secret
+}
+
+/** A later login: password, then a fresh code from the enrolled authenticator. */
+export async function logInWithCode(page: Page, admin: SeededAdmin) {
+  if (!admin.secret) throw new Error('enrol this admin first')
+  await submitAdminLogin(page, admin)
+  await expect(page).toHaveURL(/\/admin\/login\/verify$/)
+  const form = page.getByRole('form', { name: 'Authenticator code' })
+  await form.getByLabel('6-digit code').fill(await freshCode(admin.secret))
+  await form.getByRole('button', { name: 'Verify' }).click()
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible()
+}
+
+/** Finds a restaurant by name on the Restaurants list and opens its detail page (Task 9 onwards). */
+export async function openRestaurant(page: Page, name: string) {
+  await page.goto(`/admin/restaurants?q=${encodeURIComponent(name)}`)
+  await page.getByRole('link', { name, exact: true }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+}

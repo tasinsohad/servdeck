@@ -139,3 +139,28 @@ export const TableIcon = (p: IconProps) => (
     <path d="M4 8h16M6 8v11M18 8v11M3 8l2-4h14l2 4" />
   </Icon>
 )
+
+
+
+// Admin area (Plan 6)
+export const StoreIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 9l1.5-5h15L21 9" />
+    <path d="M3 9h18v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" />
+    <path d="M5 13v8h14v-8" />
+    <path d="M10 21v-5h4v5" />
+  </Icon>
+)
+export const ShieldIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />
+    <path d="M9 12l2 2 4-4" />
+  </Icon>
+)
+export const DownloadIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 4v11" />
+    <path d="M7 10l5 5 5-5" />
+    <path d="M5 20h14" />
+  </Icon>
+)
