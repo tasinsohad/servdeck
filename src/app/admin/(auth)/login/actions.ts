@@ -1,0 +1,67 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getAdminSession, requestIp } from '@/lib/admin/auth'
+import { recordFailedLogin, recordLogin } from '@/lib/admin/audit'
+import { adminLoginSchema, totpCodeSchema } from '@/lib/admin/forms'
+import { fail } from '@/lib/actions'
+import { firstIssue, type FormState } from '@/lib/forms'
+
+const WRONG_LOGIN = 'Wrong email or password'
+const WRONG_CODE = "That code didn't work. Wait for the next code in your app and try again."
+
+/** Step 1: email + password. Only platform admins continue; everyone else gets the same answer as a wrong password. */
+export async function adminLogIn(_prev: FormState, form: FormData): Promise<FormState> {
+  const parsed = adminLoginSchema.safeParse({ email: form.get('email') ?? '', password: form.get('password') ?? '' })
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const { email, password } = parsed.data
+  const ip = await requestIp()
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error || !data.user) {
+    await recordFailedLogin(email, 'password', ip)
+    return { error: WRONG_LOGIN }
+  }
+  const { data: admin, error: adminError } = await createAdminClient()
+    .from('platform_admins')
+    .select('role')
+    .eq('user_id', data.user.id)
+    .maybeSingle()
+  if (adminError) console.error('read platform_admins failed', adminError.code, adminError.message)
+  if (adminError || !admin) {
+    await supabase.auth.signOut()
+    await recordFailedLogin(email, 'not_admin', ip)
+    return { error: WRONG_LOGIN }
+  }
+  const { data: factors } = await supabase.auth.mfa.listFactors()
+  redirect(factors && factors.totp.length > 0 ? '/admin/login/verify' : '/admin/enroll')
+}
+
+/** Step 2: the 6-digit code. Success upgrades the cookie session to aal2. */
+export async function verifyAdminCode(_prev: FormState, form: FormData): Promise<FormState> {
+  const session = await getAdminSession()
+  if (!session) redirect('/admin/login')
+  const code = totpCodeSchema.safeParse(form.get('code') ?? '')
+  if (!code.success) return { error: firstIssue(code.error) }
+  const supabase = await createClient()
+  const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
+  if (listError) return { error: fail('mfa.listFactors', listError) }
+  const factor = factors.totp[0]
+  if (!factor) redirect('/admin/enroll')
+  const ip = await requestIp()
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.data })
+  if (error) {
+    await recordFailedLogin(session.email, 'totp', ip)
+    return { error: WRONG_CODE }
+  }
+  await recordLogin(session.userId, ip)
+  redirect('/admin')
+}
+
+export async function adminLogOut(): Promise<void> {
+  const supabase = await createClient()
+  await supabase.auth.signOut()
+  redirect('/admin/login')
+}
