@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { useModalDialog } from './use-modal-dialog'
+import { useModalDialog } from '@/components/use-modal-dialog'
 import type { OrderFailure } from './use-place-order'
 import { dictionaries, localized, type Dictionary, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'

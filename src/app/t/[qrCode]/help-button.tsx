@@ -7,7 +7,7 @@ import type { CallHelpError } from '@/lib/help/errors'
 import { HELP_TYPES, type CustomerCall, type HelpType } from '@/lib/help/schemas'
 import { activeCalls } from '@/lib/help/status'
 import { callHelp } from './help-actions'
-import { useModalDialog } from './use-modal-dialog'
+import { useModalDialog } from '@/components/use-modal-dialog'
 
 type Props = {
   qrCode: string

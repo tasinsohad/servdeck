@@ -67,14 +67,15 @@ export function SectionCard({
   )
 }
 
-/** The empty state inside a card: an icon tile and one sentence. */
-export function EmptyState({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+/** The empty state inside a card: an icon tile, one sentence and, optionally, the page's create action. */
+export function EmptyState({ icon, children, action }: { icon: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
       <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-lg bg-mist text-muted">
         {icon}
       </span>
       <p className="max-w-sm text-sm text-neutral-600">{children}</p>
+      {action}
     </div>
   )
 }

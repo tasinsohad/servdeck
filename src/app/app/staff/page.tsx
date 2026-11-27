@@ -1,7 +1,7 @@
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/page-header'
-import { CreateStaffForm } from './create-staff-form'
+import { AddStaffAction } from './create-staff-form'
 import { StaffRow } from './staff-row'
 
 export default async function StaffPage() {
@@ -28,8 +28,8 @@ export default async function StaffPage() {
         eyebrow="Setup"
         title="Staff accounts"
         description="Staff can't sign up on their own. Create an account here, then give them their mobile number and temporary password. They choose their own password at first login."
+        actions={<AddStaffAction />}
       />
-      <CreateStaffForm />
       <div className="card overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>

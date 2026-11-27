@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useModalDialog } from './use-modal-dialog'
+import { useModalDialog } from '@/components/use-modal-dialog'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
 import { MAX_QTY, lineTotal, validateSelection, type Selection, type SelectionError } from '@/lib/menu/pricing'

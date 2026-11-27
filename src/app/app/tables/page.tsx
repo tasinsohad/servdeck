@@ -5,7 +5,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { sortByLabel } from '@/lib/tables'
 import { requestSiteUrl, tableQr } from '@/lib/site-server'
-import { AddTablesForm } from './add-tables-form'
+import { AddTablesAction } from './add-tables-form'
 import { TableRow } from './table-row'
 
 export default async function TablesPage() {
@@ -29,18 +29,22 @@ export default async function TablesPage() {
         title="Tables"
         description={`Each table gets its own QR code. ${tables.length} table${tables.length === 1 ? '' : 's'}, ${active} active.`}
         actions={
-          tables.length > 0 && (
-            <Link href="/app/tables/print" className="btn-action">
-              <PrinterIcon />
-              Print QR codes
-            </Link>
-          )
+          <>
+            {tables.length > 0 && (
+              <Link href="/app/tables/print" className="btn-secondary min-h-10">
+                <PrinterIcon />
+                Print QR codes
+              </Link>
+            )}
+            <AddTablesAction />
+          </>
         }
       />
-      <AddTablesForm />
       {tables.length === 0 ? (
         <div className="card">
-          <EmptyState icon={<QrIcon className="h-5 w-5" />}>No tables yet. Add your first table above to get a QR code.</EmptyState>
+          <EmptyState icon={<QrIcon className="h-5 w-5" />} action={<AddTablesAction />}>
+            No tables yet. Add your first table to get a QR code.
+          </EmptyState>
         </div>
       ) : (
         <div className="card overflow-x-auto">

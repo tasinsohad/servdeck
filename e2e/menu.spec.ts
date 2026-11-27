@@ -1,16 +1,28 @@
 import { test, expect } from '@playwright/test'
-import { TINY_PNG, addCategory, addDish, addFirstTable, addOption, addOptionGroup, signUpManager } from './helpers'
+import {
+  TINY_PNG,
+  addCategory,
+  addDish,
+  addFirstTable,
+  addOption,
+  addOptionGroup,
+  openAddCategory,
+  openAddDish,
+  signUpManager,
+} from './helpers'
 
 test('manager builds a menu of categories and dishes', async ({ page }) => {
   await signUpManager(page, 'Menu Cafe')
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Menu', exact: true }).click()
   await expect(page).toHaveURL(/\/app\/menu$/)
-  await expect(page.getByText('Add a category first, then add dishes to it.')).toBeVisible()
+  await expect(page.getByText('No categories yet')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add menu item', exact: true })).toBeDisabled()
+  await expect(page.getByText('Add a category first', { exact: true })).toBeVisible()
 
   await addCategory(page, 'Starters')
   await addCategory(page, 'Mains', 'প্রধান খাবার')
 
-  const form = page.getByRole('form', { name: 'Add dish' })
+  const form = await openAddDish(page)
   await form.getByLabel('Category').selectOption({ label: 'Mains' })
   await form.getByLabel('Name in English', { exact: true }).fill('Chicken Biryani')
   await form.getByLabel('Price (৳)').fill('abc')
@@ -24,6 +36,8 @@ test('manager builds a menu of categories and dishes', async ({ page }) => {
   await form.getByLabel('Price (৳)').fill('250')
   await form.getByRole('button', { name: 'Add dish', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText('Added Chicken Biryani')
+  await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 
   const mains = page.getByRole('region', { name: 'Category Mains', exact: true })
   const row = mains.getByRole('row', { name: /Chicken Biryani/ })
@@ -211,7 +225,7 @@ test('Add dish builds a dish with Bangla text, sizes, extras and a photo in one 
   await addCategory(page, 'Mains')
   await page.goto('/app/menu')
 
-  const form = page.getByRole('form', { name: 'Add dish' })
+  const form = await openAddDish(page)
   // the quick path stays short: the extra sections are closed
   await expect(form.getByLabel('Description in Bangla (optional)')).toBeHidden()
   await expect(form.getByLabel('Dish photo')).toBeHidden()
@@ -272,4 +286,47 @@ test('Add dish builds a dish with Bangla text, sizes, extras and a photo in one 
   const img = photo.getByRole('img', { name: 'Photo of Special Biryani' })
   await expect(img).toBeVisible()
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+})
+
+test('create actions live in the header; forms open in dialogs that stay open for the next one', async ({ page }) => {
+  await signUpManager(page, 'Dialog Cafe')
+  await page.goto('/app/menu')
+  // no form on the page until a header button is clicked
+  await expect(page.getByRole('form', { name: 'Add category' })).toHaveCount(0)
+  await expect(page.getByRole('form', { name: 'Add dish' })).toHaveCount(0)
+  const trigger = page.getByRole('button', { name: 'Add new category', exact: true }).first()
+
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Add category', exact: true })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByLabel('Name in English', { exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+
+  const form = await openAddCategory(page)
+  // a stray click on the backdrop does not throw away what was typed
+  await form.getByLabel('Name in English', { exact: true }).fill('Starters')
+  await page.mouse.click(5, 5)
+  await expect(dialog).toBeVisible()
+  await form.getByRole('button', { name: 'Add category', exact: true }).click()
+  await expect(form.getByRole('status')).toHaveText('Added Starters')
+  // still open, reset, focused for the next one, and the list behind it has updated
+  await expect(dialog).toBeVisible()
+  await expect(form.getByLabel('Name in English', { exact: true })).toHaveValue('')
+  await expect(form.getByLabel('Name in English', { exact: true })).toBeFocused()
+  await expect(page.getByRole('region', { name: 'Category Starters', exact: true })).toBeVisible()
+  await form.getByLabel('Name in English', { exact: true }).fill('Mains')
+  await form.getByRole('button', { name: 'Add category', exact: true }).click()
+  await expect(form.getByRole('status')).toHaveText('Added Mains')
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Category Mains', exact: true })).toBeVisible()
+
+  // dishes open in a slide-over that has a Close button
+  await page.getByRole('button', { name: 'Add menu item', exact: true }).click()
+  const panel = page.getByRole('dialog', { name: 'Add dish', exact: true })
+  await expect(panel).toBeVisible()
+  await panel.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(panel).toHaveCount(0)
 })

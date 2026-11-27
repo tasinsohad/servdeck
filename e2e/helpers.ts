@@ -25,29 +25,57 @@ export function uniqueBdMobile(): string {
   return `01${operator}${rest}`
 }
 
-/** Adds a menu category from /app/menu (stays on /app/menu). */
+/** Opens a header-triggered dialog when it is not already open and returns it. Triggers can appear twice (header and empty state): the header one comes first. */
+async function openDialog(page: Page, trigger: string, dialogName: string) {
+  const dialog = page.getByRole('dialog', { name: dialogName, exact: true })
+  if (!(await dialog.isVisible())) await page.getByRole('button', { name: trigger, exact: true }).first().click()
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+/** Opens the Add category dialog on /app/menu and returns its form. */
+export async function openAddCategory(page: Page) {
+  const dialog = await openDialog(page, 'Add new category', 'Add category')
+  return dialog.getByRole('form', { name: 'Add category' })
+}
+
+/** Opens the Add dish panel on /app/menu and returns its form. */
+export async function openAddDish(page: Page) {
+  const dialog = await openDialog(page, 'Add menu item', 'Add dish')
+  return dialog.getByRole('form', { name: 'Add dish' })
+}
+
+/** Closes the open create dialog with its Done button (shown after a successful add). */
+export async function closeDialog(page: Page) {
+  await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
+/** Adds a menu category from /app/menu (stays on /app/menu, dialog closed). */
 export async function addCategory(page: Page, nameEn: string, nameBn = '') {
   await page.goto('/app/menu')
-  const form = page.getByRole('form', { name: 'Add category' })
+  const form = await openAddCategory(page)
   await form.getByLabel('Name in English', { exact: true }).fill(nameEn)
   await form.getByLabel('Name in Bangla (optional)', { exact: true }).fill(nameBn)
   await form.getByRole('button', { name: 'Add category', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText(`Added ${nameEn}`)
+  await closeDialog(page)
 }
 
-/** Adds a dish to a category from /app/menu (stays on /app/menu). Price is typed in taka, e.g. '250'. */
+/** Adds a dish to a category from /app/menu (stays on /app/menu, panel closed). Price is typed in taka, e.g. '250'. */
 export async function addDish(
   page: Page,
   dish: { category: string; nameEn: string; nameBn?: string; price: string },
 ) {
   await page.goto('/app/menu')
-  const form = page.getByRole('form', { name: 'Add dish' })
+  const form = await openAddDish(page)
   await form.getByLabel('Category').selectOption({ label: dish.category })
   await form.getByLabel('Name in English', { exact: true }).fill(dish.nameEn)
   await form.getByLabel('Name in Bangla (optional)', { exact: true }).fill(dish.nameBn ?? '')
   await form.getByLabel('Price (৳)').fill(dish.price)
   await form.getByRole('button', { name: 'Add dish', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText(`Added ${dish.nameEn}`)
+  await closeDialog(page)
 }
 
 /** A valid 1×1 PNG, generated in memory so no binary fixture is committed. */
@@ -85,11 +113,25 @@ export async function addOption(
   await expect(region.getByRole('group', { name: `Option ${option.nameEn}`, exact: true })).toBeVisible()
 }
 
+/** Opens the Add tables dialog on /app/tables and returns its form. */
+export async function openAddTables(page: Page) {
+  const dialog = await openDialog(page, 'Add new tables', 'Add tables')
+  return dialog.locator('form')
+}
+
+/** Adds `count` tables from /app/tables (dialog closed afterwards). */
+export async function addTables(page: Page, count: number) {
+  const form = await openAddTables(page)
+  await form.getByLabel('Number of tables to add').fill(String(count))
+  await form.getByRole('button', { name: 'Add tables', exact: true }).click()
+  await expect(form.getByRole('status')).toHaveText(`Added ${count} table${count === 1 ? '' : 's'}`)
+  await closeDialog(page)
+}
+
 /** Adds table T1 to a new restaurant and returns its customer page path (/t/<code>). */
 export async function addFirstTable(page: Page): Promise<string> {
   await page.goto('/app/tables')
-  await page.getByLabel('Number of tables to add').fill('1')
-  await page.getByRole('button', { name: 'Add tables' }).click()
+  await addTables(page, 1)
   const link = page.getByRole('link', { name: 'Open T1 customer page' })
   await expect(link).toBeVisible()
   const href = await link.getAttribute('href')
@@ -100,8 +142,7 @@ export async function addFirstTable(page: Page): Promise<string> {
 /** Adds `count` tables (T1…Tn) to a new restaurant and returns their customer page paths. */
 export async function addTableLinks(page: Page, count: number): Promise<string[]> {
   await page.goto('/app/tables')
-  await page.getByLabel('Number of tables to add').fill(String(count))
-  await page.getByRole('button', { name: 'Add tables' }).click()
+  await addTables(page, count)
   const hrefs: string[] = []
   for (let n = 1; n <= count; n++) {
     const link = page.getByRole('link', { name: `Open T${n} customer page`, exact: true })
@@ -144,16 +185,29 @@ export async function orderDishes(page: Page, href: string, dishes: string[]) {
 
 export const STAFF_PASSWORD = 'my-own-password-1'
 
-/** Creates a staff account from /app/staff and returns its mobile number and temporary password. */
+/** Opens the Add staff member dialog on /app/staff and returns it. */
+export async function openAddStaff(page: Page) {
+  return openDialog(page, 'Add staff member', 'Add staff member')
+}
+
+/** Fills and submits the Add staff member dialog (does not wait for the result). */
+export async function submitStaff(page: Page, name: string, mobile: string, role: 'waiter' | 'kitchen' | 'manager') {
+  const dialog = await openAddStaff(page)
+  await dialog.getByLabel('Name', { exact: true }).fill(name)
+  await dialog.getByLabel('Mobile number').fill(mobile)
+  await dialog.getByLabel('Role').selectOption(role)
+  await dialog.getByRole('button', { name: 'Create account' }).click()
+  return dialog
+}
+
+/** Creates a staff account from /app/staff and returns its mobile number and temporary password (dialog closed). */
 export async function createStaff(page: Page, name: string, role: 'waiter' | 'kitchen' | 'manager') {
   const mobile = uniqueBdMobile()
   await page.goto('/app/staff')
-  await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByLabel('Mobile number').fill(mobile)
-  await page.getByLabel('Role').selectOption(role)
-  await page.getByRole('button', { name: 'Create account' }).click()
-  const tempPassword = await page.getByLabel('Temporary password', { exact: true }).inputValue()
+  const dialog = await submitStaff(page, name, mobile, role)
+  const tempPassword = await dialog.getByLabel('Temporary password', { exact: true }).inputValue()
   expect(tempPassword).toMatch(/^[A-Za-z0-9]{10}$/)
+  await closeDialog(page)
   await expect(page.getByRole('cell', { name, exact: true })).toBeVisible()
   return { mobile, tempPassword }
 }

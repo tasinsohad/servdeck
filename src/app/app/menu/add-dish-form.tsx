@@ -1,12 +1,13 @@
 'use client'
 
-import { useActionState, type ReactNode } from 'react'
+import { useActionState, useEffect, useRef, type ReactNode } from 'react'
 import { addDish } from './actions'
 import Link from 'next/link'
 import { DishOptionsBuilder } from './dish-options-builder'
 import { Field, Select, TextArea } from '@/components/field'
 import { ChevronDownIcon, PlusIcon } from '@/components/icons'
 import { FormMessage } from '@/components/form-message'
+import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
 import { useImageSizeGuard } from '@/components/use-image-size-guard'
 import { formKey, type FormState } from '@/lib/forms'
 import { fromPayload } from '@/lib/menu/builder'
@@ -25,81 +26,123 @@ function Panel({ title, hint, open, children }: { title: string; hint: string; o
   )
 }
 
-export function AddDishForm({ categories }: { categories: { id: string; name_en: string }[] }) {
+type Category = { id: string; name_en: string }
+
+/** The "Add menu item" button and the slide-over panel it opens. Disabled until a category exists. */
+export function AddDishAction({ categories, describedBy }: { categories: Category[]; describedBy?: string }) {
+  const dialog = useDialogTrigger()
+  return (
+    <>
+      <CreateTrigger
+        label="Add menu item"
+        variant="primary"
+        onOpen={dialog.show}
+        disabled={categories.length === 0}
+        describedBy={describedBy}
+        icon={<PlusIcon />}
+      />
+      {dialog.open && (
+        <FormDialog
+          title="Add dish"
+          description="Name and price are enough. Open a section below for more."
+          variant="panel"
+          onClose={dialog.close}
+          opener={dialog.opener}
+        >
+          <AddDishForm categories={categories} onClose={dialog.close} />
+        </FormDialog>
+      )}
+    </>
+  )
+}
+
+function AddDishForm({ categories, onClose }: { categories: Category[]; onClose: () => void }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(addDish, {})
   const guard = useImageSizeGuard()
+  const formRef = useRef<HTMLFormElement>(null)
   const v = state.values
   const error = guard.error ?? state.error
   const typed = (name: string) => Boolean(v?.[name])
   const textOpen = typed('descriptionEn') || typed('descriptionBn') || /description/i.test(error ?? '')
   const photoOpen = Boolean(guard.error) || /image|jpeg|photo/i.test(error ?? '')
   const optionsOpen = fromPayload(v?.groups).length > 0 || (error ?? '').startsWith('Option group')
+  // After a save, keep the panel open and ready for the next dish.
+  useEffect(() => {
+    if (state.message) focusFirstField(formRef.current)
+  }, [state])
   return (
     <form
+      ref={formRef}
       key={formKey(state, state.next?.href)}
       action={formAction}
       onSubmit={guard.onSubmit}
       aria-label="Add dish"
-      className="card"
+      className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="border-b border-line px-4 py-4 sm:px-6">
-        <h2 className="text-base font-semibold text-ink">Add dish</h2>
-        <p className="mt-0.5 text-sm text-muted">Name and price are enough. Open a section below for more.</p>
-      </div>
-      <div className="space-y-4 p-4 sm:p-6">
-      <Select
-        label="Category"
-        name="categoryId"
-        defaultValue={v?.categoryId}
-        options={categories.map((category) => ({ value: category.id, label: category.name_en }))}
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name in English" name="nameEn" defaultValue={v?.nameEn ?? ''} required />
-        <Field label="Name in Bangla (optional)" name="nameBn" lang="bn" defaultValue={v?.nameBn ?? ''} />
-      </div>
-      <Field label="Price (৳)" name="price" inputMode="decimal" placeholder="250" defaultValue={v?.price ?? ''} required />
-      <Panel title="Description" hint="English and Bangla" open={textOpen}>
-        <TextArea
-          label="Description in English (optional)"
-          name="descriptionEn"
-          rows={2}
-          maxLength={300}
-          defaultValue={v?.descriptionEn ?? ''}
+      <DialogBody>
+        <Select
+          label="Category"
+          name="categoryId"
+          defaultValue={v?.categoryId}
+          options={categories.map((category) => ({ value: category.id, label: category.name_en }))}
         />
-        <TextArea
-          label="Description in Bangla (optional)"
-          name="descriptionBn"
-          lang="bn"
-          rows={2}
-          maxLength={300}
-          defaultValue={v?.descriptionBn ?? ''}
-        />
-      </Panel>
-      <Panel title="Photo (optional)" hint="JPEG, PNG or WebP, up to 4 MB" open={photoOpen}>
-        <Field
-          label="Dish photo"
-          name="photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="text-sm"
-          {...guard.inputProps}
-        />
-        <p className="text-sm text-muted">A square photo looks best.</p>
-      </Panel>
-      <Panel title="Sizes & extras" hint="Regular and Large, Extra egg" open={optionsOpen}>
-        <DishOptionsBuilder initial={v?.groups} />
-      </Panel>
-      <FormMessage state={error ? { error } : state} />
-      {state.next && (
-        <Link href={state.next.href} className="btn-action w-full">
-          {state.next.label}
-        </Link>
-      )}
-      <button disabled={pending} className="btn-action">
-        <PlusIcon />
-        Add dish
-      </button>
-      </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Name in English" name="nameEn" defaultValue={v?.nameEn ?? ''} required />
+          <Field label="Name in Bangla (optional)" name="nameBn" lang="bn" defaultValue={v?.nameBn ?? ''} />
+        </div>
+        <Field label="Price (৳)" name="price" inputMode="decimal" placeholder="250" defaultValue={v?.price ?? ''} required />
+        <Panel title="Description" hint="English and Bangla" open={textOpen}>
+          <TextArea
+            label="Description in English (optional)"
+            name="descriptionEn"
+            rows={2}
+            maxLength={300}
+            defaultValue={v?.descriptionEn ?? ''}
+          />
+          <TextArea
+            label="Description in Bangla (optional)"
+            name="descriptionBn"
+            lang="bn"
+            rows={2}
+            maxLength={300}
+            defaultValue={v?.descriptionBn ?? ''}
+          />
+        </Panel>
+        <Panel title="Photo (optional)" hint="JPEG, PNG or WebP, up to 4 MB" open={photoOpen}>
+          <Field
+            label="Dish photo"
+            name="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="text-sm"
+            {...guard.inputProps}
+          />
+          <p className="text-sm text-muted">A square photo looks best.</p>
+        </Panel>
+        <Panel title="Sizes & extras" hint="Regular and Large, Extra egg" open={optionsOpen}>
+          <DishOptionsBuilder initial={v?.groups} />
+        </Panel>
+      </DialogBody>
+      <DialogFooter
+        message={
+          <>
+            <FormMessage state={error ? { error } : state} />
+            {state.next && !error && (
+              <Link href={state.next.href} className="mt-1 inline-block text-sm font-medium text-brand-strong underline">
+                {state.next.label}
+              </Link>
+            )}
+          </>
+        }
+      >
+        <button type="button" onClick={onClose} className="btn-secondary min-h-10">
+          {state.message && !error ? 'Done' : 'Cancel'}
+        </button>
+        <button disabled={pending} className="btn-action">
+          <PlusIcon />
+          Add dish
+        </button>
+      </DialogFooter>
     </form>
   )
 }

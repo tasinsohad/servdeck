@@ -3,8 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { needsOptions } from '@/lib/menu/manager'
 import { BookIcon } from '@/components/icons'
 import { EmptyState, PageHeader } from '@/components/page-header'
-import { AddCategoryForm } from './add-category-form'
-import { AddDishForm } from './add-dish-form'
+import { AddCategoryAction } from './add-category-form'
+import { AddDishAction } from './add-dish-form'
 import { CategorySection, type DishOptionGroup } from './category-section'
 
 export default async function MenuPage() {
@@ -56,17 +56,29 @@ export default async function MenuPage() {
         eyebrow="Setup"
         title="Menu"
         description="Customers see categories and dishes in this order. Add a Bangla name to show it when a customer switches to বাংলা."
+        actions={
+          <>
+            {/* Room for a later "Import from photo" button. */}
+            {categories.data.length === 0 && (
+              <p id="add-dish-hint" className="text-sm text-muted">
+                Add a category first
+              </p>
+            )}
+            <AddCategoryAction variant="secondary" />
+            <AddDishAction categories={categories.data} describedBy={categories.data.length === 0 ? 'add-dish-hint' : undefined} />
+          </>
+        }
       />
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <AddCategoryForm />
-        {categories.data.length > 0 ? (
-          <AddDishForm categories={categories.data} />
-        ) : (
-          <div className="card">
-            <EmptyState icon={<BookIcon className="h-5 w-5" />}>Add a category first, then add dishes to it.</EmptyState>
-          </div>
-        )}
-      </div>
+      {categories.data.length === 0 && (
+        <div className="card">
+          <EmptyState
+            icon={<BookIcon className="h-5 w-5" />}
+            action={<AddCategoryAction variant="primary" />}
+          >
+            No categories yet. Add a category, then add dishes to it.
+          </EmptyState>
+        </div>
+      )}
       {categories.data.map((category, index) => (
         <CategorySection
           key={category.id}

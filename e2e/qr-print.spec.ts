@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test'
-import { signUpManager } from './helpers'
+import { addTables, signUpManager } from './helpers'
 
 test('print page shows one QR card per active table with bilingual copy', async ({ page }) => {
   await signUpManager(page, 'Print Cafe')
   await page.goto('/app/tables')
-  await page.getByLabel('Number of tables to add').fill('3')
-  await page.getByRole('button', { name: 'Add tables' }).click()
+  await addTables(page, 3)
   await expect(page.getByLabel('Label for T3')).toHaveValue('T3')
   const t1Href = await page.getByRole('link', { name: 'Open T1 customer page' }).getAttribute('href')
   await page.getByRole('button', { name: 'Disable T3' }).click()

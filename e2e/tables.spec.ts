@@ -1,11 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
-import { signUpManager } from './helpers'
+import { addTables as addTablesViaDialog, openAddTables, signUpManager } from './helpers'
 
 async function addTables(page: Page, count: number) {
   await page.goto('/app/tables')
-  await page.getByLabel('Number of tables to add').fill(String(count))
-  await page.getByRole('button', { name: 'Add tables' }).click()
-  await expect(page.locator('form').getByRole('status')).toHaveText(`Added ${count} table${count === 1 ? '' : 's'}`)
+  await addTablesViaDialog(page, count)
 }
 
 async function customerHref(page: Page, label: string) {
@@ -77,7 +75,8 @@ test('a disabled table shows the inactive message until re-enabled', async ({ pa
 test('add tables rejects an invalid count', async ({ page }) => {
   await signUpManager(page)
   await page.goto('/app/tables')
-  await page.getByLabel('Number of tables to add').fill('500')
-  await page.getByRole('button', { name: 'Add tables' }).click()
-  await expect(page.locator('form').getByRole('alert')).toHaveText('Enter a number from 1 to 100')
+  const form = await openAddTables(page)
+  await form.getByLabel('Number of tables to add').fill('500')
+  await form.getByRole('button', { name: 'Add tables', exact: true }).click()
+  await expect(form.getByRole('alert')).toHaveText('Enter a number from 1 to 100')
 })

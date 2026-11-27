@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { createStaff, logIn, signUpManager } from './helpers'
+import { createStaff, logIn, signUpManager, submitStaff } from './helpers'
 
 const NEW_PASSWORD = 'my-own-password-1'
 
@@ -43,18 +43,12 @@ test('manager creates a waiter; the waiter logs in by mobile number and sets a p
 test('rejects an invalid or already-registered mobile number', async ({ page }) => {
   await signUpManager(page)
   await page.goto('/app/staff')
-  await page.getByLabel('Name', { exact: true }).fill('Bad Number')
-  await page.getByLabel('Mobile number').fill('12345')
-  await page.getByLabel('Role').selectOption('kitchen')
-  await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.locator('main').getByRole('alert')).toHaveText('Enter a Bangladeshi mobile number like 01712-345678')
+  const bad = await submitStaff(page, 'Bad Number', '12345', 'kitchen')
+  await expect(bad.getByRole('alert')).toHaveText('Enter a Bangladeshi mobile number like 01712-345678')
 
   const { mobile } = await createStaff(page, 'Kamal Cook', 'kitchen')
-  await page.getByLabel('Name', { exact: true }).fill('Kamal Twin')
-  await page.getByLabel('Mobile number').fill(mobile)
-  await page.getByLabel('Role').selectOption('kitchen')
-  await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.locator('main').getByRole('alert')).toHaveText('This number already has a Servdeck account')
+  const twin = await submitStaff(page, 'Kamal Twin', mobile, 'kitchen')
+  await expect(twin.getByRole('alert')).toHaveText('This number already has a Servdeck account')
 })
 
 test('manager resets a password; only the new temporary password works', async ({ page, browser }) => {

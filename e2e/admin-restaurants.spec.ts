@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { addFirstTable, createStaff, logIn, openStaffSession, signUpManager } from './helpers'
+import { addFirstTable, createStaff, logIn, openAddTables, openStaffSession, signUpManager } from './helpers'
 import { logInAdmin, openRestaurant, removePlatformAdmin, seedPlatformAdmin, type SeededAdmin } from './admin-helpers'
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -68,9 +68,9 @@ test('plan limits stop the manager at the cap with a clear message', async () =>
   await expect(limits.getByRole('status')).toHaveText('Plan and limits saved.')
 
   await manager.goto('/app/tables')
-  const add = manager.locator('form').filter({ has: manager.getByLabel('Number of tables to add') })
+  const add = await openAddTables(manager)
   await add.getByLabel('Number of tables to add').fill('1')
-  await add.getByRole('button', { name: 'Add tables' }).click()
+  await add.getByRole('button', { name: 'Add tables', exact: true }).click()
   await expect(add.getByRole('alert')).toHaveText(
     'Your plan allows 1 active table. Turn off a table you no longer use, or contact Servdeck support for more.',
   )
