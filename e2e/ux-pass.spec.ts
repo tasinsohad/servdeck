@@ -1,5 +1,14 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { TINY_PNG, addDish, addOptionGroup, createStaff, orderDishes, setUpOrderingRestaurant } from './helpers'
+import {
+  TINY_PNG,
+  addDish,
+  addOptionGroup,
+  createStaff,
+  expectRowItem,
+  orderDishes,
+  rowAction,
+  setUpOrderingRestaurant,
+} from './helpers'
 
 // One restaurant for the whole file (sign-ups are rate limited).
 test.describe.configure({ mode: 'serial' })
@@ -22,18 +31,17 @@ test.afterAll(async () => {
 
 test('table, staff and logo actions say what they did', async () => {
   await manager.goto('/app/tables')
-  manager.once('dialog', (dialog) => dialog.accept())
-  await manager.getByRole('button', { name: 'New code for T2' }).click()
-  const row = manager.getByRole('row').filter({ has: manager.getByLabel('Label for T2', { exact: true }) })
+  await rowAction(manager, manager, 'T2', 'New code for T2', true)
+  const row = manager.getByRole('row').filter({ has: manager.getByRole('cell', { name: 'T2', exact: true }) })
   await expect(row.getByRole('status')).toHaveText(
     'New code made for T2. Print its new QR card: the old one no longer works.',
   )
 
   await createStaff(manager, 'Dina Kitchen', 'kitchen')
-  await manager.getByRole('button', { name: 'Deactivate Dina Kitchen' }).click()
+  await rowAction(manager, manager, 'Dina Kitchen', 'Deactivate Dina Kitchen')
   const staffRow = manager.getByRole('row', { name: /Dina Kitchen/ })
   await expect(staffRow.getByRole('status')).toHaveText('Dina Kitchen can no longer log in.')
-  await expect(staffRow.getByRole('button', { name: 'Reactivate Dina Kitchen' })).toBeVisible()
+  await expectRowItem(manager, staffRow, 'Dina Kitchen', 'Reactivate Dina Kitchen')
 
   await manager.goto('/app/settings')
   const logo = manager.getByRole('region', { name: 'Logo', exact: true })
@@ -57,14 +65,14 @@ test('a dish whose required option group has no options is flagged "Needs option
   await expect(mains.getByRole('row', { name: /Chicken Biryani/ })).not.toContainText('Needs options')
   // Accessible names start with the visible text.
   await expect(mains.getByRole('button', { name: 'Mark unavailable: Combo Platter', exact: true })).toBeVisible()
-  await expect(mains.getByRole('button', { name: 'Move up: Combo Platter', exact: true })).toBeVisible()
+  await expectRowItem(manager, mains, 'Combo Platter', 'Move up: Combo Platter')
 })
 
 test('My table shows the inactive notice when the table is disabled mid-visit', async ({ page }) => {
   await orderDishes(page, tables[0], ['Mango Lassi'])
   await manager.goto('/app/tables')
-  await manager.getByRole('button', { name: 'Disable T1' }).click()
-  await expect(manager.getByRole('button', { name: 'Enable T1' })).toBeVisible()
+  await rowAction(manager, manager, 'T1', 'Disable T1')
+  await expectRowItem(manager, manager, 'T1', 'Enable T1')
   try {
     await expect(page.getByRole('alert').filter({ hasText: 'This code is no longer active' })).toBeVisible({
       timeout: 15_000,
@@ -72,8 +80,8 @@ test('My table shows the inactive notice when the table is disabled mid-visit', 
     await expect(page.getByText('Please ask a staff member for help.')).toBeVisible()
     await expect(page.getByText("Couldn't refresh. Trying again…")).toHaveCount(0)
   } finally {
-    await manager.getByRole('button', { name: 'Enable T1' }).click()
-    await expect(manager.getByRole('button', { name: 'Disable T1' })).toBeVisible()
+    await rowAction(manager, manager, 'T1', 'Enable T1')
+    await expectRowItem(manager, manager, 'T1', 'Disable T1')
   }
 })
 

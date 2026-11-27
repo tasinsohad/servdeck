@@ -2,11 +2,13 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
 import { deleteCategory, deleteDish, moveCategory, moveDish, setDishAvailable, updateCategory } from './actions'
 import { UtensilsIcon } from '@/components/icons'
 import { EmptyState } from '@/components/page-header'
 import { Field } from '@/components/field'
+import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
+import { MenuDivider, OverflowMenu, menuItemClass, menuItemDangerClass } from '@/components/overflow-menu'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
 import { formKey, type FormState } from '@/lib/forms'
@@ -38,10 +40,6 @@ export type DishRowData = {
 type Props = { category: CategoryData; dishes: DishRowData[]; isFirst: boolean; isLast: boolean }
 
 export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
-  const [saveState, saveAction, saving] = useActionState<FormState, FormData>(
-    updateCategory.bind(null, category.id),
-    {},
-  )
   const [deleteState, deleteAction, deleting] = useActionState<FormState, FormData>(
     deleteCategory.bind(null, category.id),
     {},
@@ -54,59 +52,63 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
     moveCategory.bind(null, category.id, 'down'),
     {},
   )
-  const v = saveState.values
-  const initial = { nameEn: category.name_en, nameBn: category.name_bn }
+  const edit = useDialogTrigger()
+  const hasMessage = [upState, downState, deleteState].some((state) => state.error || state.message)
 
   return (
     <section aria-label={`Category ${category.name_en}`} className="card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-4 sm:px-6">
-        <h2 className="mr-auto text-base font-semibold text-ink">{category.name_en}</h2>
+      <div className="flex items-center gap-2 border-b border-line px-4 py-4 sm:px-6">
+        <div className="mr-auto min-w-0">
+          <h2 className="break-words text-base font-semibold text-ink">{category.name_en}</h2>
+          {category.name_bn && (
+            <p lang="bn" className="break-words text-sm text-muted">
+              {category.name_bn}
+            </p>
+          )}
+        </div>
         <span className="chip bg-mist text-neutral-600">
           {dishes.length} dish{dishes.length === 1 ? '' : 'es'}
         </span>
-        <form action={upAction}>
-          <button disabled={isFirst || movingUp} className="btn-secondary">Move up</button>
-        </form>
-        <form action={downAction}>
-          <button disabled={isLast || movingDown} className="btn-secondary">Move down</button>
-        </form>
-        <form action={deleteAction}>
-          <ConfirmSubmit message={`Delete the ${category.name_en} category?`} disabled={deleting} className="btn-danger">
-            Delete category
-          </ConfirmSubmit>
-        </form>
+        <CreateTrigger
+          label="Edit"
+          ariaLabel={`Edit category ${category.name_en}`}
+          variant="secondary"
+          onOpen={edit.show}
+        />
+        <OverflowMenu label={`More actions for ${category.name_en}`}>
+          <form action={upAction}>
+            <button disabled={isFirst || movingUp} className={menuItemClass}>Move up</button>
+          </form>
+          <form action={downAction}>
+            <button disabled={isLast || movingDown} className={menuItemClass}>Move down</button>
+          </form>
+          <MenuDivider />
+          <form action={deleteAction}>
+            <ConfirmSubmit message={`Delete the ${category.name_en} category?`} disabled={deleting} className={menuItemDangerClass}>
+              Delete category
+            </ConfirmSubmit>
+          </form>
+        </OverflowMenu>
       </div>
-      <div className="space-y-2 border-b border-line bg-mist/50 px-4 py-4 sm:px-6">
-        <FormMessage state={upState} />
-        <FormMessage state={downState} />
-        <FormMessage state={deleteState} />
-
-        <form key={formKey(saveState, initial)} action={saveAction} className="flex flex-wrap items-end gap-3">
-          <Field
-            label="Name in English"
-            name="nameEn"
-            defaultValue={v?.nameEn ?? initial.nameEn}
-            required
-            className="input w-48"
-          />
-          <Field
-            label="Name in Bangla (optional)"
-            name="nameBn"
-            lang="bn"
-            defaultValue={v?.nameBn ?? initial.nameBn}
-            className="input w-48"
-          />
-          <button disabled={saving} className="btn-secondary">Save category</button>
-        </form>
-        <FormMessage state={saveState} />
-      </div>
+      {hasMessage && (
+        <div className="space-y-1 border-b border-line bg-mist/50 px-4 py-3 sm:px-6">
+          <FormMessage state={upState} />
+          <FormMessage state={downState} />
+          <FormMessage state={deleteState} />
+        </div>
+      )}
+      {edit.open && (
+        <FormDialog title="Edit category" onClose={edit.close} opener={edit.opener}>
+          <EditCategoryForm category={category} onClose={edit.close} />
+        </FormDialog>
+      )}
 
       {dishes.length === 0 ? (
         <EmptyState icon={<UtensilsIcon className="h-5 w-5" />}>No dishes in this category yet.</EmptyState>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
+        <div className="md:overflow-x-auto">
+          <table className="block w-full text-left text-sm md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
                 <th className="px-4 py-3">Dish</th>
                 <th className="px-4 py-3">Options</th>
@@ -115,7 +117,7 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="block divide-y divide-line md:table-row-group">
               {dishes.map((dish, index) => (
                 <DishRow key={dish.id} dish={dish} isFirst={index === 0} isLast={index === dishes.length - 1} />
               ))}
@@ -124,6 +126,37 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
         </div>
       )}
     </section>
+  )
+}
+
+function EditCategoryForm({ category, onClose }: { category: CategoryData; onClose: () => void }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(updateCategory.bind(null, category.id), {})
+  const formRef = useRef<HTMLFormElement>(null)
+  const v = state.values
+  const initial = { nameEn: category.name_en, nameBn: category.name_bn }
+  // A failed save keeps the form open on the first field so the manager can fix it.
+  useEffect(() => {
+    if (state.error) focusFirstField(formRef.current)
+  }, [state])
+  return (
+    <form
+      ref={formRef}
+      key={formKey(state, initial)}
+      action={action}
+      aria-label="Edit category"
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <DialogBody>
+        <Field label="Name in English" name="nameEn" defaultValue={v?.nameEn ?? initial.nameEn} required />
+        <Field label="Name in Bangla (optional)" name="nameBn" lang="bn" defaultValue={v?.nameBn ?? initial.nameBn} />
+      </DialogBody>
+      <DialogFooter message={<FormMessage state={state} />}>
+        <button type="button" onClick={onClose} className="btn-secondary min-h-10">
+          {state.message ? 'Done' : 'Cancel'}
+        </button>
+        <button disabled={pending} className="btn-action">Save category</button>
+      </DialogFooter>
+    </form>
   )
 }
 
@@ -137,9 +170,10 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
   const [removal, removeAction, removing] = useActionState<FormState, FormData>(deleteDish.bind(null, dish.id), {})
   const name = dish.name_en
   const availabilityLabel = dish.available ? 'Mark unavailable' : 'Mark available'
+  const cell = 'block px-0 py-1 md:table-cell md:px-4 md:py-3'
   return (
-    <tr className="align-top transition-colors hover:bg-mist/60">
-      <th scope="row" className="px-4 py-3 text-left font-medium text-ink">
+    <tr className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 align-top transition-colors hover:bg-mist/60 md:table-row md:px-0 md:py-0">
+      <th scope="row" className={`col-span-2 text-left font-medium text-ink ${cell}`}>
         <span className="flex items-center gap-3">
           {dish.photo_path ? (
             <Image
@@ -154,10 +188,10 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
               <UtensilsIcon className="h-4 w-4" />
             </span>
           )}
-          {name}
+          <span className="min-w-0 break-words">{name}</span>
         </span>
       </th>
-      <td className="min-w-56 px-4 py-3">
+      <td className={`col-span-2 md:min-w-56 ${cell}`}>
         {dish.description_en && <p className="mb-1 line-clamp-1 max-w-xs text-xs text-neutral-600">{dish.description_en}</p>}
         <DishOptions dish={dish} />
         {dish.needsOptions && (
@@ -169,40 +203,43 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
           </span>
         )}
       </td>
-      <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatTaka(dish.price)}</td>
-      <td className="px-4 py-3">
+      <td className={`whitespace-nowrap tabular-nums ${cell}`}>{formatTaka(dish.price)}</td>
+      <td className={`justify-self-end ${cell}`}>
         <span className={`chip ${dish.available ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
           {dish.available ? 'Available today' : 'Unavailable today'}
         </span>
       </td>
-      <td className="px-4 py-3">
-        <div className="flex flex-wrap justify-end gap-2">
-          <Link href={`/app/menu/items/${dish.id}`} aria-label={`Edit ${name}`} className="btn-secondary">
+      <td className={`col-span-2 ${cell}`}>
+        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+          <Link href={`/app/menu/items/${dish.id}`} aria-label={`Edit ${name}`} className="btn-secondary min-h-10">
             Edit
           </Link>
           <form action={availabilityAction}>
-            <button disabled={togglingAvailability} className="btn-secondary" aria-label={`${availabilityLabel}: ${name}`}>
+            <button disabled={togglingAvailability} className="btn-secondary min-h-10" aria-label={`${availabilityLabel}: ${name}`}>
               {availabilityLabel}
             </button>
           </form>
-          <form action={upAction}>
-            <button disabled={isFirst || movingUp} className="btn-secondary" aria-label={`Move up: ${name}`}>Move up</button>
-          </form>
-          <form action={downAction}>
-            <button disabled={isLast || movingDown} className="btn-secondary" aria-label={`Move down: ${name}`}>Move down</button>
-          </form>
-          <form action={removeAction}>
-            <ConfirmSubmit
-              message={`Delete ${name}? Its options will be deleted too.`}
-              disabled={removing}
-              className="btn-danger"
-              aria-label={`Delete ${name}`}
-            >
-              Delete
-            </ConfirmSubmit>
-          </form>
+          <OverflowMenu label={`More actions for ${name}`}>
+            <form action={upAction}>
+              <button disabled={isFirst || movingUp} className={menuItemClass} aria-label={`Move up: ${name}`}>Move up</button>
+            </form>
+            <form action={downAction}>
+              <button disabled={isLast || movingDown} className={menuItemClass} aria-label={`Move down: ${name}`}>Move down</button>
+            </form>
+            <MenuDivider />
+            <form action={removeAction}>
+              <ConfirmSubmit
+                message={`Delete ${name}? Its options will be deleted too.`}
+                disabled={removing}
+                className={menuItemDangerClass}
+                aria-label={`Delete ${name}`}
+              >
+                Delete
+              </ConfirmSubmit>
+            </form>
+          </OverflowMenu>
         </div>
-        <div className="text-right">
+        <div className="md:text-right">
           <FormMessage state={availability} />
           <FormMessage state={up} />
           <FormMessage state={down} />

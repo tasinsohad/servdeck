@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test'
-import { addTables, signUpManager } from './helpers'
+import { addTables, expectRowItem, rowAction, signUpManager } from './helpers'
 
 test('print page shows one QR card per active table with bilingual copy', async ({ page }) => {
   await signUpManager(page, 'Print Cafe')
   await page.goto('/app/tables')
   await addTables(page, 3)
-  await expect(page.getByLabel('Label for T3')).toHaveValue('T3')
+  await expect(page.getByRole('cell', { name: 'T3', exact: true })).toBeVisible()
   const t1Href = await page.getByRole('link', { name: 'Open T1 customer page' }).getAttribute('href')
-  await page.getByRole('button', { name: 'Disable T3' }).click()
-  await expect(page.getByRole('button', { name: 'Enable T3' })).toBeVisible()
+  await rowAction(page, page, 'T3', 'Disable T3')
+  await expectRowItem(page, page, 'T3', 'Enable T3')
 
   await page.getByRole('link', { name: 'Print QR codes' }).click()
   await expect(page).toHaveURL(/\/app\/tables\/print$/)

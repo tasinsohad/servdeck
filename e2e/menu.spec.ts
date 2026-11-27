@@ -8,6 +8,8 @@ import {
   addOptionGroup,
   openAddCategory,
   openAddDish,
+  openEditCategory,
+  rowAction,
   signUpManager,
 } from './helpers'
 
@@ -57,29 +59,27 @@ test('manager renames and reorders categories and dishes', async ({ page }) => {
 
   const headings = page.getByRole('region', { name: /^Category / }).getByRole('heading', { level: 2 })
   await expect(headings).toHaveText(['Starters', 'Mains'])
-  await page
-    .getByRole('region', { name: 'Category Mains', exact: true })
-    .getByRole('button', { name: 'Move up', exact: true })
-    .click()
+  await rowAction(page, page.getByRole('region', { name: 'Category Mains', exact: true }), 'Mains', 'Move up')
   await expect(headings).toHaveText(['Mains', 'Starters'])
 
   const mains = page.getByRole('region', { name: 'Category Mains', exact: true })
   await expect(mains.getByRole('rowheader')).toHaveText(['Chicken Biryani', 'Beef Tehari'])
-  await mains.getByRole('button', { name: 'Move up: Beef Tehari', exact: true }).click()
+  await rowAction(page, mains, 'Beef Tehari', 'Move up: Beef Tehari')
   await expect(mains.getByRole('rowheader')).toHaveText(['Beef Tehari', 'Chicken Biryani'])
 
-  const starters = page.getByRole('region', { name: 'Category Starters', exact: true })
-  await starters.getByLabel('Name in English').fill('Snacks')
-  await starters.getByLabel('Name in Bangla (optional)').fill('নাস্তা')
-  await starters.getByRole('button', { name: 'Save category' }).click()
+  const editForm = await openEditCategory(page, 'Starters')
+  await editForm.getByLabel('Name in English').fill('Snacks')
+  await editForm.getByLabel('Name in Bangla (optional)').fill('নাস্তা')
+  await editForm.getByRole('button', { name: 'Save category' }).click()
+  await expect(editForm.getByRole('status')).toHaveText('Category saved')
+  await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
   await expect(headings).toHaveText(['Mains', 'Snacks'])
+  await expect(page.getByRole('region', { name: 'Category Snacks', exact: true })).toContainText('নাস্তা')
 
   await page.reload()
   await expect(headings).toHaveText(['Mains', 'Snacks'])
   await expect(mains.getByRole('rowheader')).toHaveText(['Beef Tehari', 'Chicken Biryani'])
-  await expect(
-    page.getByRole('region', { name: 'Category Snacks', exact: true }).getByLabel('Name in Bangla (optional)'),
-  ).toHaveValue('নাস্তা')
+  await expect(page.getByRole('region', { name: 'Category Snacks', exact: true })).toContainText('নাস্তা')
 })
 
 test('availability toggles; only empty categories can be deleted', async ({ page }) => {
@@ -93,16 +93,13 @@ test('availability toggles; only empty categories can be deleted', async ({ page
   await mains.getByRole('button', { name: 'Mark available: Fish Curry', exact: true }).click()
   await expect(mains.getByRole('row', { name: /Fish Curry/ })).toContainText('Available today')
 
-  page.once('dialog', (dialog) => dialog.accept())
-  await mains.getByRole('button', { name: 'Delete category', exact: true }).click()
+  await rowAction(page, mains, 'Mains', 'Delete category', true)
   await expect(mains.getByRole('alert')).toHaveText('Move or delete its dishes first')
 
-  page.once('dialog', (dialog) => dialog.accept())
-  await mains.getByRole('button', { name: 'Delete Fish Curry', exact: true }).click()
+  await rowAction(page, mains, 'Fish Curry', 'Delete Fish Curry', true)
   await expect(mains.getByText('No dishes in this category yet.')).toBeVisible()
 
-  page.once('dialog', (dialog) => dialog.accept())
-  await mains.getByRole('button', { name: 'Delete category', exact: true }).click()
+  await rowAction(page, mains, 'Mains', 'Delete category', true)
   await expect(mains).toHaveCount(0)
 })
 
@@ -329,4 +326,51 @@ test('create actions live in the header; forms open in dialogs that stay open fo
   await expect(panel).toBeVisible()
   await panel.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(panel).toHaveCount(0)
+})
+
+test('a dish row keeps rare actions in a ⋯ menu that is keyboard friendly', async ({ page }) => {
+  await signUpManager(page)
+  await addCategory(page, 'Mains')
+  await addDish(page, { category: 'Mains', nameEn: 'Chicken Biryani', price: '250' })
+  await addDish(page, { category: 'Mains', nameEn: 'Beef Tehari', price: '220' })
+
+  const mains = page.getByRole('region', { name: 'Category Mains', exact: true })
+  const trigger = mains.getByRole('button', { name: 'More actions for Chicken Biryani', exact: true })
+  const menu = mains.getByRole('group', { name: 'More actions for Chicken Biryani', exact: true })
+  await expect(trigger).toHaveAttribute('aria-haspopup', 'true')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  // Only Edit and the availability toggle are visible on the row.
+  await expect(mains.getByRole('button', { name: 'Move down: Chicken Biryani', exact: true })).toBeHidden()
+
+  await trigger.click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  // Focus moves to the first enabled item (Move up is disabled on the first dish), arrows move between items.
+  const moveDown = menu.getByRole('button', { name: 'Move down: Chicken Biryani', exact: true })
+  await expect(moveDown).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('button', { name: 'Delete Chicken Biryani', exact: true })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(moveDown).toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(trigger).toBeFocused()
+
+  // An outside click closes it too.
+  await trigger.click()
+  await expect(menu).toBeVisible()
+  await page.getByRole('heading', { name: 'Menu', level: 1 }).click()
+  await expect(menu).toBeHidden()
+
+  // The menu is within the viewport.
+  await trigger.click()
+  const box = await menu.boundingBox()
+  const viewport = page.viewportSize()!
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width)
+  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+
+  await moveDown.click()
+  await expect(mains.getByRole('rowheader')).toHaveText(['Beef Tehari', 'Chicken Biryani'])
 })

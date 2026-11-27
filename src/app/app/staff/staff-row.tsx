@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 import { resetStaffPassword, setStaffActive, type ResetState } from './actions'
 import { ConfirmSubmit } from '@/components/confirm-submit'
+import { OverflowMenu, menuItemClass, menuItemDangerClass } from '@/components/overflow-menu'
 import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
 import { pushStatusLabel } from '@/lib/push/status'
@@ -68,22 +69,30 @@ export function StaffRow({ member, isMe, pushDevices }: { member: StaffRowData; 
       </td>
       <td className="px-5 py-3.5">
         {!isMe && !member.is_owner && (
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex items-center justify-end gap-2">
             {member.phone && (
               <form action={resetAction}>
                 <ConfirmSubmit
                   message={`Reset ${member.name}'s password? Their current password will stop working.`}
                   disabled={pending}
-                  className="btn-secondary"
+                  className="btn-secondary min-h-10"
                   aria-label={`Reset password for ${member.name}`}
                 >
                   Reset password
                 </ConfirmSubmit>
               </form>
             )}
-            <form action={activeAction}>
-              <button disabled={toggling} className={member.active ? 'btn-danger' : 'btn-secondary'} aria-label={`${toggle} ${member.name}`}>{toggle}</button>
-            </form>
+            <OverflowMenu label={`More actions for ${member.name}`}>
+              <form action={activeAction}>
+                <button
+                  disabled={toggling}
+                  className={member.active ? menuItemDangerClass : menuItemClass}
+                  aria-label={`${toggle} ${member.name}`}
+                >
+                  {toggle}
+                </button>
+              </form>
+            </OverflowMenu>
           </div>
         )}
         <div className="text-right">

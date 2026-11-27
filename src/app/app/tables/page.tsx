@@ -51,10 +51,10 @@ export default async function TablesPage() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                <th className="px-5 py-3">Label</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">QR code</th>
-                <th className="px-5 py-3 text-right">Actions</th>
+                <th className="px-3 py-3 sm:px-5">Label</th>
+                <th className="px-3 py-3 sm:px-5">Status</th>
+                <th className="px-3 py-3 sm:px-5">QR code</th>
+                <th className="px-3 py-3 text-right sm:px-5">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">

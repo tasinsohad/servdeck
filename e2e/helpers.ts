@@ -1,4 +1,4 @@
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 export const PASSWORD = 'correct-horse-42'
 
@@ -43,6 +43,48 @@ export async function openAddCategory(page: Page) {
 export async function openAddDish(page: Page) {
   const dialog = await openDialog(page, 'Add menu item', 'Add dish')
   return dialog.getByRole('form', { name: 'Add dish' })
+}
+
+/**
+ * Opens the "⋯" menu of a row (`More actions for <name>`) inside `scope` and clicks one of its items.
+ * Pass `confirm: true` for an item that asks window.confirm (it is accepted).
+ */
+export async function rowAction(page: Page, scope: Page | Locator, name: string, item: string, confirm = false) {
+  const menu = await openRowMenu(scope, name)
+  if (confirm) page.once('dialog', (dialog) => dialog.accept())
+  await menu.getByRole('button', { name: item, exact: true }).click()
+}
+
+/** Opens the "⋯" menu of a row and returns its list (the items are hidden again once it closes). */
+export async function openRowMenu(scope: Page | Locator, name: string) {
+  const trigger = scope.getByRole('button', { name: `More actions for ${name}`, exact: true })
+  await trigger.click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  return scope.getByRole('group', { name: `More actions for ${name}`, exact: true })
+}
+
+/** Asserts that a row's menu offers `item` (opens the menu, then closes it with Escape). */
+export async function expectRowItem(page: Page, scope: Page | Locator, name: string, item: string) {
+  const menu = await openRowMenu(scope, name)
+  await expect(menu.getByRole('button', { name: item, exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+}
+
+/** Opens the Edit category dialog of a category on /app/menu and returns its form. */
+export async function openEditCategory(page: Page, name: string) {
+  await page.getByRole('button', { name: `Edit category ${name}`, exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit category', exact: true })
+  await expect(dialog).toBeVisible()
+  return dialog.getByRole('form', { name: 'Edit category' })
+}
+
+/** Opens the Edit table dialog of a table on /app/tables and returns its form. */
+export async function openEditTable(page: Page, label: string) {
+  await page.getByRole('button', { name: `Edit ${label}`, exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit table', exact: true })
+  await expect(dialog).toBeVisible()
+  return dialog.getByRole('form', { name: 'Edit table' })
 }
 
 /** Closes the open create dialog with its Done button (shown after a successful add). */

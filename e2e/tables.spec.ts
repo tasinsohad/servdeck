@@ -1,5 +1,12 @@
 import { test, expect, type Page } from '@playwright/test'
-import { addTables as addTablesViaDialog, openAddTables, signUpManager } from './helpers'
+import {
+  addTables as addTablesViaDialog,
+  expectRowItem,
+  openAddTables,
+  openEditTable,
+  rowAction,
+  signUpManager,
+} from './helpers'
 
 async function addTables(page: Page, count: number) {
   await page.goto('/app/tables')
@@ -15,7 +22,7 @@ async function customerHref(page: Page, label: string) {
 test('manager adds tables and a QR link opens the table page', async ({ page }) => {
   await signUpManager(page, 'Table Test Cafe')
   await addTables(page, 3)
-  await expect(page.getByLabel('Label for T3', { exact: true })).toHaveValue('T3')
+  await expect(page.getByRole('cell', { name: 'T3', exact: true })).toBeVisible()
   // Each row shows its QR code and the address it encodes (the address the manager opened the app on).
   const href = await customerHref(page, 'T1')
   await expect(page.getByRole('img', { name: 'QR code for T1', exact: true }).locator('svg')).toBeVisible()
@@ -31,15 +38,19 @@ test('adding more tables continues the numbering', async ({ page }) => {
   await signUpManager(page)
   await addTables(page, 2)
   await addTables(page, 1)
-  await expect(page.getByLabel('Label for T3', { exact: true })).toHaveValue('T3')
+  await expect(page.getByRole('cell', { name: 'T3', exact: true })).toBeVisible()
 })
 
 test('manager renames a table', async ({ page }) => {
   await signUpManager(page)
   await addTables(page, 1)
-  await page.getByLabel('Label for T1', { exact: true }).fill('Patio 1')
-  await page.getByRole('button', { name: 'Rename' }).click()
-  await expect(page.getByLabel('Label for Patio 1', { exact: true })).toHaveValue('Patio 1')
+  const form = await openEditTable(page, 'T1')
+  await form.getByLabel('Label for T1', { exact: true }).fill('Patio 1')
+  await form.getByRole('button', { name: 'Rename', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('cell', { name: 'Patio 1', exact: true })).toBeVisible()
+  const again = await openEditTable(page, 'Patio 1')
+  await expect(again.getByLabel('Label for Patio 1', { exact: true })).toHaveValue('Patio 1')
 })
 
 test('regenerating a code makes the old printout inactive', async ({ page }) => {
@@ -47,8 +58,7 @@ test('regenerating a code makes the old printout inactive', async ({ page }) => 
   await addTables(page, 1)
   const oldHref = await customerHref(page, 'T1')
 
-  page.once('dialog', (dialog) => dialog.accept())
-  await page.getByRole('button', { name: 'New code for T1' }).click()
+  await rowAction(page, page, 'T1', 'New code for T1', true)
   await expect(page.getByRole('link', { name: 'Open T1 customer page' })).not.toHaveAttribute('href', oldHref)
 
   await page.goto(oldHref)
@@ -60,14 +70,14 @@ test('a disabled table shows the inactive message until re-enabled', async ({ pa
   await addTables(page, 1)
   const href = await customerHref(page, 'T1')
 
-  await page.getByRole('button', { name: 'Disable T1' }).click()
-  await expect(page.getByRole('button', { name: 'Enable T1' })).toBeVisible()
+  await rowAction(page, page, 'T1', 'Disable T1')
+  await expectRowItem(page, page, 'T1', 'Enable T1')
   await page.goto(href)
   await expect(page.getByRole('heading', { name: 'This code is no longer active' })).toBeVisible()
 
   await page.goto('/app/tables')
-  await page.getByRole('button', { name: 'Enable T1' }).click()
-  await expect(page.getByRole('button', { name: 'Disable T1' })).toBeVisible()
+  await rowAction(page, page, 'T1', 'Enable T1')
+  await expectRowItem(page, page, 'T1', 'Disable T1')
   await page.goto(href)
   await expect(page.getByText('Table T1')).toBeVisible()
 })

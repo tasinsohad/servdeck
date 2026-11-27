@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { createStaff, logIn, signUpManager, submitStaff } from './helpers'
+import { createStaff, expectRowItem, logIn, rowAction, signUpManager, submitStaff } from './helpers'
 
 const NEW_PASSWORD = 'my-own-password-1'
 
@@ -32,8 +32,8 @@ test('manager creates a waiter; the waiter logs in by mobile number and sets a p
 
   await page.reload()
   await expect(page.getByRole('row', { name: /Wasi Waiter/ })).toContainText('Active')
-  await page.getByRole('button', { name: 'Deactivate Wasi Waiter' }).click()
-  await expect(page.getByRole('button', { name: 'Reactivate Wasi Waiter' })).toBeVisible()
+  await rowAction(page, page, 'Wasi Waiter', 'Deactivate Wasi Waiter')
+  await expectRowItem(page, page, 'Wasi Waiter', 'Reactivate Wasi Waiter')
   await waiter.goto('/app')
   await expect(waiter).toHaveURL(/\/login\?error=no-access$/)
 

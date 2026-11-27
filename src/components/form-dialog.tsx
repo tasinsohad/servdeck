@@ -110,6 +110,7 @@ export function CreateTrigger({
   disabled,
   describedBy,
   icon,
+  ariaLabel,
 }: {
   label: string
   variant: 'primary' | 'secondary'
@@ -117,6 +118,8 @@ export function CreateTrigger({
   disabled?: boolean
   describedBy?: string
   icon?: ReactNode
+  /** Overrides the accessible name (for a short visible label such as "Edit"). */
+  ariaLabel?: string
 }) {
   const ref = useRef<HTMLButtonElement>(null)
   return (
@@ -124,6 +127,7 @@ export function CreateTrigger({
       ref={ref}
       type="button"
       disabled={disabled}
+      aria-label={ariaLabel}
       aria-describedby={describedBy}
       aria-haspopup="dialog"
       onClick={() => ref.current && onOpen(ref.current)}
