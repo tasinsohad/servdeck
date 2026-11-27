@@ -11,8 +11,10 @@ export type SoldOutDish = { id: string; name_en: string; available: boolean }
 export function SoldOutList({ dishes }: { dishes: SoldOutDish[] }) {
   return (
     <section
+      id="sold-out"
       aria-label="Sold out today"
-      className="max-w-2xl space-y-3 rounded-lg border border-[#1F2937] bg-[#111827] p-4"
+      tabIndex={-1}
+      className="max-w-2xl scroll-mt-4 space-y-3 rounded-xl border border-[#1F2937] bg-[#111827] p-5 focus:outline-none"
     >
       <h2 className="text-lg font-semibold text-slate-50">Sold out today</h2>
       <p className="text-sm text-slate-400">
