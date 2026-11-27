@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { PrinterIcon } from '@/components/icons'
+import { PrinterIcon, QrIcon } from '@/components/icons'
+import { EmptyState, PageHeader } from '@/components/page-header'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { sortByLabel } from '@/lib/tables'
@@ -20,29 +21,36 @@ export default async function TablesPage() {
     sortByLabel(data).map(async (table) => ({ ...table, qr: await tableQr(table.qr_code, base) })),
   )
 
+  const active = tables.filter((table) => table.active).length
   return (
-    <section className="max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">Tables</h1>
-        {tables.length > 0 && (
-          <Link href="/app/tables/print" className="btn">
-            <PrinterIcon />
-            Print QR codes
-          </Link>
-        )}
-      </div>
+    <section className="max-w-5xl space-y-6">
+      <PageHeader
+        eyebrow="Setup"
+        title="Tables"
+        description={`Each table gets its own QR code. ${tables.length} table${tables.length === 1 ? '' : 's'}, ${active} active.`}
+        actions={
+          tables.length > 0 && (
+            <Link href="/app/tables/print" className="btn-action">
+              <PrinterIcon />
+              Print QR codes
+            </Link>
+          )
+        }
+      />
       <AddTablesForm />
       {tables.length === 0 ? (
-        <p className="card p-4 text-neutral-600 sm:p-6">No tables yet.</p>
+        <div className="card">
+          <EmptyState icon={<QrIcon className="h-5 w-5" />}>No tables yet. Add your first table above to get a QR code.</EmptyState>
+        </div>
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                <th className="px-4 py-3">Label</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">QR code</th>
-                <th className="px-4 py-3">Actions</th>
+                <th className="px-5 py-3">Label</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3">QR code</th>
+                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">

@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useActionState } from 'react'
 import { removeDishPhoto, uploadDishPhoto } from './actions'
+import { ImageIcon } from '@/components/icons'
 import { Field } from '@/components/field'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
@@ -15,7 +16,7 @@ export function PhotoForm({ dishId, dishName, photoUrl }: Props) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(uploadDishPhoto.bind(null, dishId), {})
   const guard = useImageSizeGuard()
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {photoUrl ? (
         <Image
           src={photoUrl}
@@ -25,13 +26,18 @@ export function PhotoForm({ dishId, dishName, photoUrl }: Props) {
           className="h-40 w-40 rounded-lg border border-line object-cover"
         />
       ) : (
-        <p className="text-sm text-neutral-500">No photo yet.</p>
+        <div className="flex items-center gap-3">
+          <span aria-hidden className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-mist text-muted">
+            <ImageIcon className="h-6 w-6" />
+          </span>
+          <p className="text-sm text-neutral-600">No photo yet.</p>
+        </div>
       )}
       <form action={formAction} onSubmit={guard.onSubmit} className="flex flex-wrap items-end gap-3">
         <Field label="Dish photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" {...guard.inputProps} />
-        <button disabled={pending} className="btn">Upload photo</button>
+        <button disabled={pending} className="btn-action">Upload photo</button>
       </form>
-      <p className="text-sm text-neutral-500">JPEG, PNG or WebP, up to 4 MB. A square photo looks best.</p>
+      <p className="text-sm text-muted">JPEG, PNG or WebP, up to 4 MB. A square photo looks best.</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
       {photoUrl && <RemovePhotoForm dishId={dishId} />}
     </div>

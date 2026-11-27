@@ -14,6 +14,7 @@ import {
   updateOption,
   type GroupDraft,
 } from '@/lib/menu/builder'
+import { PlusIcon } from '@/components/icons'
 import { MAX_CHOICES, MAX_GROUPS, MAX_OPTIONS } from '@/lib/menu/schemas'
 
 const SMALL = 'input !py-1.5'
@@ -28,7 +29,7 @@ export function DishOptionsBuilder({ initial }: { initial?: string }) {
   return (
     <div className="space-y-3">
       <input type="hidden" name="groups" value={toPayload(groups)} />
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-muted">
         Sizes like Regular and Large, or extras like Extra egg. Customers pick them when they order.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -53,9 +54,9 @@ type CardProps = { group: GroupDraft; n: number; groups: GroupDraft[]; onChange:
 
 function GroupCard({ group, n, groups, onChange }: CardProps) {
   return (
-    <section aria-label={`Option group ${n}`} className="space-y-3 rounded-lg border border-line bg-mist/50 p-3">
+    <section aria-label={`Option group ${n}`} className="space-y-3 rounded-lg border border-line bg-white p-3 shadow-sm sm:p-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">Group {n}</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-600">Group {n}</h3>
         <button
           type="button"
           className="btn-danger"
@@ -105,12 +106,12 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
           onChange={(event) => onChange(updateGroup(groups, group.id, { choices: event.target.value }))}
         />
       </div>
-      <p className="text-sm text-neutral-600">{groupSummary(group)}</p>
-      <ul className="space-y-2">
+      <p className="rounded-md bg-mist px-3 py-2 text-sm text-muted">{groupSummary(group)}</p>
+      <ul className="space-y-2 border-t border-line pt-3">
         {group.options.map((option, optionIndex) => {
           const m = optionIndex + 1
           return (
-            <li key={option.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_6rem_auto] sm:items-center">
+            <li key={option.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_auto] sm:items-center">
               <input
                 className={SMALL}
                 aria-label={`Option ${m} of group ${n} name in English`}
@@ -155,6 +156,7 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
         disabled={group.options.length >= MAX_OPTIONS}
         onClick={() => onChange(addOption(groups, group.id))}
       >
+        <PlusIcon />
         Add option
       </button>
     </section>

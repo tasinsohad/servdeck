@@ -1,5 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { QrIcon } from '@/components/icons'
+import { EmptyState, PageHeader } from '@/components/page-header'
 import { LogoMark } from '@/components/logo'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
@@ -27,15 +29,25 @@ export default async function PrintQrCodesPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
-        <h1 className="page-title mr-auto">QR codes</h1>
-        <Link href="/app/tables" className="text-sm font-medium underline">Back to tables</Link>
-        {cards.length > 0 && <PrintButton />}
+      <div className="mb-6 print:hidden">
+        <PageHeader
+          eyebrow="Setup · Tables"
+          title="QR codes"
+          description="One card per active table. Print them and place one on each table."
+          actions={
+            <>
+              <Link href="/app/tables" className="btn-secondary">Back to tables</Link>
+              {cards.length > 0 && <PrintButton />}
+            </>
+          }
+        />
       </div>
       {cards.length === 0 ? (
-        <p className="card p-4 text-neutral-600 sm:p-6">
-          No active tables yet. <Link href="/app/tables" className="underline">Add tables</Link>
-        </p>
+        <div className="card">
+          <EmptyState icon={<QrIcon className="h-5 w-5" />}>
+            No active tables yet. <Link href="/app/tables" className="font-medium text-brand-strong underline">Add tables</Link>
+          </EmptyState>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 print:grid-cols-2 print:gap-4">
           {cards.map((card) => (

@@ -4,6 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useActionState } from 'react'
 import { deleteCategory, deleteDish, moveCategory, moveDish, setDishAvailable, updateCategory } from './actions'
+import { UtensilsIcon } from '@/components/icons'
+import { EmptyState } from '@/components/page-header'
 import { Field } from '@/components/field'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
@@ -56,9 +58,12 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
   const initial = { nameEn: category.name_en, nameBn: category.name_bn }
 
   return (
-    <section aria-label={`Category ${category.name_en}`} className="card space-y-3 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-base font-semibold">{category.name_en}</h2>
+    <section aria-label={`Category ${category.name_en}`} className="card overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-4 sm:px-6">
+        <h2 className="mr-auto text-base font-semibold text-ink">{category.name_en}</h2>
+        <span className="chip bg-mist text-neutral-600">
+          {dishes.length} dish{dishes.length === 1 ? '' : 'es'}
+        </span>
         <form action={upAction}>
           <button disabled={isFirst || movingUp} className="btn-secondary">Move up</button>
         </form>
@@ -71,33 +76,35 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
           </ConfirmSubmit>
         </form>
       </div>
-      <FormMessage state={upState} />
-      <FormMessage state={downState} />
-      <FormMessage state={deleteState} />
+      <div className="space-y-2 border-b border-line bg-mist/50 px-4 py-4 sm:px-6">
+        <FormMessage state={upState} />
+        <FormMessage state={downState} />
+        <FormMessage state={deleteState} />
 
-      <form key={formKey(saveState, initial)} action={saveAction} className="flex flex-wrap items-end gap-3">
-        <Field
-          label="Name in English"
-          name="nameEn"
-          defaultValue={v?.nameEn ?? initial.nameEn}
-          required
-          className="input w-48"
-        />
-        <Field
-          label="Name in Bangla (optional)"
-          name="nameBn"
-          lang="bn"
-          defaultValue={v?.nameBn ?? initial.nameBn}
-          className="input w-48"
-        />
-        <button disabled={saving} className="btn-secondary">Save category</button>
-      </form>
-      <FormMessage state={saveState} />
+        <form key={formKey(saveState, initial)} action={saveAction} className="flex flex-wrap items-end gap-3">
+          <Field
+            label="Name in English"
+            name="nameEn"
+            defaultValue={v?.nameEn ?? initial.nameEn}
+            required
+            className="input w-48"
+          />
+          <Field
+            label="Name in Bangla (optional)"
+            name="nameBn"
+            lang="bn"
+            defaultValue={v?.nameBn ?? initial.nameBn}
+            className="input w-48"
+          />
+          <button disabled={saving} className="btn-secondary">Save category</button>
+        </form>
+        <FormMessage state={saveState} />
+      </div>
 
       {dishes.length === 0 ? (
-        <p className="text-sm text-neutral-500">No dishes in this category yet.</p>
+        <EmptyState icon={<UtensilsIcon className="h-5 w-5" />}>No dishes in this category yet.</EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
@@ -105,7 +112,7 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
                 <th className="px-4 py-3">Options</th>
                 <th className="px-4 py-3">Price</th>
                 <th className="px-4 py-3">Today</th>
-                <th className="px-4 py-3">Actions</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -131,10 +138,10 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
   const name = dish.name_en
   const availabilityLabel = dish.available ? 'Mark unavailable' : 'Mark available'
   return (
-    <tr className="align-top">
+    <tr className="align-top transition-colors hover:bg-mist/60">
       <th scope="row" className="px-4 py-3 text-left font-medium text-ink">
         <span className="flex items-center gap-3">
-          {dish.photo_path && (
+          {dish.photo_path ? (
             <Image
               src={publicImageUrl(dish.photo_path)}
               alt=""
@@ -142,16 +149,20 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
               height={40}
               className="h-10 w-10 shrink-0 rounded-md border border-line object-cover"
             />
+          ) : (
+            <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-mist text-sm font-semibold text-neutral-600">
+              <UtensilsIcon className="h-4 w-4" />
+            </span>
           )}
           {name}
         </span>
       </th>
       <td className="min-w-56 px-4 py-3">
-        {dish.description_en && <p className="mb-1 line-clamp-1 max-w-xs text-xs text-neutral-500">{dish.description_en}</p>}
+        {dish.description_en && <p className="mb-1 line-clamp-1 max-w-xs text-xs text-neutral-600">{dish.description_en}</p>}
         <DishOptions dish={dish} />
         {dish.needsOptions && (
           <span
-            className="chip mt-1 bg-amber-50 text-amber-800"
+            className="chip mt-1 border border-amber-200 bg-amber-50 text-amber-800"
             title="A required option group has fewer options than it asks for, so customers can't order this dish."
           >
             Needs options
@@ -165,7 +176,7 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
         </span>
       </td>
       <td className="px-4 py-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Link href={`/app/menu/items/${dish.id}`} aria-label={`Edit ${name}`} className="btn-secondary">
             Edit
           </Link>
@@ -191,10 +202,12 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
             </ConfirmSubmit>
           </form>
         </div>
-        <FormMessage state={availability} />
-        <FormMessage state={up} />
-        <FormMessage state={down} />
-        <FormMessage state={removal} />
+        <div className="text-right">
+          <FormMessage state={availability} />
+          <FormMessage state={up} />
+          <FormMessage state={down} />
+          <FormMessage state={removal} />
+        </div>
       </td>
     </tr>
   )

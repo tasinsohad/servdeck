@@ -38,20 +38,20 @@ export function StaffRow({ member, isMe, pushDevices }: { member: StaffRowData; 
   const toggle = member.active ? 'Deactivate' : 'Reactivate'
 
   return (
-    <tr className="align-top">
-      <td className="px-4 py-3 font-medium">{member.name}{isMe && ' (you)'}</td>
-      <td className="px-4 py-3 tabular-nums">{member.phone ? formatBdMobile(member.phone) : 'Email login'}</td>
-      <td className="px-4 py-3"><span className="chip bg-mist capitalize text-neutral-700">{member.role}{member.is_owner && ' · Owner'}</span></td>
-      <td className="px-4 py-3">
+    <tr className="align-top transition-colors hover:bg-mist/60">
+      <td className="px-5 py-3.5 font-medium">{member.name}{isMe && ' (you)'}</td>
+      <td className="px-5 py-3.5 tabular-nums">{member.phone ? formatBdMobile(member.phone) : 'Email login'}</td>
+      <td className="px-5 py-3.5"><span className="chip bg-mist capitalize text-neutral-700">{member.role}{member.is_owner && ' · Owner'}</span></td>
+      <td className="px-5 py-3.5">
         <span
           className={`chip ${
-            !member.active ? 'bg-red-50 text-red-700' : member.must_change_password ? 'bg-amber-50 text-amber-800' : 'bg-brand-tint text-brand-strong'
+            !member.active ? 'border border-red-200 bg-red-50 text-red-700' : member.must_change_password ? 'border border-amber-200 bg-amber-50 text-amber-800' : 'bg-brand-tint text-brand-strong'
           }`}
         >
           {statusOf(member)}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-5 py-3.5">
         {member.role === 'waiter' ? (
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span aria-hidden className={`h-2 w-2 rounded-full ${member.on_shift ? 'bg-brand' : 'bg-neutral-300'}`} />
@@ -61,14 +61,14 @@ export function StaffRow({ member, isMe, pushDevices }: { member: StaffRowData; 
           '—'
         )}
       </td>
-      <td className="px-4 py-3">
+      <td className="px-5 py-3.5">
         <span className={`chip ${pushDevices > 0 ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
           {pushStatusLabel(pushDevices)}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-5 py-3.5">
         {!isMe && !member.is_owner && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             {member.phone && (
               <form action={resetAction}>
                 <ConfirmSubmit
@@ -86,15 +86,17 @@ export function StaffRow({ member, isMe, pushDevices }: { member: StaffRowData; 
             </form>
           </div>
         )}
-        <FormMessage state={state} />
-        <FormMessage state={activeState} />
+        <div className="text-right">
+          <FormMessage state={state} />
+          <FormMessage state={activeState} />
+        </div>
         {state.tempPassword && (
           <input
             readOnly
             value={state.tempPassword}
             aria-label={`New temporary password for ${member.name}`}
             onFocus={(event) => event.currentTarget.select()}
-            className="mt-2 w-44 rounded-lg border border-line bg-mist px-2 py-1.5 font-mono text-sm"
+            className="mt-2 ml-auto block w-44 rounded-lg border border-line bg-mist px-2 py-1.5 font-mono text-sm"
           />
         )}
       </td>

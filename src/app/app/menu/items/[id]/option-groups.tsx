@@ -83,13 +83,13 @@ export function AddGroupForm({ dishId }: { dishId: string }) {
       <GroupFields
         values={{ nameEn: v?.nameEn ?? '', nameBn: v?.nameBn ?? '', minSelect: v?.minSelect ?? '0', maxSelect: v?.maxSelect ?? '1' }}
       />
-      <p className="text-sm text-neutral-500 sm:col-span-4">
+      <p className="text-sm text-muted sm:col-span-4">
         Minimum 1 or more makes the group required. Maximum 1 lets customers pick one choice.
       </p>
       <div className="sm:col-span-4">
         <FormMessage state={state} />
       </div>
-      <button disabled={pending} className="btn justify-self-start">Add option group</button>
+      <button disabled={pending} className="btn-action justify-self-start">Add option group</button>
     </form>
   )
 }
@@ -109,10 +109,10 @@ export function GroupEditor({ dishId, group }: { dishId: string; group: GroupDat
   const missing = group.min_select - group.options.length
 
   return (
-    <section aria-label={`Option group ${group.name_en}`} className="space-y-3 rounded-lg border border-line p-4">
+    <section aria-label={`Option group ${group.name_en}`} className="space-y-3 rounded-lg border border-line bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-baseline gap-3">
         <h3 className="font-semibold">{group.name_en}</h3>
-        <span className="text-sm text-neutral-500">{ruleText(group.min_select, group.max_select)}</span>
+        <span className="chip bg-mist text-neutral-600">{ruleText(group.min_select, group.max_select)}</span>
       </div>
       <form key={formKey(state, initial)} action={formAction} className="grid gap-3 sm:grid-cols-5 sm:items-end">
         <GroupFields
@@ -127,7 +127,7 @@ export function GroupEditor({ dishId, group }: { dishId: string; group: GroupDat
       </form>
       <FormMessage state={state} />
       {missing > 0 && (
-        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Customers can&apos;t order this dish until this group has at least {group.min_select} option
           {group.min_select === 1 ? '' : 's'}.
         </p>

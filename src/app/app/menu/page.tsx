@@ -1,6 +1,8 @@
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { needsOptions } from '@/lib/menu/manager'
+import { BookIcon } from '@/components/icons'
+import { EmptyState, PageHeader } from '@/components/page-header'
 import { AddCategoryForm } from './add-category-form'
 import { AddDishForm } from './add-dish-form'
 import { CategorySection, type DishOptionGroup } from './category-section'
@@ -49,20 +51,20 @@ export default async function MenuPage() {
   }
 
   return (
-    <section className="max-w-4xl space-y-6">
-      <div>
-        <h1 className="page-title">Menu</h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Customers see categories and dishes in this order. Add a Bangla name to show it when a customer switches
-          to বাংলা.
-        </p>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+    <section className="max-w-5xl space-y-6">
+      <PageHeader
+        eyebrow="Setup"
+        title="Menu"
+        description="Customers see categories and dishes in this order. Add a Bangla name to show it when a customer switches to বাংলা."
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <AddCategoryForm />
         {categories.data.length > 0 ? (
           <AddDishForm categories={categories.data} />
         ) : (
-          <p className="card p-4 text-neutral-600 sm:p-6">Add a category first, then add dishes to it.</p>
+          <div className="card">
+            <EmptyState icon={<BookIcon className="h-5 w-5" />}>Add a category first, then add dishes to it.</EmptyState>
+          </div>
         )}
       </div>
       {categories.data.map((category, index) => (

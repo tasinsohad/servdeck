@@ -13,7 +13,7 @@ export function ChangePasswordForm() {
       <Field label="New password" name="password" type="password" autoComplete="new-password" required />
       <Field label="Confirm new password" name="confirm" type="password" autoComplete="new-password" required />
       <FormMessage state={state} />
-      <button disabled={pending} className="btn w-full justify-center">Save password</button>
+      <button disabled={pending} className="btn-action w-full justify-center">Save password</button>
     </form>
   )
 }

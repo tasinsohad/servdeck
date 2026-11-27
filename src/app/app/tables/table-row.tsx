@@ -31,8 +31,8 @@ export function TableRow({ table }: { table: TableRowData }) {
   const toggleLabel = table.active ? 'Disable' : 'Enable'
 
   return (
-    <tr className="align-top">
-      <td className="px-4 py-3">
+    <tr className="align-top transition-colors hover:bg-mist/60">
+      <td className="px-5 py-4">
         <form action={renameAction} className="flex gap-2">
           <input
             name="label"
@@ -44,12 +44,12 @@ export function TableRow({ table }: { table: TableRowData }) {
         </form>
         <FormMessage state={state} />
       </td>
-      <td className="px-4 py-3">
+      <td className="px-5 py-4">
         <span className={`chip ${table.active ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
           {table.active ? 'Active' : 'Disabled'}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-5 py-4">
         <div
           role="img"
           aria-label={`QR code for ${table.label}`}
@@ -64,10 +64,10 @@ export function TableRow({ table }: { table: TableRowData }) {
         >
           Open
         </Link>
-        <p className="max-w-40 break-all text-xs text-neutral-500">{table.qr.url}</p>
+        <p className="max-w-40 break-all font-mono text-[11px] text-neutral-600">{table.qr.url}</p>
       </td>
-      <td className="px-4 py-3">
-        <div className="flex flex-wrap gap-2">
+      <td className="px-5 py-4">
+        <div className="flex flex-wrap justify-end gap-2">
         <form action={toggleAction}>
           <button disabled={toggling} className="btn-secondary" aria-label={`${toggleLabel} ${table.label}`}>{toggleLabel}</button>
         </form>
@@ -83,8 +83,10 @@ export function TableRow({ table }: { table: TableRowData }) {
         </form>
         </div>
         {/* Outside the forms: e2e reads the add-tables form's status with page.locator('form'). */}
-        <FormMessage state={toggleState} />
-        <FormMessage state={codeState} />
+        <div className="text-right">
+          <FormMessage state={toggleState} />
+          <FormMessage state={codeState} />
+        </div>
       </td>
     </tr>
   )

@@ -4,6 +4,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { parseId } from '@/lib/actions'
 import { publicImageUrl } from '@/lib/images'
+import { PageHeader } from '@/components/page-header'
 import { DishForm } from './dish-form'
 import { PhotoForm } from './photo-form'
 import { AddGroupForm, GroupEditor, type GroupData, type OptionData } from './option-groups'
@@ -63,34 +64,50 @@ export default async function DishPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <Link href="/app/menu" className="text-sm font-medium text-neutral-500 underline">Back to menu</Link>
-        <h1 className="page-title mt-2">{item.name_en}</h1>
-      </div>
+      <PageHeader
+        eyebrow="Setup · Menu"
+        title={item.name_en}
+        description="Edit the details, photo and sizes or extras for this dish."
+        actions={<Link href="/app/menu" className="btn-secondary">Back to menu</Link>}
+      />
 
-      <section aria-labelledby="details-heading" className="card space-y-3 p-4 sm:p-6">
-        <h2 id="details-heading" className="text-base font-semibold">Details</h2>
-        <DishForm dish={item} categories={categories.data} />
+      <section aria-labelledby="details-heading" className="card">
+        <div className="border-b border-line px-4 py-4 sm:px-6">
+          <h2 id="details-heading" className="text-base font-semibold text-ink">Details</h2>
+          <p className="mt-0.5 text-sm text-muted">Name, price and description, in English and Bangla.</p>
+        </div>
+        <div className="p-4 sm:p-6">
+          <DishForm dish={item} categories={categories.data} />
+        </div>
       </section>
 
-      <section aria-labelledby="photo-heading" className="card space-y-3 p-4 sm:p-6">
-        <h2 id="photo-heading" className="text-base font-semibold">Photo</h2>
-        <PhotoForm
-          dishId={item.id}
-          dishName={item.name_en}
-          photoUrl={item.photo_path ? publicImageUrl(item.photo_path) : null}
-        />
+      <section aria-labelledby="photo-heading" className="card">
+        <div className="border-b border-line px-4 py-4 sm:px-6">
+          <h2 id="photo-heading" className="text-base font-semibold text-ink">Photo</h2>
+          <p className="mt-0.5 text-sm text-muted">Shown beside the dish on the customer menu.</p>
+        </div>
+        <div className="p-4 sm:p-6">
+          <PhotoForm
+            dishId={item.id}
+            dishName={item.name_en}
+            photoUrl={item.photo_path ? publicImageUrl(item.photo_path) : null}
+          />
+        </div>
       </section>
 
-      <section id="options" aria-labelledby="options-heading" className="card scroll-mt-6 space-y-4 p-4 sm:p-6">
-        <h2 id="options-heading" className="text-base font-semibold">Options</h2>
-        <p className="text-sm text-neutral-500">
-          Group choices like Size (choose 1) or Extras (choose up to 3). Extra prices are added to the dish price.
-        </p>
-        {groupsWithOptions.map((group) => (
-          <GroupEditor key={group.id} dishId={item.id} group={group} />
-        ))}
-        <AddGroupForm dishId={item.id} />
+      <section id="options" aria-labelledby="options-heading" className="card scroll-mt-6">
+        <div className="border-b border-line px-4 py-4 sm:px-6">
+          <h2 id="options-heading" className="text-base font-semibold text-ink">Options</h2>
+          <p className="mt-0.5 text-sm text-muted">
+            Group choices like Size (choose 1) or Extras (choose up to 3). Extra prices are added to the dish price.
+          </p>
+        </div>
+        <div className="space-y-4 p-4 sm:p-6">
+          {groupsWithOptions.map((group) => (
+            <GroupEditor key={group.id} dishId={item.id} group={group} />
+          ))}
+          <AddGroupForm dishId={item.id} />
+        </div>
       </section>
     </div>
   )

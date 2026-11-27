@@ -47,7 +47,7 @@ export function Select({ label, name, options, className, ...rest }: SelectProps
 
 export function Checkbox({ label, name, defaultChecked }: { label: string; name: string; defaultChecked?: boolean }) {
   return (
-    <label className="flex items-center gap-2">
+    <label className="flex min-h-9 items-center gap-2.5 text-sm text-ink">
       <input type="checkbox" name={name} defaultChecked={defaultChecked} />
       <span>{label}</span>
     </label>

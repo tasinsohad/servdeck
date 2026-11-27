@@ -60,7 +60,7 @@ export function DishForm({ dish, categories }: { dish: DishFormData; categories:
         required
       />
       <FormMessage state={state} />
-      <button disabled={pending} className="btn">Save dish</button>
+      <button disabled={pending} className="btn-action">Save dish</button>
     </form>
   )
 }
