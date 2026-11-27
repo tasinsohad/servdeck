@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
+import { Logo } from '@/components/logo'
+import { LogOutIcon } from '@/components/icons'
 import { requireStaff } from '@/lib/auth/staff'
 import { publicImageUrl } from '@/lib/images'
 import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
 import { GateRedirect } from './gate-redirect'
 import { OnShiftToggle } from './on-shift-toggle'
+import { StaffNav, type NavKey } from './staff-nav'
 
 // "Add to Home Screen" on iPhone opens the staff app full screen with its own icon.
 export const metadata: Metadata = {
@@ -18,9 +20,10 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const staff = await requireStaff(undefined, { allowMustChangePassword: true })
   if (staff.mustChangePassword) {
     return (
-      <main className="mx-auto max-w-sm p-6">
+      <main className="mx-auto max-w-sm px-4 py-12">
         <GateRedirect />
-        <h1 className="text-2xl font-semibold">Set your password</h1>
+        <div className="mb-8"><Logo /></div>
+        <h1 className="page-title">Set your password</h1>
         <p className="mb-6 mt-1 text-neutral-600">
           Hi {staff.name}, choose your own password to replace the temporary one from your manager.
         </p>
@@ -34,41 +37,60 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const isManager = staff.role === 'manager'
   const cooks = staff.role === 'kitchen' || isManager
   const serves = staff.role === 'waiter' || isManager
+  const navItems: NavKey[] = [
+    'home',
+    ...(cooks ? (['kitchen'] as const) : []),
+    ...(serves ? (['live'] as const) : []),
+    ...(isManager ? (['tables', 'menu', 'staff', 'settings'] as const) : []),
+  ]
   return (
-    <div className="min-h-screen">
-      <header className="flex flex-wrap items-center gap-4 border-b px-4 py-3 print:hidden">
-        <span className="flex items-center gap-2 font-semibold">
+    <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+      <aside className="border-b border-line bg-white print:hidden lg:sticky lg:top-0 lg:row-span-2 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:bg-ink">
+        <div className="hidden px-6 pb-2 pt-5 lg:block">
+          <Logo tone="light" />
+        </div>
+        <StaffNav items={navItems} />
+        <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
+          <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Restaurant</p>
+          <p className="mt-1 truncate text-sm font-semibold text-white">{staff.restaurantName}</p>
+        </div>
+      </aside>
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-white px-4 py-3 print:hidden lg:col-start-2 lg:row-start-1 lg:px-8">
+        <span className="lg:hidden">
+          <Logo size="sm" />
+        </span>
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink max-lg:hidden">
           {staff.restaurantLogoPath && (
             <Image
               src={publicImageUrl(staff.restaurantLogoPath)}
               alt={`${staff.restaurantName} logo`}
               width={32}
               height={32}
-              className="h-8 w-8 rounded object-contain"
+              className="h-8 w-8 rounded-md border border-line object-contain"
             />
           )}
-          {staff.restaurantName}
+          <span className="truncate">{staff.restaurantName}</span>
         </span>
-        <nav className="flex gap-3 text-sm">
-          <Link href="/app">Home</Link>
-          {cooks && <Link href="/app/kitchen">Kitchen</Link>}
-          {serves && <Link href="/app/live">Live tables</Link>}
-          {isManager && (
-            <>
-              <Link href="/app/tables">Tables</Link>
-              <Link href="/app/menu">Menu</Link>
-              <Link href="/app/staff">Staff</Link>
-              <Link href="/app/settings">Settings</Link>
-            </>
-          )}
-        </nav>
-        <span className="ml-auto text-sm text-neutral-600">{staff.name} · {staff.role}</span>
+        <span className="ml-auto flex items-center gap-2 text-sm text-neutral-600">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-mist text-xs font-semibold text-ink" aria-hidden>
+            {initials(staff.name)}
+          </span>
+          <span>{staff.name} · {staff.role}</span>
+        </span>
         {staff.role === 'waiter' && <OnShiftToggle onShift={staff.onShift} />}
         <form action={signOut}>
-          <button className="text-sm underline">Log out</button>
+          <button className="btn-secondary">
+            <LogOutIcon />
+            Log out
+          </button>
         </form>
       </header>
-      <main className="p-4 print:p-0">{children}</main>
+      <main className="px-4 py-6 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">{children}</main>
     </div>
   )
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
 }

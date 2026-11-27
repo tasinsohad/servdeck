@@ -31,10 +31,10 @@ test.afterAll(async () => {
 
 test('full loop: order, cook, serve, mark paid; the next order opens a new tab', async ({ page }) => {
   await manager.goto('/app')
-  await expect(manager.getByRole('banner').getByRole('link', { name: 'Kitchen', exact: true })).toBeVisible()
-  await expect(manager.getByRole('banner').getByRole('link', { name: 'Live tables', exact: true })).toBeVisible()
+  await expect(manager.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Kitchen', exact: true })).toBeVisible()
+  await expect(manager.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Live tables', exact: true })).toBeVisible()
   await waiter.goto('/app')
-  await expect(waiter.getByRole('banner').getByRole('link', { name: 'Kitchen', exact: true })).toHaveCount(0)
+  await expect(waiter.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Kitchen', exact: true })).toHaveCount(0)
   await waiter.getByRole('link', { name: 'Open live tables' }).click()
   await expect(waiter).toHaveURL(/\/app\/live$/)
 

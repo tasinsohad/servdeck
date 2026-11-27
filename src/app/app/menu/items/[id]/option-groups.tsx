@@ -24,7 +24,7 @@ function ruleText(min: number, max: number): string {
   return min === max ? `Required · choose ${min}` : `Required · choose ${min}–${max}`
 }
 
-const SMALL = 'w-full rounded-md border border-neutral-300 px-2 py-1'
+const SMALL = 'input !py-1.5'
 
 type GroupValues = { nameEn: string; nameBn: string; minSelect: string; maxSelect: string }
 
@@ -77,13 +77,13 @@ export function AddGroupForm({ dishId }: { dishId: string }) {
       key={formKey(state)}
       action={formAction}
       aria-label="Add option group"
-      className="grid gap-3 rounded-md border border-dashed p-4 sm:grid-cols-4 sm:items-end"
+      className="grid gap-3 rounded-lg border border-dashed border-neutral-300 bg-mist/50 p-4 sm:grid-cols-4 sm:items-end"
     >
       <h3 className="font-semibold sm:col-span-4">Add option group</h3>
       <GroupFields
         values={{ nameEn: v?.nameEn ?? '', nameBn: v?.nameBn ?? '', minSelect: v?.minSelect ?? '0', maxSelect: v?.maxSelect ?? '1' }}
       />
-      <p className="text-sm text-neutral-600 sm:col-span-4">
+      <p className="text-sm text-neutral-500 sm:col-span-4">
         Minimum 1 or more makes the group required. Maximum 1 lets customers pick one choice.
       </p>
       <div className="sm:col-span-4">
@@ -109,10 +109,10 @@ export function GroupEditor({ dishId, group }: { dishId: string; group: GroupDat
   const missing = group.min_select - group.options.length
 
   return (
-    <section aria-label={`Option group ${group.name_en}`} className="space-y-3 rounded-md border p-4">
+    <section aria-label={`Option group ${group.name_en}`} className="space-y-3 rounded-lg border border-line p-4">
       <div className="flex flex-wrap items-baseline gap-3">
         <h3 className="font-semibold">{group.name_en}</h3>
-        <span className="text-sm text-neutral-600">{ruleText(group.min_select, group.max_select)}</span>
+        <span className="text-sm text-neutral-500">{ruleText(group.min_select, group.max_select)}</span>
       </div>
       <form key={formKey(state, initial)} action={formAction} className="grid gap-3 sm:grid-cols-5 sm:items-end">
         <GroupFields
@@ -127,7 +127,7 @@ export function GroupEditor({ dishId, group }: { dishId: string; group: GroupDat
       </form>
       <FormMessage state={state} />
       {missing > 0 && (
-        <p className="text-sm text-amber-800">
+        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Customers can&apos;t order this dish until this group has at least {group.min_select} option
           {group.min_select === 1 ? '' : 's'}.
         </p>
@@ -141,7 +141,7 @@ export function GroupEditor({ dishId, group }: { dishId: string; group: GroupDat
       </ul>
       <AddOptionForm dishId={dishId} groupId={group.id} />
       <form action={deleteOptionGroup.bind(null, dishId, group.id)}>
-        <ConfirmSubmit message={`Delete the ${group.name_en} group and its options?`} className="text-sm text-red-700 underline">
+        <ConfirmSubmit message={`Delete the ${group.name_en} group and its options?`} className="btn-danger">
           Delete group
         </ConfirmSubmit>
       </form>
@@ -157,7 +157,7 @@ function OptionRow({ dishId, option }: { dishId: string; option: OptionData }) {
   const v = state.values
   const initial = { nameEn: option.name_en, nameBn: option.name_bn, priceDelta: takaAmount(option.price_delta) }
   return (
-    <div role="group" aria-label={`Option ${option.name_en}`} className="rounded-md bg-neutral-50 p-3">
+    <div role="group" aria-label={`Option ${option.name_en}`} className="rounded-lg bg-mist p-3">
       <form key={formKey(state, initial)} action={formAction} className="grid gap-2 sm:grid-cols-4 sm:items-end">
         <OptionFields
           values={{
@@ -170,7 +170,7 @@ function OptionRow({ dishId, option }: { dishId: string; option: OptionData }) {
       </form>
       <FormMessage state={state} />
       <form action={deleteOption.bind(null, dishId, option.id)} className="mt-1">
-        <button className="text-sm text-red-700 underline">Delete option</button>
+        <button className="btn-danger">Delete option</button>
       </form>
     </div>
   )

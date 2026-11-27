@@ -27,9 +27,9 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
   const initial = { nameEn: category.name_en, nameBn: category.name_bn }
 
   return (
-    <section aria-label={`Category ${category.name_en}`} className="space-y-3 rounded-lg border p-4">
+    <section aria-label={`Category ${category.name_en}`} className="card space-y-3 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-lg font-semibold">{category.name_en}</h2>
+        <h2 className="mr-auto text-base font-semibold">{category.name_en}</h2>
         <form action={moveCategory.bind(null, category.id, 'up')}>
           <button disabled={isFirst} className="btn-secondary">Move up</button>
         </form>
@@ -37,7 +37,7 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
           <button disabled={isLast} className="btn-secondary">Move down</button>
         </form>
         <form action={deleteAction}>
-          <ConfirmSubmit message={`Delete the ${category.name_en} category?`} disabled={deleting} className="btn-secondary">
+          <ConfirmSubmit message={`Delete the ${category.name_en} category?`} disabled={deleting} className="btn-danger">
             Delete category
           </ConfirmSubmit>
         </form>
@@ -50,37 +50,39 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
           name="nameEn"
           defaultValue={v?.nameEn ?? initial.nameEn}
           required
-          className="w-48 rounded-md border border-neutral-300 px-3 py-2"
+          className="input w-48"
         />
         <Field
           label="Name in Bangla (optional)"
           name="nameBn"
           lang="bn"
           defaultValue={v?.nameBn ?? initial.nameBn}
-          className="w-48 rounded-md border border-neutral-300 px-3 py-2"
+          className="input w-48"
         />
         <button disabled={saving} className="btn-secondary">Save category</button>
       </form>
       <FormMessage state={saveState} />
 
       {dishes.length === 0 ? (
-        <p className="text-sm text-neutral-600">No dishes in this category yet.</p>
+        <p className="text-sm text-neutral-500">No dishes in this category yet.</p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b">
-              <th className="py-2 pr-4">Dish</th>
-              <th className="py-2 pr-4">Price</th>
-              <th className="py-2 pr-4">Today</th>
-              <th className="py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dishes.map((dish, index) => (
-              <DishRow key={dish.id} dish={dish} isFirst={index === 0} isLast={index === dishes.length - 1} />
-            ))}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                <th className="px-4 py-3">Dish</th>
+                <th className="px-4 py-3">Price</th>
+                <th className="px-4 py-3">Today</th>
+                <th className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {dishes.map((dish, index) => (
+                <DishRow key={dish.id} dish={dish} isFirst={index === 0} isLast={index === dishes.length - 1} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )
@@ -89,11 +91,15 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
 function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolean; isLast: boolean }) {
   const name = dish.name_en
   return (
-    <tr className="border-b align-top">
-      <th scope="row" className="py-2 pr-4 font-medium">{name}</th>
-      <td className="whitespace-nowrap py-2 pr-4">{formatTaka(dish.price)}</td>
-      <td className="py-2 pr-4">{dish.available ? 'Available today' : 'Unavailable today'}</td>
-      <td className="py-2">
+    <tr className="align-top">
+      <th scope="row" className="px-4 py-3 font-medium">{name}</th>
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatTaka(dish.price)}</td>
+      <td className="px-4 py-3">
+        <span className={`chip ${dish.available ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
+          {dish.available ? 'Available today' : 'Unavailable today'}
+        </span>
+      </td>
+      <td className="px-4 py-3">
         <div className="flex flex-wrap gap-2">
           <Link href={`/app/menu/items/${dish.id}`} aria-label={`Edit ${name}`} className="btn-secondary">
             Edit
@@ -112,7 +118,7 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
           <form action={deleteDish.bind(null, dish.id)}>
             <ConfirmSubmit
               message={`Delete ${name}? Its options will be deleted too.`}
-              className="btn-secondary"
+              className="btn-danger"
               aria-label={`Delete ${name}`}
             >
               Delete

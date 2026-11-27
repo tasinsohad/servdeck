@@ -22,7 +22,7 @@ export default async function MyTablePage({ params }: { params: Promise<{ qrCode
   if (!snapshot) return <Notice title={t.codeInactive} body={t.askStaff} lang={lang} />
 
   return (
-    <main lang={lang} className="mx-auto max-w-2xl pb-40">
+    <main lang={lang} className="mx-auto max-w-lg pb-40">
       <CustomerHeader menu={loaded.menu} lang={lang} link={{ href: `/t/${qrCode}`, label: t.menuLink }} />
       <TabView qrCode={qrCode} lang={lang} initial={snapshot} />
     </main>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { InfoIcon } from '@/components/icons'
 import { urlBase64ToUint8Array } from '@/lib/push/keys'
 import { deletePushSubscription, savePushSubscription } from '../push/actions'
 
@@ -97,53 +98,56 @@ export function PushSetup() {
   return (
     <section
       aria-label="Phone setup"
-      className="space-y-2 rounded-lg border border-sky-300 bg-sky-50 p-4 text-sm text-sky-950"
+      className="flex items-start gap-3 rounded-lg border border-line bg-mist p-4 text-sm text-neutral-700"
     >
-      <h2 className="font-semibold">Get call alerts on this phone</h2>
-      {device === 'ios' && (
-        <p>
-          Add Servdeck to your home screen: in Safari tap Share, then <strong>Add to Home Screen</strong>, and open
-          it from the new icon. iPhones show notifications only for apps on the home screen (iOS 16.4 or later).
-        </p>
-      )}
-      {device === 'other' && (
-        <p>
-          Add Servdeck to your home screen: open the browser menu and choose <strong>Install app</strong> or{' '}
-          <strong>Add to Home screen</strong>.
-        </p>
-      )}
-      {!PUBLIC_KEY ? (
-        <p>Notifications are not set up on this server yet.</p>
-      ) : support === 'unsupported' ? (
-        <p>
-          {device === 'ios'
-            ? 'Open Servdeck from its home-screen icon to turn on notifications.'
-            : "This browser can't show notifications. Keep this page open to hear new calls."}
-        </p>
-      ) : status === 'on' ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p>Notifications are on for this phone.</p>
-          <button type="button" onClick={() => void disable()} className="btn-secondary">
-            Turn off notifications
+      <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <h2 className="font-semibold text-ink">Get call alerts on this phone</h2>
+        {device === 'ios' && (
+          <p>
+            Add Servdeck to your home screen: in Safari tap Share, then <strong>Add to Home Screen</strong>, and open it
+            from the new icon. iPhones show notifications only for apps on the home screen (iOS 16.4 or later).
+          </p>
+        )}
+        {device === 'other' && (
+          <p>
+            Add Servdeck to your home screen: open the browser menu and choose <strong>Install app</strong> or{' '}
+            <strong>Add to Home screen</strong>.
+          </p>
+        )}
+        {!PUBLIC_KEY ? (
+          <p>Notifications are not set up on this server yet.</p>
+        ) : support === 'unsupported' ? (
+          <p>
+            {device === 'ios'
+              ? 'Open Servdeck from its home-screen icon to turn on notifications.'
+              : "This browser can't show notifications. Keep this page open to hear new calls."}
+          </p>
+        ) : status === 'on' ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p>Notifications are on for this phone.</p>
+            <button type="button" onClick={() => void disable()} className="btn-secondary">
+              Turn off notifications
+            </button>
+          </div>
+        ) : blocked ? (
+          <p>Notifications are blocked for this site. Allow them in the browser&apos;s site settings, then reload.</p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void enable()}
+            disabled={status === 'checking' || status === 'working'}
+            className="btn-action min-h-11"
+          >
+            Enable notifications
           </button>
-        </div>
-      ) : blocked ? (
-        <p>Notifications are blocked for this site. Allow them in the browser&apos;s site settings, then reload.</p>
-      ) : (
-        <button
-          type="button"
-          onClick={() => void enable()}
-          disabled={status === 'checking' || status === 'working'}
-          className="btn"
-        >
-          Enable notifications
-        </button>
-      )}
-      {status === 'error' && (
-        <p role="alert" className="text-red-700">
-          Couldn&apos;t change notifications. Try again.
-        </p>
-      )}
+        )}
+        {status === 'error' && (
+          <p role="alert" className="text-red-700">
+            Couldn&apos;t change notifications. Try again.
+          </p>
+        )}
+      </div>
     </section>
   )
 }

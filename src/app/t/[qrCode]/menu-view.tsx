@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { CartIcon } from '@/components/icons'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
 import { publicImageUrl } from '@/lib/images'
@@ -48,7 +49,7 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
   return (
     <>
       {cart.dropped > 0 && (
-        <p role="status" className="mx-4 mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+        <p role="status" className="mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {t.cartChanged}
         </p>
       )}
@@ -57,9 +58,9 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
         <p className="p-4 text-neutral-600">{t.emptyMenu}</p>
       ) : (
         <>
-          <nav aria-label={t.sections} className="sticky top-0 z-10 flex gap-2 overflow-x-auto border-b bg-background px-4 py-2">
+          <nav aria-label={t.sections} className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-line bg-white px-4">
             {categories.map((category) => (
-              <a key={category.id} href={`#category-${category.id}`} className="shrink-0 rounded-full border px-3 py-1 text-sm">
+              <a key={category.id} href={`#category-${category.id}`} className="inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent px-3 text-sm font-semibold text-neutral-500 hover:border-ink hover:text-ink focus-visible:border-ink focus-visible:text-ink">
                 {localized(lang, category.nameEn, category.nameBn)}
               </a>
             ))}
@@ -71,7 +72,7 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
               aria-labelledby={`category-heading-${category.id}`}
               className="scroll-mt-14 px-4 pt-6"
             >
-              <h2 id={`category-heading-${category.id}`} className="mb-3 text-lg font-semibold">
+              <h2 id={`category-heading-${category.id}`} className="mb-3 text-lg font-bold text-ink">
                 {localized(lang, category.nameEn, category.nameBn)}
               </h2>
               <ul className="space-y-3">
@@ -91,22 +92,23 @@ export function MenuView({ menu, lang, qrCode }: MenuViewProps) {
 
       {/* A live region must exist before its text changes to be announced, so it is always rendered. */}
       <p role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex justify-center">
-        {added > 0 && <span className="rounded-full bg-green-700 px-3 py-1 text-sm text-white shadow">{t.added}</span>}
+        {added > 0 && <span className="rounded-full bg-ink px-3 py-1 text-sm text-white shadow-lg">{t.added}</span>}
       </p>
 
       {cart.count > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background p-3">
-          <div className="mx-auto flex max-w-2xl items-center gap-3">
+        <div className="fixed inset-x-0 bottom-0 z-20 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto flex max-w-lg items-center gap-3">
             <button
               type="button"
-              className="btn ml-auto"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 py-3 text-left font-semibold text-white shadow-lg"
               onClick={(event) => {
                 setOpener(event.currentTarget)
                 setCartOpen(true)
                 setAdded(0)
               }}
             >
-              {t.viewCart(cart.count, formatTaka(cart.total))}
+              <CartIcon className="h-5 w-5" aria-hidden="true" />
+              <span className="tabular-nums">{t.viewCart(cart.count, formatTaka(cart.total))}</span>
             </button>
           </div>
         </div>
@@ -168,34 +170,41 @@ function DishCard({ item, lang, canOrder, onOpen }: DishCardProps) {
   return (
     <article
       aria-labelledby={headingId}
-      className={`flex gap-3 rounded-lg border p-3 ${orderable ? '' : 'border-dashed bg-neutral-500/10'}`}
+      className={`flex gap-3 card p-3 ${orderable ? '' : 'bg-mist'}`}
     >
-      {item.photoPath && (
+      {item.photoPath ? (
         <Image
           src={publicImageUrl(item.photoPath)}
           alt=""
-          width={96}
-          height={96}
-          className={`h-24 w-24 shrink-0 rounded-md object-cover ${orderable ? '' : 'grayscale'}`}
+          width={88}
+          height={88}
+          className={`order-last h-22 w-22 shrink-0 rounded-lg object-cover ${orderable ? '' : 'grayscale'}`}
         />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="order-last grid h-22 w-22 shrink-0 place-items-center rounded-lg bg-mist text-2xl font-semibold text-neutral-400"
+        >
+          {Array.from(name.trim())[0]?.toUpperCase()}
+        </div>
       )}
       <div className="min-w-0 flex-1">
-        <h3 id={headingId} className="font-medium">{name}</h3>
-        {description && <p className="mt-1 line-clamp-2 text-sm text-neutral-600">{description}</p>}
+        <h3 id={headingId} className={`font-semibold ${orderable ? 'text-ink' : 'text-neutral-500'}`}>{name}</h3>
+        {description && <p className="mt-1 line-clamp-2 text-sm text-neutral-500">{description}</p>}
         <div className="mt-2 flex items-center gap-3">
-          <p className="whitespace-nowrap font-medium">{formatTaka(item.price)}</p>
+          <p className="whitespace-nowrap font-semibold tabular-nums text-ink">{formatTaka(item.price)}</p>
           {orderable ? (
             <button
               type="button"
               disabled={!canOrder}
               onClick={(event) => onOpen(event.currentTarget)}
               aria-label={t.addDish(name)}
-              className="btn-secondary ml-auto"
+              className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-brand px-4 text-sm font-semibold text-brand hover:bg-brand-tint disabled:opacity-50"
             >
               {t.add}
             </button>
           ) : (
-            <p className="ml-auto rounded-full bg-neutral-500/15 px-2 py-0.5 text-sm font-medium">{t.unavailableToday}</p>
+            <p className="ml-auto chip bg-amber-50 text-amber-800">{t.unavailableToday}</p>
           )}
         </div>
       </div>

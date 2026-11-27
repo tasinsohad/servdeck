@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CheckIcon } from '@/components/icons'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 
@@ -9,8 +10,8 @@ export default async function StaffHome() {
 
   if (staff.role === 'kitchen') {
     return (
-      <section className="space-y-3">
-        <h1 className="text-xl font-semibold">Welcome, {staff.name}</h1>
+      <section className="card max-w-lg space-y-3 p-4 sm:p-6">
+        <h1 className="page-title">Welcome, {staff.name}</h1>
         <p className="text-neutral-600">New orders appear on the kitchen board the moment customers place them.</p>
         <Link href="/app/kitchen" className="btn">
           Open the kitchen board
@@ -20,8 +21,8 @@ export default async function StaffHome() {
   }
   if (staff.role === 'waiter') {
     return (
-      <section className="space-y-3">
-        <h1 className="text-xl font-semibold">Welcome, {staff.name}</h1>
+      <section className="card max-w-lg space-y-3 p-4 sm:p-6">
+        <h1 className="page-title">Welcome, {staff.name}</h1>
         <p className="text-neutral-600">
           Answer help calls, confirm new tables, serve ready orders and close paid tables from live tables. Switch
           <strong> On shift</strong> on at the top to get call alerts on your phone.
@@ -48,13 +49,21 @@ export default async function StaffHome() {
   ]
 
   return (
-    <section className="max-w-lg">
-      <h1 className="text-xl font-semibold">Getting started</h1>
-      <ol className="mt-4 space-y-2">
+    <section className="max-w-lg space-y-4">
+      <h1 className="page-title">Getting started</h1>
+      <ol className="card divide-y divide-line">
         {steps.map((step) => (
-          <li key={step.href} className="flex items-center gap-2">
-            <span aria-hidden>{step.done ? '✅' : '⬜️'}</span>
-            <Link href={step.href} className="underline">{step.label}</Link>
+          <li key={step.href} className="flex items-center gap-3 px-4 py-3">
+            <span
+              aria-hidden
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                step.done ? 'bg-brand text-white' : 'border border-neutral-300 bg-white'
+              }`}
+            >
+              {step.done && <CheckIcon className="h-3.5 w-3.5" />}
+            </span>
+            <span className="sr-only">{step.done ? 'Done:' : 'To do:'}</span>
+            <Link href={step.href} className="text-sm font-medium text-ink underline-offset-2 hover:underline">{step.label}</Link>
           </li>
         ))}
       </ol>

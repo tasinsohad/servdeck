@@ -59,10 +59,10 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
       aria-labelledby="dish-sheet-title"
       className="fixed inset-0 z-30 m-0 h-full max-h-none w-full max-w-none hidden items-end justify-center bg-black/40 p-0 backdrop:bg-transparent open:flex sm:items-center"
     >
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 text-ink shadow-lg sm:rounded-2xl">
         <div className="flex items-start gap-3">
-          <h2 id="dish-sheet-title" className="flex-1 text-xl font-semibold">{name}</h2>
-          <button type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">
+          <h2 id="dish-sheet-title" className="flex-1 text-xl font-bold">{name}</h2>
+          <button type="button" onClick={onClose} aria-label={t.close} className="-mr-2 inline-flex h-11 w-11 items-center justify-center text-2xl leading-none text-neutral-500">
             ×
           </button>
         </div>
@@ -87,7 +87,7 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
                   <span className="text-sm font-normal text-neutral-600">{t.groupRule(group.minSelect, group.maxSelect)}</span>
                 </legend>
                 {single && group.minSelect === 0 && (
-                  <label className="flex items-center gap-2">
+                  <label className="flex min-h-11 items-center gap-2">
                     <input
                       type="radio"
                       name={group.id}
@@ -102,7 +102,7 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
                   const full = !single && !checked && picked.length >= group.maxSelect
                   return (
                     <div key={option.id} className="flex items-center gap-2">
-                      <label className="flex flex-1 items-center gap-2">
+                      <label className="flex min-h-11 flex-1 items-center gap-2">
                         <input
                           type={single ? 'radio' : 'checkbox'}
                           name={group.id}
@@ -113,7 +113,7 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
                         {localized(lang, option.nameEn, option.nameBn)}
                       </label>
                       {option.priceDelta > 0 && (
-                        <span className="whitespace-nowrap text-sm text-neutral-600">+{formatTaka(option.priceDelta)}</span>
+                        <span className="whitespace-nowrap text-sm tabular-nums text-neutral-600">+{formatTaka(option.priceDelta)}</span>
                       )}
                     </div>
                   )
@@ -130,17 +130,17 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
               aria-label={t.decrease}
               disabled={qty <= 1}
               onClick={() => setQty((q) => q - 1)}
-              className="btn-secondary"
+              className="btn-secondary min-h-11 min-w-11 justify-center"
             >
               −
             </button>
-            <span className="w-8 text-center">{qty}</span>
+            <span className="w-8 text-center font-semibold tabular-nums">{qty}</span>
             <button
               type="button"
               aria-label={t.increase}
               disabled={qty >= MAX_QTY}
               onClick={() => setQty((q) => q + 1)}
-              className="btn-secondary"
+              className="btn-secondary min-h-11 min-w-11 justify-center"
             >
               +
             </button>
@@ -154,11 +154,11 @@ export function DishSheet({ item, lang, opener, onAdd, onClose }: Props) {
               maxLength={MAX_NOTE}
               rows={2}
               placeholder={t.notePlaceholder}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2"
+              className="w-full rounded-lg border border-line px-3 py-2"
             />
           </label>
 
-          <button type="submit" className="btn w-full justify-center">
+          <button type="submit" className="btn-action min-h-12 w-full justify-center">
             {t.addToCart(formatTaka(price))}
           </button>
         </form>

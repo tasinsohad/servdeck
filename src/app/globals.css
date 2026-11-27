@@ -1,35 +1,116 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Servdeck design system — Professional (Slate & Emerald). See docs/design/servdeck-design-system.md.
+ * Ink #0F172A for brand, text and primary buttons; Emerald #047857 for actions and success; slate neutrals;
+ * amber for warnings, red for danger, blue for "preparing". Light theme everywhere except the kitchen board.
+ */
+@theme {
+  --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #0f172a;
+  --color-ink-soft: #1e293b;
+  --color-paper: #f8fafc;
+  --color-mist: #f1f5f9;
+  --color-line: #e2e8f0;
+  --color-muted: #64748b;
+  --color-brand: #047857;
+  --color-brand-strong: #065f46;
+  --color-brand-tint: #ecfdf5;
+
+  /* The UI was written with Tailwind's neutral and green scales: map them onto slate and emerald. */
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #0f172a;
+  --color-neutral-950: #020617;
+  --color-green-50: #ecfdf5;
+  --color-green-100: #d1fae5;
+  --color-green-200: #a7f3d0;
+  --color-green-300: #6ee7b7;
+  --color-green-400: #34d399;
+  --color-green-500: #10b981;
+  --color-green-600: #059669;
+  --color-green-700: #047857;
+  --color-green-800: #065f46;
+  --color-green-900: #064e3b;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  :lang(bn) {
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  a,
+  button,
+  [role="button"],
+  summary,
+  label:has(input[type="checkbox"]) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-brand);
+    width: 1rem;
+    height: 1rem;
+  }
 }
 
 @layer components {
+  /* Primary (Ink) */
   .btn {
-    @apply inline-flex items-center rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-ink-soft disabled:opacity-50;
+  }
+  /* Main positive action (Emerald): place order, accept, ready, I'm on it, done */
+  .btn-action {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-strong disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center rounded-md border border-neutral-300 px-3 py-1.5 text-sm disabled:opacity-50;
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-mist disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50;
+  }
+  .card {
+    @apply rounded-lg border border-line bg-white;
+  }
+  .input {
+    @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base text-ink shadow-sm placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:text-sm;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold;
+  }
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight text-ink;
+  }
+  .muted {
+    @apply text-muted;
   }
 }

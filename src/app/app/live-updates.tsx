@@ -8,7 +8,11 @@ export type LiveTable = 'orders' | 'table_sessions' | 'help_calls' | 'menu_items
 
 type Status = 'connecting' | 'live' | 'offline'
 
-const LABEL: Record<Status, string> = { connecting: 'Connecting…', live: 'Live', offline: 'Reconnecting…' }
+const LABEL: Record<Status, string> = {
+  connecting: 'Connecting…',
+  live: 'Live',
+  offline: 'Reconnecting…',
+}
 const FALLBACK_MS = 30_000
 
 // menu_items rows are hard-deleted (deleteDish), and Realtime filters DELETE events neither by RLS nor by
@@ -77,12 +81,14 @@ export function LiveUpdates({ restaurantId, tables }: { restaurantId: string; ta
     }
   }, [restaurantId, watched, router])
 
+  const live = status === 'live'
   return (
     <p
       role="status"
       aria-label="Live updates"
-      className={`rounded-full px-3 py-1 text-sm ${status === 'live' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${live ? 'bg-brand-tint text-brand-strong' : 'bg-amber-50 text-amber-800'}`}
     >
+      <span aria-hidden className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-500' : 'bg-amber-500'}`} />
       {LABEL[status]}
     </p>
   )

@@ -75,10 +75,10 @@ export function CartPanel(props: Props) {
       aria-labelledby="cart-title"
       className="fixed inset-0 z-30 m-0 h-full max-h-none w-full max-w-none hidden items-end justify-center bg-black/40 p-0 backdrop:bg-transparent open:flex sm:items-center"
     >
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-background p-4 text-foreground sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 text-ink shadow-lg sm:rounded-2xl">
         <div className="flex items-start gap-3">
-          <h2 id="cart-title" className="flex-1 text-xl font-semibold">{t.yourCart}</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={t.close} className="px-2 text-2xl leading-none">
+          <h2 id="cart-title" className="flex-1 text-xl font-bold">{t.yourCart}</h2>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={t.close} className="-mr-2 inline-flex h-11 w-11 items-center justify-center text-2xl leading-none text-neutral-500">
             ×
           </button>
         </div>
@@ -86,7 +86,7 @@ export function CartPanel(props: Props) {
         {empty ? (
           <p className="mt-4 text-neutral-600">{t.cartEmpty}</p>
         ) : (
-          <ul className="mt-4 divide-y">
+          <ul className="mt-4 divide-y divide-line">
             {lines.map((line) => {
               const name = localized(lang, line.item.nameEn, line.item.nameBn)
               const options = line.options.map((option) => localized(lang, option.nameEn, option.nameBn)).join(', ')
@@ -99,24 +99,24 @@ export function CartPanel(props: Props) {
                       {options && <p className="text-sm text-neutral-600">{options}</p>}
                       {line.note && <p className="text-sm text-neutral-600">{t.note(line.note)}</p>}
                     </div>
-                    <p className="whitespace-nowrap font-medium">{formatTaka(line.lineTotal)}</p>
+                    <p className="whitespace-nowrap font-semibold tabular-nums">{formatTaka(line.lineTotal)}</p>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
                     <button
                       type="button"
                       aria-label={t.decreaseItem(name)}
                       onClick={() => onQty(line.key, line.qty - 1)}
-                      className="btn-secondary"
+                      className="btn-secondary min-h-11 min-w-11 justify-center"
                     >
                       −
                     </button>
-                    <span className="w-6 text-center">{line.qty}</span>
+                    <span className="w-6 text-center font-semibold tabular-nums">{line.qty}</span>
                     <button
                       type="button"
                       aria-label={t.increaseItem(name)}
                       disabled={line.qty >= MAX_QTY}
                       onClick={() => onQty(line.key, line.qty + 1)}
-                      className="btn-secondary"
+                      className="btn-secondary min-h-11 min-w-11 justify-center"
                     >
                       +
                     </button>
@@ -124,7 +124,7 @@ export function CartPanel(props: Props) {
                       type="button"
                       aria-label={t.removeItem(name)}
                       onClick={() => onRemove(line.key)}
-                      className="ml-auto text-sm underline"
+                      className="ml-auto inline-flex min-h-11 items-center px-2 text-sm font-medium text-red-700 underline"
                     >
                       {t.remove}
                     </button>
@@ -136,9 +136,9 @@ export function CartPanel(props: Props) {
           </ul>
         )}
 
-        <div className="mt-4 flex items-center justify-between border-t pt-3 font-semibold">
+        <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-lg font-bold">
           <span>{t.total}</span>
-          <span className="whitespace-nowrap">{formatTaka(total)}</span>
+          <span className="whitespace-nowrap tabular-nums">{formatTaka(total)}</span>
         </div>
         {failure && (
           <p role="alert" className="mt-3 text-sm text-red-700">
@@ -149,7 +149,7 @@ export function CartPanel(props: Props) {
           type="button"
           onClick={onPlaceOrder}
           disabled={!canOrder || placing || empty}
-          className="btn mt-4 w-full justify-center"
+          className="btn-action mt-4 min-h-12 w-full justify-center"
         >
           {!canOrder ? t.orderingPaused : placing ? t.placingOrder : t.placeOrder}
         </button>

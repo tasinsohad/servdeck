@@ -21,7 +21,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           inputMode="numeric"
           defaultValue={v?.defaultWaitMinutes ?? initial.defaultWaitMinutes}
         />
-        <p className="mt-1 text-sm text-neutral-600">
+        <p className="mt-1 text-sm text-neutral-500">
           Customers see a countdown from this time when the kitchen accepts their order.
         </p>
       </div>

@@ -21,7 +21,7 @@ export default async function LiveTablesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Live tables</h1>
+        <h1 className="page-title">Live tables</h1>
         <LiveUpdates restaurantId={staff.restaurantId} tables={['orders', 'table_sessions', 'help_calls']} />
       </div>
       <PushSetup />
@@ -32,7 +32,7 @@ export default async function LiveTablesPage() {
         onShift={staff.onShift}
       />
       {sorted.length === 0 ? (
-        <p className="text-neutral-600">No open tables right now.</p>
+        <p className="card p-4 text-sm text-neutral-500">No open tables right now.</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {sorted.map((tab) => (

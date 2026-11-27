@@ -1,13 +1,13 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 
-const INPUT_CLASS = 'w-full rounded-md border border-neutral-300 px-3 py-2'
+const INPUT_CLASS = 'input'
 
 type FieldProps = { label: string; name: string } & InputHTMLAttributes<HTMLInputElement>
 
 export function Field({ label, name, type = 'text', className, ...rest }: FieldProps) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-neutral-700">{label}</span>
       <input name={name} type={type} className={className ?? INPUT_CLASS} {...rest} />
     </label>
   )
@@ -18,7 +18,7 @@ type TextAreaProps = { label: string; name: string } & TextareaHTMLAttributes<HT
 export function TextArea({ label, name, className, rows = 3, ...rest }: TextAreaProps) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-neutral-700">{label}</span>
       <textarea name={name} rows={rows} className={className ?? INPUT_CLASS} {...rest} />
     </label>
   )
@@ -33,7 +33,7 @@ type SelectProps = {
 export function Select({ label, name, options, className, ...rest }: SelectProps) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-neutral-700">{label}</span>
       <select name={name} className={className ?? INPUT_CLASS} {...rest}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>

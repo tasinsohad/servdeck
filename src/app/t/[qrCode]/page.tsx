@@ -22,10 +22,10 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
 
   const { menu } = loaded
   return (
-    <main lang={lang} className="mx-auto max-w-2xl pb-40">
+    <main lang={lang} className="mx-auto max-w-lg pb-40">
       <CustomerHeader menu={menu} lang={lang} link={{ href: `/t/${qrCode}/table`, label: t.myTable }} />
       {menu.restaurant.orderingPaused && (
-        <p role="status" className="mx-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+        <p role="status" className="mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {t.pausedBanner}
         </p>
       )}

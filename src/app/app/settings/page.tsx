@@ -15,9 +15,9 @@ export default async function SettingsPage() {
   if (error) throw error
 
   return (
-    <div className="max-w-md space-y-10">
-      <section aria-labelledby="settings-heading">
-        <h1 id="settings-heading" className="mb-4 text-xl font-semibold">Settings</h1>
+    <div className="max-w-xl space-y-6">
+      <section aria-labelledby="settings-heading" className="card p-4 sm:p-6">
+        <h1 id="settings-heading" className="page-title mb-4">Settings</h1>
         <SettingsForm
           initial={{
             name: restaurant.name,
@@ -27,9 +27,9 @@ export default async function SettingsPage() {
           }}
         />
       </section>
-      <section aria-labelledby="logo-heading" className="space-y-3">
-        <h2 id="logo-heading" className="text-lg font-semibold">Logo</h2>
-        <p className="text-sm text-neutral-600">Shown in the staff app, on the customer menu and on printed QR cards.</p>
+      <section aria-labelledby="logo-heading" className="card space-y-3 p-4 sm:p-6">
+        <h2 id="logo-heading" className="text-base font-semibold">Logo</h2>
+        <p className="text-sm text-neutral-500">Shown in the staff app, on the customer menu and on printed QR cards.</p>
         <LogoForm
           restaurantName={restaurant.name}
           logoUrl={restaurant.logo_path ? publicImageUrl(restaurant.logo_path) : null}

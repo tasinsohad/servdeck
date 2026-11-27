@@ -3,7 +3,7 @@ import { TINY_PNG, addCategory, addDish, addOption, addOptionGroup, signUpManage
 
 test('manager builds a menu of categories and dishes', async ({ page }) => {
   await signUpManager(page, 'Menu Cafe')
-  await page.getByRole('banner').getByRole('link', { name: 'Menu', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Menu', exact: true }).click()
   await expect(page).toHaveURL(/\/app\/menu$/)
   await expect(page.getByText('Add a category first, then add dishes to it.')).toBeVisible()
 
@@ -30,8 +30,8 @@ test('manager builds a menu of categories and dishes', async ({ page }) => {
   await expect(row).toContainText('৳ 250')
   await expect(row).toContainText('Available today')
 
-  await page.getByRole('banner').getByRole('link', { name: 'Home', exact: true }).click()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Add your menu' })).toContainText('✅')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home', exact: true }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Add your menu' })).toContainText('Done:')
 })
 
 test('manager renames and reorders categories and dishes', async ({ page }) => {

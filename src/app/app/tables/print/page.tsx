@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { LogoMark } from '@/components/logo'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { sortByLabel } from '@/lib/tables'
@@ -26,13 +27,13 @@ export default async function PrintQrCodesPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center gap-4 print:hidden">
-        <h1 className="text-xl font-semibold">QR codes</h1>
+      <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
+        <h1 className="page-title mr-auto">QR codes</h1>
+        <Link href="/app/tables" className="text-sm font-medium underline">Back to tables</Link>
         {cards.length > 0 && <PrintButton />}
-        <Link href="/app/tables" className="text-sm underline">Back to tables</Link>
       </div>
       {cards.length === 0 ? (
-        <p className="text-neutral-600">
+        <p className="card p-4 text-neutral-600 sm:p-6">
           No active tables yet. <Link href="/app/tables" className="underline">Add tables</Link>
         </p>
       ) : (
@@ -41,7 +42,7 @@ export default async function PrintQrCodesPage() {
             <article
               key={card.id}
               data-testid="qr-card"
-              className="break-inside-avoid rounded-lg border border-neutral-300 p-6 text-center"
+              className="break-inside-avoid rounded-lg border border-neutral-300 bg-white p-6 text-center text-black"
             >
               {logoUrl && (
                 // eager: lazily loaded images can be missing from the printout
@@ -55,11 +56,15 @@ export default async function PrintQrCodesPage() {
                 />
               )}
               <p className="text-lg font-semibold">{staff.restaurantName}</p>
-              <p className="text-3xl font-bold">{card.label}</p>
-              <div className="mx-auto my-4 w-48" dangerouslySetInnerHTML={{ __html: card.svg }} />
+              <p className="mt-2 inline-block rounded-md bg-mist px-4 py-1 text-3xl font-bold print:bg-white print:ring-1 print:ring-black">{card.label}</p>
+              <div role="img" aria-label={`QR code for ${card.label}`} className="mx-auto my-4 w-48" dangerouslySetInnerHTML={{ __html: card.svg }} />
               <p className="font-medium">Scan to order</p>
               <p className="font-medium" lang="bn">অর্ডার করতে স্ক্যান করুন</p>
-              <p className="mt-2 break-all text-xs text-neutral-500">{card.url}</p>
+              <p className="mt-2 break-all text-xs text-neutral-500 print:text-black">{card.url}</p>
+              <div className="mt-3 flex items-center justify-center gap-1.5 text-xs text-neutral-500 print:text-black">
+                <LogoMark className="h-4 w-4" />
+                <span>powered by Servdeck</span>
+              </div>
             </article>
           ))}
         </div>

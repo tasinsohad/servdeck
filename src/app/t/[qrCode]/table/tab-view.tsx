@@ -39,9 +39,9 @@ export function TabView({ qrCode, lang, initial }: Props) {
 
   if (inactive) {
     return (
-      <section aria-labelledby="my-table-heading" className="space-y-4 px-4">
-        <h2 id="my-table-heading" className="text-xl font-semibold">{t.myTable}</h2>
-        <div role="alert" className="rounded-md bg-amber-50 p-3 text-amber-900">
+      <section aria-labelledby="my-table-heading" className="space-y-4 px-4 pt-4">
+        <h2 id="my-table-heading" className="text-xl font-bold text-ink">{t.myTable}</h2>
+        <div role="alert" className="card border-amber-200 bg-amber-50 p-3 text-amber-900">
           <p className="font-semibold">{t.codeInactive}</p>
           <p>{t.askStaff}</p>
         </div>
@@ -50,8 +50,8 @@ export function TabView({ qrCode, lang, initial }: Props) {
   }
 
   return (
-    <section aria-labelledby="my-table-heading" className="space-y-4 px-4">
-      <h2 id="my-table-heading" className="text-xl font-semibold">{t.myTable}</h2>
+    <section aria-labelledby="my-table-heading" className="space-y-4 px-4 pt-4">
+      <h2 id="my-table-heading" className="text-xl font-bold text-ink">{t.myTable}</h2>
       {/* Always rendered so screen readers announce each round's new status. */}
       <p role="status" aria-label={t.orderUpdates} className="sr-only">
         {changes.map((change) => t.roundNowStatus(change.roundNo, statusText(t, change.status))).join('. ')}
@@ -64,12 +64,12 @@ export function TabView({ qrCode, lang, initial }: Props) {
           {tab.orders.map((order) => (
             <Round key={order.id} order={order} lang={lang} serverNow={serverNow} />
           ))}
-          <p className="border-t pt-3 text-lg font-semibold">
+          <p className="card flex items-center justify-between p-4 text-lg font-bold tabular-nums text-ink">
             {t.totalSoFar}: {formatTaka(tabTotal(tab.orders))}
           </p>
         </>
       )}
-      <Link href={`/t/${qrCode}`} className="btn">
+      <Link href={`/t/${qrCode}`} className="btn-secondary min-h-12 w-full justify-center">
         {t.orderMore}
       </Link>
       <HelpButton qrCode={qrCode} lang={lang} calls={calls} onSent={addSentCall} />
@@ -88,30 +88,30 @@ function Round({ order, lang, serverNow }: { order: TabOrder; lang: Lang; server
       : null
 
   return (
-    <section aria-labelledby={headingId} className="space-y-2 rounded-lg border p-3">
+    <section aria-labelledby={headingId} className="card space-y-3 p-4">
       <div className="flex items-baseline gap-2">
-        <h3 id={headingId} className="font-semibold">{t.round(order.roundNo)}</h3>
-        <span className={`ml-auto ${order.status === 'rejected' ? 'text-neutral-500 line-through' : ''}`}>
+        <h3 id={headingId} className="font-semibold text-ink">{t.round(order.roundNo)}</h3>
+        <span className={`ml-auto font-semibold tabular-nums ${order.status === 'rejected' ? 'text-neutral-500 line-through' : ''}`}>
           {formatTaka(order.total)}
         </span>
       </div>
-      {order.status === 'pending_confirm' && <p className="text-amber-800">{t.waitingForConfirm}</p>}
-      {order.status === 'rejected' && <p className="text-red-700">{t.rejected(order.rejectReason ?? '')}</p>}
+      {order.status === 'pending_confirm' && <p className="chip bg-amber-50 text-amber-800">{t.waitingForConfirm}</p>}
+      {order.status === 'rejected' && <p className="chip bg-red-50 text-red-700">{t.rejected(order.rejectReason ?? '')}</p>}
       {step >= 0 && (
-        <ol aria-label={t.progress} className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+        <ol aria-label={t.progress} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {PROGRESS_STEPS.map((name, index) => (
             <li
               key={name}
               aria-current={index === step ? 'step' : undefined}
-              className={index <= step ? 'font-semibold text-green-700' : 'text-neutral-500'}
+              className={index <= step ? 'font-semibold text-brand' : 'text-neutral-500'}
             >
               {stepLabels[index]}
             </li>
           ))}
         </ol>
       )}
-      {left !== null && <p className="font-medium">{left > 0 ? t.readyIn(formatCountdown(left)) : t.takingLonger}</p>}
-      <ul className="space-y-1 text-sm">
+      {left !== null && <p className="text-2xl font-bold tabular-nums text-brand">{left > 0 ? t.readyIn(formatCountdown(left)) : t.takingLonger}</p>}
+      <ul className="space-y-1 border-t border-line pt-3 text-sm">
         {order.items.map((item, index) => (
           <li key={index}>
             {item.qty} × {localized(lang, item.nameEn, item.nameBn)}

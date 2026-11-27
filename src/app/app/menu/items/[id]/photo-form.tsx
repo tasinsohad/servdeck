@@ -22,20 +22,20 @@ export function PhotoForm({ dishId, dishName, photoUrl }: Props) {
           alt={`Photo of ${dishName}`}
           width={160}
           height={160}
-          className="h-40 w-40 rounded-md border object-cover"
+          className="h-40 w-40 rounded-lg border border-line object-cover"
         />
       ) : (
-        <p className="text-sm text-neutral-600">No photo yet.</p>
+        <p className="text-sm text-neutral-500">No photo yet.</p>
       )}
       <form action={formAction} onSubmit={guard.onSubmit} className="flex flex-wrap items-end gap-3">
         <Field label="Dish photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" {...guard.inputProps} />
         <button disabled={pending} className="btn">Upload photo</button>
       </form>
-      <p className="text-sm text-neutral-600">JPEG, PNG or WebP, up to 4 MB. A square photo looks best.</p>
+      <p className="text-sm text-neutral-500">JPEG, PNG or WebP, up to 4 MB. A square photo looks best.</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
       {photoUrl && (
         <form action={removeDishPhoto.bind(null, dishId)}>
-          <ConfirmSubmit message="Remove this photo?" className="btn-secondary">Remove photo</ConfirmSubmit>
+          <ConfirmSubmit message="Remove this photo?" className="btn-danger">Remove photo</ConfirmSubmit>
         </form>
       )}
     </div>

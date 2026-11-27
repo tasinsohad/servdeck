@@ -13,9 +13,16 @@ export function OnShiftToggle({ onShift }: { onShift: boolean }) {
       <button
         aria-pressed={onShift}
         disabled={pending}
-        className={`rounded-full px-3 py-1 text-sm ${onShift ? 'bg-green-700 text-white' : 'border border-neutral-300'}`}
+        className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+          onShift ? 'border-brand bg-brand-tint text-brand-strong' : 'border-line bg-white text-neutral-600 hover:bg-mist'
+        }`}
       >
-        <span aria-hidden>{onShift ? '● ' : '○ '}</span>
+        <span
+          aria-hidden
+          className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${onShift ? 'bg-brand' : 'bg-neutral-300'}`}
+        >
+          <span className={`absolute h-3 w-3 rounded-full bg-white shadow transition-transform ${onShift ? 'translate-x-3.5' : 'translate-x-0.5'}`} />
+        </span>
         On shift
       </button>
       <FormMessage state={state} />

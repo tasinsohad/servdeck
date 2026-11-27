@@ -17,7 +17,7 @@ test('print page shows one QR card per active table with bilingual copy', async 
   const cards = page.getByTestId('qr-card')
   await expect(cards).toHaveCount(2)
   const first = cards.first()
-  await expect(first.locator('svg')).toBeVisible()
+  await expect(first.getByRole('img', { name: 'QR code for T1', exact: true }).locator('svg')).toBeVisible()
   await expect(first.getByText('Print Cafe')).toBeVisible()
   await expect(first.getByText('T1', { exact: true })).toBeVisible()
   await expect(first.getByText('Scan to order')).toBeVisible()

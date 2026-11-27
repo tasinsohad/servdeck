@@ -23,38 +23,43 @@ export function TableRow({ table }: { table: TableRowData }) {
   const toggleLabel = table.active ? 'Disable' : 'Enable'
 
   return (
-    <tr className="border-b align-top">
-      <td className="py-2 pr-4">
+    <tr className="align-top">
+      <td className="px-4 py-3">
         <form action={renameAction} className="flex gap-2">
           <input
             name="label"
             defaultValue={table.label}
             aria-label={`Label for ${table.label}`}
-            className="w-32 rounded-md border border-neutral-300 px-2 py-1"
+            className="input w-32 !py-1.5"
           />
           <button disabled={pending} className="btn-secondary">Rename</button>
         </form>
         <FormMessage state={state} />
       </td>
-      <td className="py-2 pr-4">{table.active ? 'Active' : 'Disabled'}</td>
-      <td className="py-2 pr-4">
+      <td className="px-4 py-3">
+        <span className={`chip ${table.active ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-500'}`}>
+          {table.active ? 'Active' : 'Disabled'}
+        </span>
+      </td>
+      <td className="px-4 py-3">
         <div
           role="img"
           aria-label={`QR code for ${table.label}`}
-          className={`w-24 rounded bg-white p-1 ${table.active ? '' : 'opacity-40'}`}
+          className={`w-24 rounded-md border border-line bg-white p-1 ${table.active ? '' : 'opacity-40'}`}
           dangerouslySetInnerHTML={{ __html: table.qr.svg }}
         />
         <Link
           href={`/t/${table.qr_code}`}
           target="_blank"
           aria-label={`Open ${table.label} customer page`}
-          className="mt-1 inline-block underline"
+          className="mt-1 inline-block text-sm font-medium text-brand-strong underline"
         >
           Open
         </Link>
         <p className="max-w-40 break-all text-xs text-neutral-500">{table.qr.url}</p>
       </td>
-      <td className="flex gap-2 py-2">
+      <td className="px-4 py-3">
+        <div className="flex flex-wrap gap-2">
         <form action={setTableActive.bind(null, table.id, !table.active)}>
           <button className="btn-secondary" aria-label={`${toggleLabel} ${table.label}`}>{toggleLabel}</button>
         </form>
@@ -67,6 +72,7 @@ export function TableRow({ table }: { table: TableRowData }) {
             New code
           </ConfirmSubmit>
         </form>
+        </div>
       </td>
     </tr>
   )

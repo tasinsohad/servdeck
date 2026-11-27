@@ -13,7 +13,7 @@ export function LoginForm() {
       <Field label="Email or mobile number" name="identifier" autoComplete="username" required />
       <Field label="Password" name="password" type="password" autoComplete="current-password" required />
       <FormMessage state={state} />
-      <button disabled={pending} className="btn w-full justify-center">Log in</button>
+      <button disabled={pending} className="btn w-full">Log in</button>
     </form>
   )
 }

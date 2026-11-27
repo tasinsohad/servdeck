@@ -14,31 +14,35 @@ export default async function StaffPage() {
   if (error) throw error
 
   return (
-    <section className="max-w-4xl space-y-8">
-      <div>
-        <h1 className="text-xl font-semibold">Staff accounts</h1>
-        <p className="mb-4 mt-1 text-sm text-neutral-600">
+    <section className="max-w-4xl space-y-6">
+      <div className="space-y-4">
+        <div>
+        <h1 className="page-title">Staff accounts</h1>
+        <p className="mt-1 text-sm text-neutral-500">
           Staff can&apos;t sign up on their own. Create an account here, then give them their mobile number and
           temporary password. They choose their own password at first login.
         </p>
+        </div>
         <CreateStaffForm />
       </div>
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b">
-            <th className="py-2 pr-4">Name</th>
-            <th className="py-2 pr-4">Login</th>
-            <th className="py-2 pr-4">Role</th>
-            <th className="py-2 pr-4">Status</th>
-            <th className="py-2" />
-          </tr>
-        </thead>
-        <tbody>
-          {team.map((member) => (
-            <StaffRow key={member.id} member={member} isMe={member.id === me.staffId} />
-          ))}
-        </tbody>
-      </table>
+      <div className="card overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">Login</th>
+              <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {team.map((member) => (
+              <StaffRow key={member.id} member={member} isMe={member.id === me.staffId} />
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }

@@ -22,14 +22,19 @@ export function TabCard({ tab }: { tab: OpenTab }) {
   return (
     <section
       aria-label={`Table ${tab.tableLabel}`}
-      className={`space-y-3 rounded-lg border p-4 ${waiting ? 'border-amber-500 ring-2 ring-amber-300' : ''}`}
+      className={`card space-y-3 p-4 ${waiting ? 'border-amber-400 ring-1 ring-amber-300' : ''}`}
     >
-      <header className="flex flex-wrap items-baseline gap-3">
-        <h2 className="text-lg font-semibold">Table {tab.tableLabel}</h2>
-        {waiting && (
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm text-amber-900">New table — confirm</span>
-        )}
-        <p className="ml-auto text-lg font-semibold">{formatTaka(total)}</p>
+      <header className="flex flex-wrap items-center gap-3">
+        <h2 className="text-lg font-semibold text-ink">
+          <span className="sr-only">Table </span>
+          <span
+            className={`inline-flex min-w-10 items-center justify-center rounded-lg px-2 py-1 ${waiting ? 'bg-amber-50 text-amber-900' : 'bg-mist text-ink'}`}
+          >
+            {tab.tableLabel}
+          </span>
+        </h2>
+        {waiting && <span className="chip bg-amber-50 text-amber-800">New table — confirm</span>}
+        <p className="ml-auto text-lg font-semibold tabular-nums text-ink">{formatTaka(total)}</p>
       </header>
       {tab.orders.map((order) => (
         <RoundRow key={order.id} order={order} />
@@ -38,37 +43,58 @@ export function TabCard({ tab }: { tab: OpenTab }) {
         <ConfirmSubmit
           message={`Mark Table ${tab.tableLabel} paid (${formatTaka(total)}) and close it?`}
           disabled={!closable || pending}
-          className="btn"
+          className="btn min-h-11 w-full sm:w-auto"
         >
           Mark paid & close table
         </ConfirmSubmit>
       </form>
-      {!closable && <p className="text-sm text-neutral-600">Serve or reject every order before closing the table.</p>}
+      {!closable && <p className="text-sm text-neutral-500">Serve or reject every order before closing the table.</p>}
       <FormMessage state={state} />
     </section>
   )
 }
 
+const STATUS_CHIP: Record<string, string> = {
+  pending_confirm: 'bg-amber-50 text-amber-800',
+  placed: 'bg-mist text-neutral-700',
+  accepted: 'bg-blue-50 text-blue-700',
+  ready: 'bg-brand-tint text-brand-strong',
+  served: 'bg-mist text-neutral-500',
+  rejected: 'bg-red-50 text-red-700',
+}
+
 function RoundRow({ order }: { order: TabOrder }) {
   return (
-    <article aria-label={`Round ${order.roundNo}`} className="space-y-2 border-t pt-3">
-      <div className="flex items-baseline gap-2">
-        <h3 className="font-medium">Round {order.roundNo}</h3>
-        <span className="text-sm">{STAFF_STATUS_LABEL[order.status]}</span>
-        <span className={`ml-auto text-sm ${order.status === 'rejected' ? 'text-neutral-500 line-through' : ''}`}>
+    <article aria-label={`Round ${order.roundNo}`} className="space-y-2 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-semibold text-ink">Round {order.roundNo}</h3>
+        <span className={`chip ${STATUS_CHIP[order.status] ?? 'bg-mist text-neutral-700'}`}>
+          {STAFF_STATUS_LABEL[order.status]}
+        </span>
+        <span
+          className={`ml-auto text-sm tabular-nums ${order.status === 'rejected' ? 'text-neutral-500 line-through' : 'text-ink'}`}
+        >
           {formatTaka(order.total)}
         </span>
       </div>
       {order.rejectReason && <p className="text-sm text-red-700">Reason: {order.rejectReason}</p>}
       <OrderLines items={order.items} />
       {order.status === 'pending_confirm' && (
-        <div className="flex flex-wrap items-start gap-2">
-          <OrderActionButton action={confirmOrder.bind(null, order.id)} label="Confirm" />
+        <div className="flex flex-wrap items-center gap-2">
+          <OrderActionButton
+            action={confirmOrder.bind(null, order.id)}
+            label="Confirm"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-500 bg-white px-4 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-50 disabled:opacity-50"
+          />
           <RejectOrderForm orderId={order.id} />
         </div>
       )}
       {order.status === 'ready' && (
-        <OrderActionButton action={markOrderServed.bind(null, order.id)} label="Mark served" />
+        <OrderActionButton
+          action={markOrderServed.bind(null, order.id)}
+          label="Mark served"
+          className="btn-action min-h-11 w-full sm:w-auto"
+        />
       )}
     </article>
   )

@@ -12,20 +12,20 @@ export function CustomerHeader({ menu, lang, link }: Props) {
   const t = dictionaries[lang]
   const { restaurant, table } = menu
   return (
-    <header className="flex items-center gap-3 p-4">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white px-4 py-3">
       {restaurant.logoPath && (
         <Image
           src={publicImageUrl(restaurant.logoPath)}
           alt={t.logoAlt(restaurant.name)}
           width={48}
           height={48}
-          className="h-12 w-12 shrink-0 rounded-md object-cover"
+          className="h-10 w-10 shrink-0 rounded-lg object-cover"
         />
       )}
-      <div className="min-w-0">
-        <h1 className="truncate text-2xl font-semibold">{restaurant.name}</h1>
-        <p className="text-neutral-600">{t.table(table.label)}</p>
-        <Link href={link.href} className="text-sm underline">
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-lg font-semibold text-ink">{restaurant.name}</h1>
+        <p className="mt-0.5 inline-block rounded-full bg-mist px-2.5 py-0.5 text-sm font-medium text-neutral-700">{t.table(table.label)}</p>
+        <Link href={link.href} className="ml-3 inline-flex min-h-6 text-sm font-medium text-brand underline">
           {link.label}
         </Link>
       </div>

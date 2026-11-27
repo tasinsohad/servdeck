@@ -23,9 +23,9 @@ export default async function KitchenPage() {
   if (dishes.error) throw dishes.error
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 rounded-xl bg-[#0B1220] p-4 text-slate-50 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Kitchen</h1>
+        <h1 className="page-title !text-slate-50">Kitchen</h1>
         <LiveUpdates restaurantId={staff.restaurantId} tables={['orders', 'menu_items']} />
       </div>
       <KitchenBoard columns={kitchenColumns(tabs)} defaultEta={restaurant.data.default_wait_minutes} />

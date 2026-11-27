@@ -1,18 +1,29 @@
 import type { OrderLine } from '@/lib/orders/schemas'
 
 /** An order's lines for staff: quantity × English name, options and the customer's note. */
-export function OrderLines({ items }: { items: OrderLine[] }) {
+export function OrderLines({ items, dark = false }: { items: OrderLine[]; dark?: boolean }) {
   return (
-    <ul className="space-y-1 text-sm">
+    <ul className={`divide-y ${dark ? 'divide-[#1F2937]' : 'divide-line'}`}>
       {items.map((item, index) => (
-        <li key={index}>
-          <span className="font-medium">
-            {item.qty} × {item.nameEn}
+        <li key={index} className="py-2 first:pt-0 last:pb-0">
+          <span className={`block ${dark ? 'text-lg text-slate-50' : 'text-sm text-ink'}`}>
+            <span className="font-bold tabular-nums">{item.qty} ×</span>{' '}
+            <span className="font-semibold">{item.nameEn}</span>
           </span>
           {item.options.length > 0 && (
-            <span className="text-neutral-600"> ({item.options.map((option) => option.nameEn).join(', ')})</span>
+            <span className={`block text-sm ${dark ? 'text-slate-400' : 'text-neutral-500'}`}>
+              ({item.options.map((option) => option.nameEn).join(', ')})
+            </span>
           )}
-          {item.note && <span className="block text-amber-800">Note: {item.note}</span>}
+          {item.note && (
+            <span
+              className={`mt-1 inline-block rounded-md border px-2 py-0.5 text-sm ${
+                dark ? 'border-amber-500/70 text-amber-300' : 'border-amber-300 bg-amber-50 text-amber-800'
+              }`}
+            >
+              Note: {item.note}
+            </span>
+          )}
         </li>
       ))}
     </ul>

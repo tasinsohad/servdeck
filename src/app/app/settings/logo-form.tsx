@@ -20,20 +20,20 @@ export function LogoForm({ restaurantName, logoUrl }: { restaurantName: string; 
           alt={`${restaurantName} logo`}
           width={96}
           height={96}
-          className="h-24 w-24 rounded-md border object-contain"
+          className="h-24 w-24 rounded-lg border border-line object-contain"
         />
       ) : (
-        <p className="text-sm text-neutral-600">No logo yet.</p>
+        <p className="text-sm text-neutral-500">No logo yet.</p>
       )}
       <form action={formAction} onSubmit={guard.onSubmit} className="flex flex-wrap items-end gap-3">
         <Field label="Logo image" name="logo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" {...guard.inputProps} />
         <button disabled={pending} className="btn">Upload logo</button>
       </form>
-      <p className="text-sm text-neutral-600">JPEG, PNG or WebP, up to 4 MB. A square logo looks best.</p>
+      <p className="text-sm text-neutral-500">JPEG, PNG or WebP, up to 4 MB. A square logo looks best.</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
       {logoUrl && (
         <form action={removeLogo}>
-          <ConfirmSubmit message="Remove the logo?" className="btn-secondary">Remove logo</ConfirmSubmit>
+          <ConfirmSubmit message="Remove the logo?" className="btn-danger">Remove logo</ConfirmSubmit>
         </form>
       )}
     </div>

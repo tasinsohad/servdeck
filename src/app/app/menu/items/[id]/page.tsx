@@ -62,19 +62,19 @@ export default async function DishPage({ params }: { params: Promise<{ id: strin
   }))
 
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="max-w-3xl space-y-6">
       <div>
-        <Link href="/app/menu" className="text-sm underline">Back to menu</Link>
-        <h1 className="mt-2 text-xl font-semibold">{item.name_en}</h1>
+        <Link href="/app/menu" className="text-sm font-medium text-neutral-500 underline">Back to menu</Link>
+        <h1 className="page-title mt-2">{item.name_en}</h1>
       </div>
 
-      <section aria-labelledby="details-heading" className="space-y-3">
-        <h2 id="details-heading" className="text-lg font-semibold">Details</h2>
+      <section aria-labelledby="details-heading" className="card space-y-3 p-4 sm:p-6">
+        <h2 id="details-heading" className="text-base font-semibold">Details</h2>
         <DishForm dish={item} categories={categories.data} />
       </section>
 
-      <section aria-labelledby="photo-heading" className="space-y-3">
-        <h2 id="photo-heading" className="text-lg font-semibold">Photo</h2>
+      <section aria-labelledby="photo-heading" className="card space-y-3 p-4 sm:p-6">
+        <h2 id="photo-heading" className="text-base font-semibold">Photo</h2>
         <PhotoForm
           dishId={item.id}
           dishName={item.name_en}
@@ -82,9 +82,9 @@ export default async function DishPage({ params }: { params: Promise<{ id: strin
         />
       </section>
 
-      <section aria-labelledby="options-heading" className="space-y-4">
-        <h2 id="options-heading" className="text-lg font-semibold">Options</h2>
-        <p className="text-sm text-neutral-600">
+      <section aria-labelledby="options-heading" className="card space-y-4 p-4 sm:p-6">
+        <h2 id="options-heading" className="text-base font-semibold">Options</h2>
+        <p className="text-sm text-neutral-500">
           Group choices like Size (choose 1) or Extras (choose up to 3). Extra prices are added to the dish price.
         </p>
         {groupsWithOptions.map((group) => (

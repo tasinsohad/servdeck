@@ -27,10 +27,10 @@ export default async function MenuPage() {
   if (dishes.error) throw dishes.error
 
   return (
-    <section className="max-w-4xl space-y-8">
+    <section className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Menu</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+        <h1 className="page-title">Menu</h1>
+        <p className="mt-1 text-sm text-neutral-500">
           Customers see categories and dishes in this order. Add a Bangla name to show it when a customer switches
           to বাংলা.
         </p>
@@ -40,7 +40,7 @@ export default async function MenuPage() {
         {categories.data.length > 0 ? (
           <AddDishForm categories={categories.data} />
         ) : (
-          <p className="text-neutral-600">Add a category first, then add dishes to it.</p>
+          <p className="card p-4 text-neutral-600 sm:p-6">Add a category first, then add dishes to it.</p>
         )}
       </div>
       {categories.data.map((category, index) => (

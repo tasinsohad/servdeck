@@ -31,12 +31,20 @@ export function StaffRow({ member, isMe }: { member: StaffRowData; isMe: boolean
   const toggle = member.active ? 'Deactivate' : 'Reactivate'
 
   return (
-    <tr className="border-b align-top">
-      <td className="py-2 pr-4">{member.name}{isMe && ' (you)'}</td>
-      <td className="py-2 pr-4">{member.phone ? formatBdMobile(member.phone) : 'Email login'}</td>
-      <td className="py-2 pr-4 capitalize">{member.role}{member.is_owner && ' · Owner'}</td>
-      <td className="py-2 pr-4">{statusOf(member)}</td>
-      <td className="py-2">
+    <tr className="align-top">
+      <td className="px-4 py-3 font-medium">{member.name}{isMe && ' (you)'}</td>
+      <td className="px-4 py-3 tabular-nums">{member.phone ? formatBdMobile(member.phone) : 'Email login'}</td>
+      <td className="px-4 py-3"><span className="chip bg-mist capitalize text-neutral-700">{member.role}{member.is_owner && ' · Owner'}</span></td>
+      <td className="px-4 py-3">
+        <span
+          className={`chip ${
+            !member.active ? 'bg-red-50 text-red-700' : member.must_change_password ? 'bg-amber-50 text-amber-800' : 'bg-brand-tint text-brand-strong'
+          }`}
+        >
+          {statusOf(member)}
+        </span>
+      </td>
+      <td className="px-4 py-3">
         {!isMe && !member.is_owner && (
           <div className="flex flex-wrap gap-2">
             {member.phone && (
@@ -52,7 +60,7 @@ export function StaffRow({ member, isMe }: { member: StaffRowData; isMe: boolean
               </form>
             )}
             <form action={setStaffActive.bind(null, member.id, !member.active)}>
-              <button className="btn-secondary" aria-label={`${toggle} ${member.name}`}>{toggle}</button>
+              <button className={member.active ? 'btn-danger' : 'btn-secondary'} aria-label={`${toggle} ${member.name}`}>{toggle}</button>
             </form>
           </div>
         )}
@@ -63,7 +71,7 @@ export function StaffRow({ member, isMe }: { member: StaffRowData; isMe: boolean
             value={state.tempPassword}
             aria-label={`New temporary password for ${member.name}`}
             onFocus={(event) => event.currentTarget.select()}
-            className="mt-1 w-40 rounded-md border border-neutral-300 bg-neutral-50 px-2 py-1 font-mono text-sm"
+            className="mt-2 w-44 rounded-lg border border-line bg-mist px-2 py-1.5 font-mono text-sm"
           />
         )}
       </td>

@@ -25,10 +25,10 @@ test.afterAll(async () => {
 
 test('kitchen staff get the kitchen board and not the manager pages', async () => {
   await kitchen.goto('/app')
-  const banner = kitchen.getByRole('banner')
-  await expect(banner.getByRole('link', { name: 'Kitchen', exact: true })).toBeVisible()
-  await expect(banner.getByRole('link', { name: 'Live tables', exact: true })).toHaveCount(0)
-  await expect(banner.getByRole('link', { name: 'Menu', exact: true })).toHaveCount(0)
+  const nav = kitchen.getByRole('navigation', { name: 'Main' })
+  await expect(nav.getByRole('link', { name: 'Kitchen', exact: true })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Live tables', exact: true })).toHaveCount(0)
+  await expect(nav.getByRole('link', { name: 'Menu', exact: true })).toHaveCount(0)
   await kitchen.getByRole('link', { name: 'Open the kitchen board' }).click()
   await expect(kitchen).toHaveURL(/\/app\/kitchen$/)
   await expect(kitchen.getByRole('heading', { level: 1, name: 'Kitchen', exact: true })).toBeVisible()
