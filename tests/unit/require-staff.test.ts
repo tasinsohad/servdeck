@@ -28,7 +28,7 @@ vi.mock('@/lib/supabase/server', () => ({
 
 import { requireStaff } from '@/lib/auth/staff'
 
-function setUser(role: 'manager' | 'waiter', mustChange: boolean) {
+function setUser(role: 'manager' | 'waiter', mustChange: boolean, status: 'active' | 'suspended' | 'closed' = 'active') {
   state.user = { id: 'u1', email: 'a@b.co' }
   state.row = {
     id: 's1',
@@ -36,8 +36,9 @@ function setUser(role: 'manager' | 'waiter', mustChange: boolean) {
     role,
     active: true,
     must_change_password: mustChange,
+    on_shift: false,
     restaurant_id: 'r1',
-    restaurants: { name: 'Cafe' },
+    restaurants: { name: 'Cafe', logo_path: null, status },
   }
 }
 
@@ -87,5 +88,23 @@ describe('requireStaff password gate', () => {
 
   it('redirects a logged-out user to /login', async () => {
     expect(await redirectTarget(requireStaff())).toBe('/login')
+  })
+})
+
+describe('requireStaff restaurant status gate', () => {
+  it('sends staff of a suspended restaurant to /suspended', async () => {
+    setUser('manager', false, 'suspended')
+    expect(await redirectTarget(requireStaff())).toBe('/suspended')
+    expect(await redirectTarget(requireStaff(['manager']))).toBe('/suspended')
+  })
+
+  it('sends staff of a closed restaurant to /suspended', async () => {
+    setUser('waiter', false, 'closed')
+    expect(await redirectTarget(requireStaff(['waiter']))).toBe('/suspended')
+  })
+
+  it('checks the status before the password gate', async () => {
+    setUser('waiter', true, 'suspended')
+    expect(await redirectTarget(requireStaff(undefined, { allowMustChangePassword: true }))).toBe('/suspended')
   })
 })

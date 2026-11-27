@@ -6,7 +6,7 @@ import { parseTabSnapshot, type TabSnapshot } from '@/lib/orders/schemas'
 
 export type CustomerPage = { kind: 'menu'; menu: CustomerMenu } | { kind: 'notice'; title: string; body: string }
 
-/** The menu behind a QR code, or the notice to show instead (unknown or disabled code, suspended restaurant). */
+/** The menu behind a QR code, or the notice to show instead (unknown or disabled code, suspended or closed restaurant). */
 export async function loadCustomerMenu(qrCode: string, lang: Lang): Promise<CustomerPage> {
   const t = dictionaries[lang]
   const supabase = await createClient()
@@ -15,11 +15,11 @@ export async function loadCustomerMenu(qrCode: string, lang: Lang): Promise<Cust
   const menu = parseCustomerMenu(data)
   if (menu) return { kind: 'menu', menu }
 
-  // No menu: tell a suspended restaurant apart from an unknown or disabled code.
+  // No menu: tell a suspended or closed restaurant apart from an unknown or disabled code.
   const { data: tables, error: tableError } = await supabase.rpc('get_table_by_qr', { p_code: qrCode })
   if (tableError) throw tableError
   const table = tables?.[0]
-  if (table?.restaurant_status === 'suspended') {
+  if (table && table.restaurant_status !== 'active') {
     return { kind: 'notice', title: t.restaurantUnavailable(table.restaurant_name), body: t.askStaff }
   }
   return { kind: 'notice', title: t.codeInactive, body: t.askStaff }

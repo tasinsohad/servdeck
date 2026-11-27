@@ -71,3 +71,11 @@ describe('staffOrderError for help calls, push and closing', () => {
     expect(text).not.toBe(message)
   })
 })
+
+describe('staffOrderError for a frozen restaurant', () => {
+  it('explains restaurant_inactive', () => {
+    expect(staffOrderError({ code: '42501', message: 'restaurant_inactive' })).toBe(
+      "This restaurant's account is suspended. Ask the owner to contact Servdeck support.",
+    )
+  })
+})

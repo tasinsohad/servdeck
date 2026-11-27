@@ -44,6 +44,7 @@ const STAFF_ERRORS: Record<string, string> = {
   tab_not_found: 'Table not found. It may already be closed.',
   item_not_found: 'Dish not found. It may have been deleted.',
   not_allowed: "Your role can't do that.",
+  restaurant_inactive: "This restaurant's account is suspended. Ask the owner to contact Servdeck support.",
   wrong_status: 'Someone already updated this order. The board now shows its latest state.',
   tab_not_open: 'This table is already closed.',
   tab_has_active_orders: 'Serve or reject every order before closing the table.',

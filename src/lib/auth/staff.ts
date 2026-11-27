@@ -6,6 +6,7 @@ import { signUpSchema } from '@/lib/validation'
 import type { Database } from '@/lib/supabase/database.types'
 
 export type StaffRole = Database['public']['Enums']['staff_role']
+export type RestaurantStatus = Database['public']['Enums']['restaurant_status']
 
 export type CurrentStaff = {
   userId: string
@@ -16,6 +17,8 @@ export type CurrentStaff = {
   restaurantId: string
   restaurantName: string
   restaurantLogoPath: string | null
+  /** active, suspended or closed. Only active restaurants get past requireStaff(). */
+  restaurantStatus: RestaurantStatus
   mustChangePassword: boolean
   onShift: boolean
 }
@@ -25,7 +28,9 @@ type Client = Awaited<ReturnType<typeof createClient>>
 async function loadStaffRow(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('staff')
-    .select('id, name, role, active, must_change_password, on_shift, restaurant_id, restaurants(name, logo_path)')
+    .select(
+      'id, name, role, active, must_change_password, on_shift, restaurant_id, restaurants(name, logo_path, status)',
+    )
     .eq('user_id', userId)
     .maybeSingle()
   if (error) throw error
@@ -73,6 +78,9 @@ export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
     restaurantId: row.restaurant_id,
     restaurantName: row.restaurants?.name ?? '',
     restaurantLogoPath: row.restaurants?.logo_path ?? null,
+    // The restaurant row is readable by its active members whatever its status (is_member_of); if it is somehow
+    // missing, treat the restaurant as not active rather than letting the user in.
+    restaurantStatus: row.restaurants?.status ?? 'suspended',
     mustChangePassword: row.must_change_password,
     onShift: row.on_shift,
   }
@@ -96,6 +104,8 @@ export async function requireStaff(roles?: StaffRole[], options: RequireStaffOpt
     } = await supabase.auth.getUser()
     redirect(user ? '/login?error=no-access' : '/login')
   }
+  // A suspended or closed restaurant: nothing in the staff app opens (the database refuses its staff anyway).
+  if (staff.restaurantStatus !== 'active') redirect('/suspended')
   // Every other page and server action stays closed until the temporary password is replaced.
   if (staff.mustChangePassword && !options.allowMustChangePassword) redirect('/app')
   if (roles && !roles.includes(staff.role)) redirect('/app')

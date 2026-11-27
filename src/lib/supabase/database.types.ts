@@ -967,6 +967,7 @@ export type Database = {
       };
       get_today_overview: { Args: { p_restaurant_id: string }; Returns: Json };
       is_manager_of: { Args: { r: string }; Returns: boolean };
+      is_member_of: { Args: { r: string }; Returns: boolean };
       is_staff_of: { Args: { r: string }; Returns: boolean };
       join_or_open_tab: {
         Args: { p_restaurant_id: string; p_table_id: string };
