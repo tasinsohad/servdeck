@@ -11,9 +11,9 @@ The spec covers six subsystems. Each gets its own implementation plan, written *
 | 3 | **Ordering loop** — `2026-11-28-plan-3-ordering.md` (done) | `table_sessions`, `orders`, `order_items`; `placeOrder` (server price recompute, idempotent `request_id`, rate limits, sold-out rejection, `pending_confirm`); kitchen board (realtime, accept with ETA ±5, reject, ready, served); customer status page with countdown; "My table" page; mark paid & close tab | 2 |
 | 4 | **Waiters & help calls** — `2026-11-29-plan-4-waiters.md` (done) | `help_calls`, PWA manifest + service worker, Web Push (VAPID), on-shift toggle, claim / done, 2-minute escalation (Supabase `pg_cron`), push on order ready, manager live overview (today's orders + revenue). (The confirm-new-table queue and waiter tables list moved into Plan 3's `/app/live`; Plan 4 adds push notifications to them.) | 3 |
 | 5 | **AI menu import** | `menu_imports`, photo upload, Claude vision extraction to structured JSON (EN + BN), flagged unreadable prices, review/edit screen, apply to menu | 2 |
-| 6 | **Platform admin** — `2026-11-30-plan-6-platform-admin.md` (controls: `specs/2026-11-27-platform-admin-controls.md`) | `/admin` area for `platform_admins`, server-only service-role queries, restaurant list/detail, suspend/reactivate (blocks staff login + customer pages), manager password-reset email, release a mobile number held by a deactivated account, overview stats, audit log | 1 (best after 4) |
+| 6 | **Platform admin** — `2026-11-30-plan-6-platform-admin.md` (done; controls: `specs/2026-11-27-platform-admin-controls.md`) | `/admin` area for `platform_admins`, server-only service-role queries, restaurant list/detail, suspend/reactivate (blocks staff login + customer pages), manager password-reset email, release a mobile number held by a deactivated account, overview stats, audit log | 1 (best after 4) |
 
-Plans 5 and 6 are independent of each other and of Plan 4, so they can be built in parallel once their dependencies land.
+Plan 6 is done; Plan 5 (AI menu import) is next.
 
 ## Carry-forward constraints (from the Plan 2 and Plan 3 final reviews)
 
@@ -39,12 +39,16 @@ Put these in the Global Constraints of the plan named.
 - `confirm_order` should lock the tab before the order (avoids a rare deadlock when two staff confirm different rounds of one tab at once); keep the lock order table → tab → order everywhere, including the shared "join or open tab" helper.
 - Cap `qrCode` length (64) in anon server actions; log `request_conflict` and unexpected errors from the `placeOrder` retry probe; extend RPC pgTAP (cross-restaurant reject/ready/served, inactive staff, inactive table/suspended restaurant, 51 lines, eta 0, reason > 140, closed tab excluded from `get_tab_by_qr`) and order-schema negative tests; kitchen `LiveUpdates` should also watch `menu_items`; customer polish: `scrollbar-gutter: stable`, cart panel drag-release on backdrop.
 
-**Plan 6 (Platform admin)**
+**Plan 6 (Platform admin)** — done; all items below landed (see 2026-11-30-plan-6-platform-admin.md).
 - "Release a mobile number held by a deactivated account" conflicts with the `keep_staff_logins` trigger (staff login emails can't change in place): implement release by deleting the auth user (service role), or add an explicit service-role bypass to the trigger.
 - Storage hygiene for open signup: per-restaurant object quota, an orphan-object sweep, and restricting uploads to `items/` and `logo/` subfolders (rewrite the `menu_rls` folder tests to isolate the folder check).
 - Suspension must freeze staff actions too: `acting_staff_id`/`is_staff_of` currently ignore `restaurants.status`.
 - Index `table_sessions.closed_by` before releasing numbers by deleting auth users (the set-null cascade scans it).
 
+**Plan 5 (AI menu import)** — next; carry-forward from Plan 6.
+- Refuse a new import when `restaurants.ai_import_enabled` is false or the restaurant already has `ai_imports_per_month` imports this calendar month (Asia/Dhaka), in the database (like the Plan 6 limit triggers, error `limit_ai_imports` with the limit as detail, worded by `limitMessage()`).
+- Fill `aiImportsThisMonth` in `admin_overview()` (currently `null`, shown as "Not available yet") and show imports this month on the admin restaurant detail.
+- Import photos go through the same storage rules (`can_upload_menu_image`, quota); use a new `imports/` folder only by extending that function and its pgTAP.
+
 **Later (found while writing Plan 4; not yet assigned)**
-- The dish editor's `removeDishPhoto`, `deleteOptionGroup` and `deleteOption` are still void actions that fail silently (Plan 4's UX pass covers only the roadmap list).
-- `menu_items` joins the Realtime publication in Plan 4 but `deleteDish` hard-deletes, so a DELETE event (primary key only) reaches any subscriber regardless of RLS. Low impact (a random uuid); consider soft-deleting dishes, or accept and document it.
+- Resolved in Plan 6: `removeDishPhoto`, `deleteOptionGroup` and `deleteOption` return `FormState` and show failures; `menu_items` DELETE events through Realtime are accepted and documented in the README (a random id leaks nothing useful).

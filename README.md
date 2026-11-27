@@ -40,6 +40,7 @@ Staff sign in with their mobile number, which maps to a hidden login email `8801
 | `npm run db:push` | Apply migrations to the hosted dev database |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the hosted dev database |
 | `npm run cron:target -- https://<host>` | Store the app URL and `CRON_SECRET` in Supabase Vault so escalated help calls are re-pushed (`-- --clear` removes them). See "Help-call escalation" |
+| `npm run admin:add -- <email> <owner\|support>` | Make an account a platform admin (creates it if needed) and print a one-time link to choose a password; `-- --remove <email>` removes the role. Refuses a pending restaurant sign-up or an account that is restaurant staff, never removes or demotes the last owner, and writes an audit entry. Prints no keys — but the link signs its holder in once, so never share it |
 | `node scripts/add-push-env.mjs` | Generate VAPID keys (web-push CLI) and a `CRON_SECRET` into `.env.local`; prints names only |
 | `node scripts/make-icons.mjs` | Redraw the app icons in `public/` |
 
@@ -57,6 +58,7 @@ QR codes on the Tables page are built from the address you opened the app on, so
 
 ## Ordering
 
+- Every order gets a per-restaurant sequential number (`#1`, `#2`, …) from `order_counters`, assigned by a trigger in the same transaction as the insert and shown on the kitchen board, the customer's status page and the admin restaurant detail. Numbers never repeat within a restaurant.
 - Customers place orders through the `placeOrder` server action. It reads the menu with `get_menu_by_qr`, prices every line in TypeScript (`src/lib/orders/build.ts`) and calls `place_order` with the **service role** (`createAdminClient()`), the only role allowed to execute it. Client-sent prices are never read.
 - `place_order` locks the table, opens the table's tab if none is open, returns the same order for a repeated `request_id`, and refuses more than 5 orders per tab in 10 minutes or two orders within 15 seconds.
 - Staff change orders only through role-checked RPCs (`accept_order`, `reject_order`, `mark_order_ready`, `mark_order_served`, `confirm_order`, `close_session`, `set_dish_available`); `orders`, `order_items` and `table_sessions` are read-only for signed-in staff and invisible to anon.
@@ -89,3 +91,35 @@ QR codes on the Tables page are built from the address you opened the app on, so
 - `/manifest.webmanifest` and `public/sw.js` make `/app` installable. Waiters open **Live tables**, follow **Phone setup** to add Servdeck to the home screen, then tap **Enable notifications**. App icons are drawn by `node scripts/make-icons.mjs`.
 - iPhone: notifications only work for the home-screen app (iOS 16.4 or later), opened from its icon.
 - Push needs HTTPS. Locally, `npm run dev -- --experimental-https` serves `https://localhost:3000` for a desktop test; phones need a deployed HTTPS URL.
+
+## Platform admin
+
+- `/admin` is for the Servdeck team only. Admins are created from the command line (`npm run admin:add`), never in the app, and an admin account must not also be restaurant staff. Roles: **owner** (everything) and **support** (read everything, send owner password resets, reset staff passwords, add notes). The database enforces the same split.
+- Login: email + password at `/admin/login`, then a 6-digit code from an authenticator app (Supabase MFA, TOTP, `aal2`); the first login walks through setup at `/admin/enroll`. Sessions end 12 hours after the password sign-in; **Log out everywhere** ends every session of the account. TOTP must be on in the Supabase dashboard (Authentication → Multi-Factor; on by default).
+- Lockout: 5 failed passwords or codes for an email within 15 minutes (or 20 from one IP) lock admin sign-in for that email for 15 minutes. Anyone who knows an admin's email can trigger this; it is an accepted trade-off. Failed logins are also written to the audit log (capped per address so a flood cannot bury real entries).
+- `npm run admin:add` prints a one-time link to `/auth/recovery` for choosing a password. It refuses a pending restaurant sign-up, refuses an account that is restaurant staff, and will not remove or demote the last owner. Each change is audited.
+- Every admin read and write runs on the server with the service role, through `admin_*` RPCs that only the service role may call; each write checks the admin's role in Postgres and writes `admin_audit_log`, which nobody can edit or delete (insert-only, triggers refuse even the table owner).
+- Account actions (restaurant detail page): suspend/reactivate (staff are sent to `/suspended` and every staff RPC and policy refuses them; customers see "temporarily unavailable"; no pushes), close/reopen, delete permanently (closed accounts only, after typing the name: photos, staff logins, then the restaurant), edit profile, change owner email (a password-reset link goes to the new address as its confirmation), owner password-reset email, staff password reset / deactivate / reactivate, release a mobile number (deletes that deactivated login), sign out all users, plan and limits, AI-import and ordering-lock switches, internal notes. Every action asks for a reason.
+- Settings: **sign-ups** open/closed (closed: `/signup` says so and the database refuses new restaurants), the **announcement banner** shown at the top of every staff page, the Free-plan default limits for new restaurants, the admins list with authenticator status, and the **orphan-file sweep**.
+- Password-reset emails use Supabase's mailer and land on `/auth/recovery`. The built-in mailer only delivers to the project team's addresses, a few per hour: set up custom SMTP before real owners need it, and add `https://<your domain>/auth/recovery` to Authentication → URL Configuration → Redirect URLs in production.
+
+## Plans, limits and storage
+
+- Each restaurant has a plan label (Free / Pro / Custom) and limits: active tables, active staff, dishes, photo storage (MB) and AI imports per month (used once AI menu import exists). New restaurants copy the defaults from admin Settings. Triggers enforce table, staff and dish limits however rows are added; managers see one sentence explaining the limit.
+- Uploads go only to `<restaurant>/items/<uuid>.<ext>` and `<restaurant>/logo/<uuid>.<ext>` in `menu-images`, by an active manager, while the restaurant's folder is under its storage limit (checked before each upload, so it can go over by at most one 4 MB image).
+- The orphan-file sweep (admin Settings → Remove orphan files) deletes stored images that no dish or logo references and that are older than one day. It removes files only, never rows.
+- Deleting a dish removes its row with a real `DELETE`. `menu_items` is in the Realtime publication for the kitchen, and Realtime DELETE events are not filtered by RLS, so a subscriber can learn that *some* dish id was deleted. That reveals nothing useful (a random id), so dishes are not soft-deleted; `LiveUpdates` listens to inserts and updates only.
+
+## Production checklist
+
+Use a NEW production project; never point production at the dev project or reuse its data.
+
+- Hosting: Vercel Pro with the function region set to Mumbai (`bom1`), and Supabase Pro in the Mumbai region.
+- Environment on the host (names only, never commit values): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `STAFF_LOGIN_EMAIL_DOMAIN`, `NEXT_PUBLIC_SITE_URL` (the public https URL; QR codes are built from it), `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`.
+- Run `npm run db:push` against the production database, then `npm run cron:target -- https://<your app host>` so escalations are re-pushed (see "Help-call escalation").
+- Plan 5 (AI menu import) will also need `ANTHROPIC_API_KEY`, server-only.
+- Custom SMTP in Supabase Auth, so password-reset and recovery emails reach real owners.
+- Staff login domain: owned by you, null MX record, and never changed (see "Staff login domain").
+- Authentication → URL Configuration: Site URL set to the production URL, and the Redirect URLs include `https://<your domain>/auth/recovery`.
+- Authentication → Multi-Factor: TOTP enabled. Keep "Confirm email" and the password requirements as your sign-up flow expects.
+- Create the first admin with `npm run admin:add -- <email> owner` (with the production environment), open the printed link privately, choose a password and set up the authenticator at `/admin/enroll`.
