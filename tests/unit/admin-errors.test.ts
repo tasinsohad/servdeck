@@ -12,6 +12,7 @@ describe('adminRpcMessage', () => {
     ['slug_taken', 'Another restaurant already uses that web address.'],
     ['confirm_name_mismatch', "That doesn't match the restaurant's name. Type it exactly as shown."],
     ['restaurant_has_logins', "Delete the restaurant's staff logins first, then try again."],
+    ['restaurant_has_admin', "A platform admin is listed as this restaurant's staff. Remove that login's staff link first."],
     ['restaurant_has_files', 'Its files are still being removed. Try again.'],
     ['invalid_purpose', 'Unknown staff login action.'],
     ['staff_still_active', 'Deactivate this staff member before releasing their number.'],

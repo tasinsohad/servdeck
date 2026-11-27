@@ -34,6 +34,13 @@ export function maskPhone(e164: string | null): string {
   return `${local.slice(0, 5)}-•••${local.slice(-3)}`
 }
 
+/** +8801712345678 → "+880*******678": the audit log keeps only the last 3 digits. */
+export function maskPhoneForAudit(e164: string): string {
+  const digits = e164.length
+  if (digits <= 7) return '*'.repeat(digits)
+  return `${e164.slice(0, 4)}${'*'.repeat(digits - 7)}${e164.slice(-3)}`
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1048576) return `${Math.ceil(bytes / 1024)} KB`
   return `${(bytes / 1048576).toFixed(1)} MB`

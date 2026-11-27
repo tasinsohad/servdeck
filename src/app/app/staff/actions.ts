@@ -84,10 +84,14 @@ export async function resetStaffPassword(staffId: string, _prev: ResetState, _fo
   if (!member.phone) return { error: 'This account signs in with email and manages its own password' }
 
   const admin = createAdminClient()
-  const issued = await issueTempPassword(admin, member.user_id)
-  if (!issued.ok) return { error: issued.error }
+  // Flag first so a sign-in with the new password can never beat the forced change.
   const { error: flagError } = await admin.from('staff').update({ must_change_password: true }).eq('id', id)
   if (flagError) return { error: fail('flag must_change_password', flagError) }
+  const issued = await issueTempPassword(admin, member.user_id)
+  if (!issued.ok) return { error: issued.error }
+  // Whoever held the old password is signed out everywhere (the RPC checks this manager manages that member).
+  const { error: revokeError } = await supabase.rpc('revoke_staff_sessions', { p_staff_id: id })
+  if (revokeError) return { error: fail('revoke staff sessions', revokeError) }
 
   revalidatePath('/app/staff')
   return { message: 'Password reset. New temporary password:', tempPassword: issued.tempPassword }

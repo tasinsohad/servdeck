@@ -6,6 +6,7 @@ const RID = vi.hoisted(() => '0b0b0b0b-0000-4000-8000-000000000001')
 
 const state = vi.hoisted(() => ({
   role: 'owner' as 'owner' | 'support',
+  order: [] as string[],
   rpc: [] as { fn: string; args: Record<string, unknown> }[],
   rpcErrors: {} as Record<string, DbError>,
   target: null as Record<string, unknown> | null,
@@ -39,6 +40,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     rpc: async (fn: string, args: Record<string, unknown>) => {
       state.rpc.push({ fn, args })
+      state.order.push(fn)
       const data = fn === 'admin_staff_target' ? state.target : fn === 'admin_set_staff_active' ? RID : null
       return { data, error: state.rpcErrors[fn] ?? null }
     },
@@ -60,6 +62,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         updateUserById: async (id: string, attributes: Record<string, unknown>) => {
           if (state.failUpdate) return { data: null, error: state.failUpdate }
           state.updates.push({ id, attributes })
+          state.order.push('updateUserById')
           return { data: { user: { id } }, error: null }
         },
         deleteUser: async (id: string) => {
@@ -93,6 +96,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000'
   state.role = 'owner'
   state.rpc = []
+  state.order = []
   state.rpcErrors = {}
   state.target = TARGET
   state.owner = { user_id: 'u-owner', name: 'Maya Owner' }
@@ -116,6 +120,7 @@ describe('owner login actions', () => {
       fn: 'admin_record',
       args: { p_action: 'owner_password_reset_sent', p_restaurant_id: RID, p_target_user_id: 'u-owner' },
     })
+    expect(state.rpc[1]).toMatchObject({ fn: 'admin_revoke_user_sessions', args: { p_user_id: 'u-owner' } })
   })
 
   it('keeps email changes for owner admins', async () => {
@@ -132,7 +137,11 @@ describe('owner login actions', () => {
     })
     expect(state.updates).toEqual([{ id: 'u-owner', attributes: { email: 'new@example.com', email_confirm: false } }])
     expect(state.resets[0].email).toBe('new@example.com')
-    expect(state.rpc[0].args).toMatchObject({
+    expect(state.rpc[0]).toMatchObject({
+      fn: 'admin_revoke_user_sessions',
+      args: { p_admin_id: 'a1', p_user_id: 'u-owner', p_reason: 'Lost access to old inbox' },
+    })
+    expect(state.rpc[1].args).toMatchObject({
       p_action: 'owner_email_changed',
       p_before: { email: 'maya@example.com' },
       p_after: { email: 'new@example.com', resetEmailSent: true },
@@ -173,6 +182,17 @@ describe('staff login actions', () => {
     expect(state.rpc.map((call) => call.fn)).toEqual(['admin_staff_target', 'admin_flag_staff_password_reset'])
   })
 
+  it('flags the reset (and audits it) before the temporary password is set', async () => {
+    await resetStaffPasswordAsAdmin(RID, SID, {}, form({ reason: 'Waiter forgot it' }))
+    expect(state.order).toEqual(['admin_staff_target', 'admin_flag_staff_password_reset', 'updateUserById'])
+  })
+
+  it('sets no password when the flag was refused', async () => {
+    state.rpcErrors.admin_flag_staff_password_reset = { code: '42501', message: 'not_admin' }
+    await resetStaffPasswordAsAdmin(RID, SID, {}, form({ reason: 'Waiter forgot it' }))
+    expect(state.updates).toEqual([])
+  })
+
   it("explains why the owner's password can't be reset here", async () => {
     state.rpcErrors.admin_staff_target = { code: 'P0001', message: 'staff_is_owner' }
     expect(await resetStaffPasswordAsAdmin(RID, SID, {}, form({ reason: 'Owner forgot it' }))).toMatchObject({
@@ -198,8 +218,9 @@ describe('staff login actions', () => {
     expect(state.deleted).toEqual(['u-wasi'])
     expect(state.rpc[1]).toMatchObject({
       fn: 'admin_record',
-      args: { p_action: 'staff_login_released', p_target_label: 'Wasi Waiter (01712-•••678)' },
+      args: { p_action: 'staff_login_released', p_target_label: 'Wasi Waiter (+880*******678)' },
     })
+    expect(JSON.stringify(state.rpc[1].args)).not.toContain('8801712345678')
   })
 
   it('will not release the number of an active account', async () => {
@@ -233,6 +254,7 @@ describe('restaurant check', () => {
       error: 'That staff member does not belong to this restaurant.',
     })
     expect(state.deleted).toEqual([])
+    expect(state.rpc).toEqual([])
   })
 
   it('never takes the acting admin from the form', async () => {

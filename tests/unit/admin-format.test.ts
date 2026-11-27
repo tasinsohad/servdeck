@@ -5,6 +5,7 @@ import {
   averageOrder,
   describeChange,
   formatBytes,
+  maskPhoneForAudit,
   formatDay,
   formatDhaka,
   maskPhone,
@@ -54,5 +55,11 @@ describe('admin formatting', () => {
     )
     expect(describeChange(null, { stage: 'password' })).toBe('stage: password')
     expect(describeChange({ maxTables: 30 }, { maxTables: 50 })).toBe('maxTables: 30 → 50')
+  })
+})
+
+describe('maskPhoneForAudit', () => {
+  it('keeps the country prefix and the last 3 digits only', () => {
+    expect(maskPhoneForAudit('+8801712345678')).toBe('+880*******678')
   })
 })

@@ -98,7 +98,14 @@ export function AccountActions({ detail: d, role }: { detail: RestaurantDetail; 
 
       <section aria-label="Feature switches" className={CARD}>
         <h2 className="text-base font-semibold">Feature switches</h2>
-        <AdminActionForm label="Save feature switches" tone="primary" action={setRestaurantFeatures.bind(null, d.id)}>
+        <AdminActionForm
+          label="Save feature switches"
+          tone="primary"
+          action={setRestaurantFeatures.bind(null, d.id)}
+          confirmChange={[
+            { name: 'orderingLocked', to: true, message: `Pause ordering at ${d.name}? Its manager can't resume it until you unlock it.` },
+          ]}
+        >
           <Checkbox label="AI menu import" name="aiImportEnabled" defaultChecked={d.settings.aiImportEnabled} />
           <Checkbox label="Pause ordering (the manager can't resume it)" name="orderingLocked" defaultChecked={d.settings.orderingLocked} />
         </AdminActionForm>

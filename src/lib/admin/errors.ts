@@ -34,6 +34,7 @@ const ADMIN_ERRORS: Record<string, string> = {
   staff_still_active: 'Deactivate this staff member before releasing their number.',
   restaurant_not_closed: 'Close the account before deleting it.',
   restaurant_has_logins: "Delete the restaurant's staff logins first, then try again.",
+  restaurant_has_admin: "A platform admin is listed as this restaurant's staff. Remove that login's staff link first.",
   restaurant_has_files: 'Its files are still being removed. Try again.',
   confirm_name_mismatch: "That doesn't match the restaurant's name. Type it exactly as shown.",
   invalid_settings: 'Choose on or off for sign-ups and the banner.',

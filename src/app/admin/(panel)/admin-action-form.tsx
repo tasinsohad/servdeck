@@ -16,6 +16,8 @@ type Props = {
   tone?: keyof typeof BUTTON
   /** Asked with the browser's confirm dialog before anything is sent. */
   confirm?: string
+  /** Asked only when a checkbox is changed to this state by this submit (e.g. locking ordering, closing sign-ups). */
+  confirmChange?: { name: string; to: boolean; message: string }[]
   /** Most actions ask why (it goes into the audit log); notes do not. */
   reason?: boolean
   description?: string
@@ -26,7 +28,7 @@ type Props = {
  * One admin action: optional extra fields, a reason, a result message and one button. After a failure the form
  * shows the typed reason again; the extra fields return to the values the page was rendered with.
  */
-export function AdminActionForm({ label, action, tone = 'secondary', confirm, reason = true, description, children }: Props) {
+export function AdminActionForm({ label, action, tone = 'secondary', confirm, confirmChange, reason = true, description, children }: Props) {
   const [state, formAction, pending] = useActionState<AdminFormState, FormData>(action, {})
   return (
     <form
@@ -35,7 +37,13 @@ export function AdminActionForm({ label, action, tone = 'secondary', confirm, re
       aria-label={label}
       className="space-y-3"
       onSubmit={(event) => {
-        if (confirm && !window.confirm(confirm)) event.preventDefault()
+        if (confirm && !window.confirm(confirm)) return event.preventDefault()
+        for (const rule of confirmChange ?? []) {
+          const box = event.currentTarget.elements.namedItem(rule.name)
+          if (box instanceof HTMLInputElement && box.checked === rule.to && box.defaultChecked !== rule.to) {
+            if (!window.confirm(rule.message)) return event.preventDefault()
+          }
+        }
       }}
     >
       {description && <p className="text-sm text-neutral-500">{description}</p>}

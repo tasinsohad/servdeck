@@ -17,7 +17,7 @@ import {
   profileFormSchema,
   reasonSchema,
 } from '@/lib/admin/forms'
-import { maskPhone } from '@/lib/admin/format'
+import { maskPhoneForAudit } from '@/lib/admin/format'
 import { deletePlanSchema, RESTAURANT_STATUSES, staffTargetSchema, type RestaurantStatus } from '@/lib/admin/schemas'
 import { removeStorageObjects } from '@/lib/admin/storage'
 import { fail, parseId } from '@/lib/actions'
@@ -244,6 +244,12 @@ async function ownerOf(admin: AdminClient, restaurantId: string): Promise<{ user
   return data.user.email ? { userId: owner.user_id, name: owner.name, email: data.user.email } : null
 }
 
+/** Ends every session of a login after its credentials changed (audited by the RPC). Null on success, else a sentence. */
+async function revokeSessions(admin: AdminClient, adminId: string, userId: string, reason: string, ip: string | null): Promise<string | null> {
+  const { error } = await admin.rpc('admin_revoke_user_sessions', { p_admin_id: adminId, p_user_id: userId, p_reason: reason, p_ip: ip })
+  return error ? adminRpcFailure('admin_revoke_user_sessions', error) : null
+}
+
 /** Any admin: Supabase emails the owner a link to /auth/recovery, where they choose a new password. */
 export async function sendOwnerPasswordReset(restaurantId: string, _prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const gate = await adminFor('send_owner_password_reset')
@@ -262,14 +268,18 @@ export async function sendOwnerPasswordReset(restaurantId: string, _prev: AdminF
       values: formValues(form),
     }
   }
+  const ip = await requestIp()
   const auditError = await recordAdminAction(
     gate.admin.userId,
     'owner_password_reset_sent',
     { restaurantId: id, targetUserId: owner.userId, targetLabel: owner.email, reason: reason.data },
-    await requestIp(),
+    ip,
   )
+  // The reset is usually asked for because someone else may hold the account: end its sessions too.
+  const revokeError = await revokeSessions(admin, gate.admin.userId, owner.userId, reason.data, ip)
   revalidatePath(`/admin/restaurants/${id}`)
   if (auditError) return { error: `The email was sent, but the audit entry failed: ${auditError}` }
+  if (revokeError) return { error: `The email was sent, but the old sessions could not be ended: ${revokeError}` }
   return { message: `Password-reset email sent to ${owner.email}.` }
 }
 
@@ -300,6 +310,8 @@ export async function changeOwnerEmail(restaurantId: string, _prev: AdminFormSta
     redirectTo: recoveryUrl(siteUrl(), '/app'),
   })
   if (mailError) console.error('reset email to the new owner address failed', mailError.code, mailError.message)
+  const ip = await requestIp()
+  const revokeError = await revokeSessions(admin, gate.admin.userId, owner.userId, parsed.data.reason, ip)
   const auditError = await recordAdminAction(
     gate.admin.userId,
     'owner_email_changed',
@@ -311,10 +323,11 @@ export async function changeOwnerEmail(restaurantId: string, _prev: AdminFormSta
       before: { email: owner.email },
       after: { email: parsed.data.email, resetEmailSent: !mailError },
     },
-    await requestIp(),
+    ip,
   )
   revalidatePath(`/admin/restaurants/${id}`)
   if (auditError) return { error: `The email was changed, but the audit entry failed: ${auditError}` }
+  if (revokeError) return { error: `The email was changed, but the old sessions could not be ended: ${revokeError}` }
   return {
     message: mailError
       ? `Email changed to ${parsed.data.email}. The confirmation email could not be sent; use "Send password-reset email".`
@@ -342,8 +355,8 @@ export async function resetStaffPasswordAsAdmin(
   if (error) return { error: adminRpcFailure('admin_staff_target', error) }
   const target = staffTargetSchema.parse(data)
   if (target.restaurantId !== id) return { error: WRONG_RESTAURANT }
-  const issued = await issueTempPassword(admin, target.userId)
-  if (!issued.ok) return { error: issued.error }
+  // Flag first (forces a change at next login, ends the old sessions, writes the audit), then set the password:
+  // a sign-in with the new password can then never beat the flag.
   const { error: flagError } = await admin.rpc('admin_flag_staff_password_reset', {
     p_admin_id: gate.admin.userId,
     p_staff_id: sid,
@@ -351,6 +364,8 @@ export async function resetStaffPasswordAsAdmin(
     p_ip: ip,
   })
   if (flagError) return { error: adminRpcFailure('admin_flag_staff_password_reset', flagError) }
+  const issued = await issueTempPassword(admin, target.userId)
+  if (!issued.ok) return { error: issued.error }
   revalidatePath(`/admin/restaurants/${id}`)
   return {
     message: `Password reset for ${target.name}. Give them this temporary password; they choose their own at next login.`,
@@ -413,10 +428,14 @@ export async function releaseStaffNumber(
   if (!reason.success) return { error: firstIssue(reason.error), values: formValues(form) }
   const admin = createAdminClient()
   const ip = await requestIp()
+  // admin_staff_target('release') reopens the member's claimed calls, so compare restaurants BEFORE calling it.
+  const { data: member, error: readError } = await admin.from('staff').select('restaurant_id').eq('id', sid).maybeSingle()
+  if (readError) return { error: fail('read staff', readError) }
+  if (!member) return { error: STAFF_NOT_FOUND }
+  if (member.restaurant_id !== id) return { error: WRONG_RESTAURANT }
   const { data, error } = await admin.rpc('admin_staff_target', { p_admin_id: gate.admin.userId, p_staff_id: sid, p_purpose: 'release' })
   if (error) return { error: adminRpcFailure('admin_staff_target', error), values: formValues(form) }
   const target = staffTargetSchema.parse(data)
-  if (target.restaurantId !== id) return { error: WRONG_RESTAURANT }
   const { error: deleteError } = await admin.auth.admin.deleteUser(target.userId)
   if (deleteError && deleteError.code !== 'user_not_found') return { error: fail('deleteUser', deleteError) }
   const auditError = await recordAdminAction(
@@ -425,9 +444,9 @@ export async function releaseStaffNumber(
     {
       restaurantId: target.restaurantId,
       targetUserId: target.userId,
-      targetLabel: `${target.name} (${maskPhone(target.phone)})`,
+      targetLabel: `${target.name} (${maskPhoneForAudit(target.phone)})`,
       reason: reason.data,
-      before: { name: target.name, phone: target.phone, role: target.role },
+      before: { name: target.name, phone: maskPhoneForAudit(target.phone), role: target.role },
     },
     ip,
   )

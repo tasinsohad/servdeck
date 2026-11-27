@@ -6,7 +6,7 @@ class Redirect extends Error {
   }
 }
 
-const state = vi.hoisted(() => ({ admin: null as { userId: string } | null, signOutScopes: [] as unknown[] }))
+const state = vi.hoisted(() => ({ gate: { ok: false, redirectTo: '/admin/login' } as { ok: boolean; redirectTo?: string }, signOutScopes: [] as unknown[] }))
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/navigation', () => ({
@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
     throw new Redirect(url)
   },
 }))
-vi.mock('@/lib/admin/auth', () => ({ getAdminSession: async () => state.admin }))
+vi.mock('@/lib/admin/auth', () => ({ checkAdmin: async () => state.gate }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: {
@@ -39,18 +39,30 @@ async function target() {
 }
 
 beforeEach(() => {
-  state.admin = null
+  state.gate = { ok: false, redirectTo: '/admin/login' }
   state.signOutScopes = []
 })
 
 describe('/admin/session-expired', () => {
   it('signs an admin out on this device only and shows the expiry notice', async () => {
-    state.admin = { userId: 'u1' }
+    state.gate = { ok: false, redirectTo: '/admin/session-expired' }
     expect(await target()).toBe('/admin/login?error=expired')
     expect(state.signOutScopes).toEqual([{ scope: 'local' }])
   })
 
   it('leaves everyone else signed in and just goes to the login', async () => {
+    expect(await target()).toBe('/admin/login')
+    expect(state.signOutScopes).toEqual([])
+  })
+
+  it('does not sign out an admin whose session is still valid', async () => {
+    state.gate = { ok: true }
+    expect(await target()).toBe('/admin/login')
+    expect(state.signOutScopes).toEqual([])
+  })
+
+  it('does not sign out an admin who only needs the authenticator step', async () => {
+    state.gate = { ok: false, redirectTo: '/admin/login/verify' }
     expect(await target()).toBe('/admin/login')
     expect(state.signOutScopes).toEqual([])
   })

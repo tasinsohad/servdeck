@@ -32,7 +32,12 @@ export default async function SettingsPage() {
       <section aria-label="Platform settings" className="card space-y-4 p-4 sm:p-6">
         <h2 className="text-base font-semibold">Platform settings</h2>
         {owner ? (
-          <AdminActionForm label="Save settings" tone="primary" action={updatePlatformSettings}>
+          <AdminActionForm
+            label="Save settings"
+            tone="primary"
+            action={updatePlatformSettings}
+            confirmChange={[{ name: 'signupsOpen', to: false, message: 'Close sign-ups? No new restaurants can register until you reopen them.' }]}
+          >
             <Checkbox label="New restaurant sign-ups open" name="signupsOpen" defaultChecked={settings.signupsOpen} />
             <Checkbox label="Show announcement banner to restaurant staff" name="bannerEnabled" defaultChecked={settings.bannerEnabled} />
             <TextArea label="Banner text (English)" name="bannerTextEn" rows={2} maxLength={280} defaultValue={settings.bannerTextEn} />
