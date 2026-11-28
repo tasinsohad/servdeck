@@ -6,6 +6,8 @@ export const STAFF_MENU_TAG = 'staff-menu'
 export const STAFF_TABLES_TAG = 'staff-tables'
 export const STAFF_SETTINGS_TAG = 'staff-settings'
 export const STAFF_TEAM_TAG = 'staff-team'
+/** The platform AI import switch and provider setup (admin AI settings); anything caching "is AI import on?" uses it. */
+export const AI_SETTINGS_TAG = 'ai-settings'
 
 /** Expires one or more Next.js data-cache tags immediately (no stale grace window). */
 export function invalidateTag(...tags: string[]) {

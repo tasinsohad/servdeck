@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Checkbox, Field, TextArea } from '@/components/field'
+import { aiProviderLabel, aiProviderOptions, aiSettingsForRole } from '@/lib/admin/ai-settings'
 import { requireAdmin } from '@/lib/admin/auth'
 import { formatDhaka } from '@/lib/admin/format'
 import { loadAdmins, loadPlatformSettings } from '@/lib/admin/load'
@@ -7,6 +8,7 @@ import { ADMIN_ROLE_LABEL, can } from '@/lib/admin/permissions'
 import { PageHeader } from '@/components/page-header'
 import { AdminActionForm } from '../admin-action-form'
 import { sweepOrphanFiles, updatePlatformSettings } from './actions'
+import { AiSettingsControls } from './ai-settings-section'
 
 export const metadata: Metadata = { title: 'Settings' }
 
@@ -22,6 +24,7 @@ export default async function SettingsPage() {
   const admin = await requireAdmin()
   const [settings, admins] = await Promise.all([loadPlatformSettings(), loadAdmins()])
   const owner = can(admin.role, 'update_settings')
+  const ai = aiSettingsForRole(settings.ai, admin.role)
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -81,6 +84,51 @@ export default async function SettingsPage() {
           </>
         )}
         <p className="text-xs text-neutral-600">Last changed {formatDhaka(settings.updatedAt)}.</p>
+        </div>
+      </section>
+
+      <section aria-label="AI menu import" className="card shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
+          <div>
+            <h2 className="text-base font-semibold text-ink">AI menu import</h2>
+            <p className="mt-0.5 text-sm text-muted">
+              Managers can turn photos of a printed menu into dishes. Choose the AI provider and save its API key here.
+            </p>
+          </div>
+          <span
+            data-testid="ai-import-switch"
+            className={`chip ${ai.enabled ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-700'}`}
+          >
+            {ai.enabled ? 'On' : 'Off'}
+          </span>
+        </div>
+        <div className="space-y-4 p-4 sm:p-6">
+          {owner ? (
+            <AiSettingsControls ai={ai} providers={aiProviderOptions()} />
+          ) : (
+            <>
+              <p className="text-sm text-muted">Only owner admins can change AI settings.</p>
+              <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="text-neutral-600">AI menu import</dt>
+                  <dd className="font-medium">{ai.enabled ? 'On' : 'Off'}</dd>
+                </div>
+                <div>
+                  <dt className="text-neutral-600">Provider</dt>
+                  <dd className="font-medium">{aiProviderLabel(ai.provider)}</dd>
+                </div>
+                <div>
+                  <dt className="text-neutral-600">Model</dt>
+                  <dd className="font-medium break-all">{ai.model ?? 'Default'}</dd>
+                </div>
+                <div>
+                  <dt className="text-neutral-600">API key</dt>
+                  <dd className="font-medium">{ai.keySaved ? 'Saved' : 'Not saved'}</dd>
+                </div>
+              </dl>
+            </>
+          )}
+          <p className="text-xs text-neutral-600">Last changed {formatDhaka(ai.updatedAt)}.</p>
         </div>
       </section>
 

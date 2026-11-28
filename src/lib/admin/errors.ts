@@ -39,6 +39,9 @@ const ADMIN_ERRORS: Record<string, string> = {
   confirm_name_mismatch: "That doesn't match the restaurant's name. Type it exactly as shown.",
   invalid_settings: 'Choose on or off for sign-ups and the banner.',
   invalid_banner: 'Write the banner text (up to 280 characters) or turn the banner off.',
+  invalid_ai_settings:
+    'Check the AI settings: choose a provider, a model name up to 120 characters and an https base URL (a custom provider needs one).',
+  invalid_ai_key: 'The API key must be 10–500 characters with no spaces.',
 }
 
 const LIMIT_NAMES: Record<string, string> = {

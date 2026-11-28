@@ -118,6 +118,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   restaurant_deleted: 'Deleted restaurant',
   settings_updated: 'Changed platform settings',
   storage_swept: 'Removed orphan files',
+  ai_settings_updated: 'Changed AI menu import settings',
+  ai_key_saved: 'Saved the AI API key',
+  ai_key_removed: 'Removed the AI API key',
 }
 
 export function auditActionLabel(action: string): string {
