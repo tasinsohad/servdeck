@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { limitMessage, ORDERING_LOCKED_MESSAGE, storageFullMessage } from '@/lib/limits'
+import {
+  AI_IMPORT_DISABLED_MESSAGE,
+  aiImportLimitMessage,
+  limitMessage,
+  ORDERING_LOCKED_MESSAGE,
+  storageFullMessage,
+} from '@/lib/limits'
 
 describe('limitMessage', () => {
   it.each([
@@ -48,6 +54,39 @@ describe('storageFullMessage', () => {
   it('names the quota', () => {
     expect(storageFullMessage(100)).toBe(
       "Your plan's photo storage (100 MB) is full. Remove photos you no longer use, or contact Servdeck support for more.",
+    )
+  })
+})
+
+describe('AI menu import limits (Plan 5)', () => {
+  it('words the monthly limit with the number from the error detail', () => {
+    expect(limitMessage({ code: 'P0001', message: 'limit_ai_imports', details: '5' })).toBe(
+      "Your plan allows 5 AI menu imports a month, and this month's are used up. Add dishes by hand, or contact Servdeck support for more.",
+    )
+  })
+
+  it('uses the singular for one import a month', () => {
+    expect(aiImportLimitMessage(1)).toBe(
+      "Your plan allows 1 AI menu import a month, and this month's are used up. Add dishes by hand, or contact Servdeck support for more.",
+    )
+  })
+
+  it('says when the plan has no AI imports at all', () => {
+    expect(limitMessage({ code: 'P0001', message: 'limit_ai_imports', details: '0' })).toBe(
+      "Your plan doesn't include AI menu imports. Contact Servdeck support to add them.",
+    )
+  })
+
+  it('still explains the limit without a detail', () => {
+    expect(limitMessage({ code: 'P0001', message: 'limit_ai_imports', details: null })).toBe(
+      "This month's AI menu imports are used up. Add dishes by hand, or contact Servdeck support for more.",
+    )
+  })
+
+  it("explains Servdeck's switches (platform-wide or this restaurant's) in one provider-neutral sentence", () => {
+    expect(limitMessage({ code: 'P0001', message: 'ai_import_disabled' })).toBe(AI_IMPORT_DISABLED_MESSAGE)
+    expect(AI_IMPORT_DISABLED_MESSAGE).toBe(
+      'AI menu import is turned off for now. Add dishes by hand, or contact Servdeck support to turn it on.',
     )
   })
 })
