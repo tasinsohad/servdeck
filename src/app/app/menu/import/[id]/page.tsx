@@ -1,0 +1,116 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import type { ReactNode } from 'react'
+import { parseId } from '@/lib/actions'
+import { requireStaff } from '@/lib/auth/staff'
+import { countDishes, reviewDraftSchema } from '@/lib/menu-import/draft'
+import { addedMessage, dishCountText, importErrorMessage, isWorking } from '@/lib/menu-import/status'
+import { createClient } from '@/lib/supabase/server'
+import { AlertIcon, CheckIcon, InfoIcon } from '@/components/icons'
+import { PageHeader } from '@/components/page-header'
+import { ImportProgress } from './import-progress'
+
+const BACK = (
+  <Link href="/app/menu" className="btn-secondary min-h-10">
+    Back to menu
+  </Link>
+)
+
+/** A finished import's one-line outcome with its next step. */
+function Outcome({ icon, tone, text, href, action }: { icon: ReactNode; tone: string; text: string; href: string; action: string }) {
+  return (
+    <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
+      <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${tone}`}>
+        {icon}
+      </span>
+      <p className="flex-1 text-base font-semibold text-ink">{text}</p>
+      <Link href={href} className="btn-action min-h-11">
+        {action}
+      </Link>
+    </div>
+  )
+}
+
+export default async function MenuImportStatusPage({ params }: { params: Promise<{ id: string }> }) {
+  const staff = await requireStaff(['manager'])
+  const id = parseId((await params).id)
+  if (!id) notFound()
+
+  const supabase = await createClient()
+  const found = await supabase
+    .from('menu_imports')
+    .select('id, status, result, error, dishes_added, image_paths')
+    .eq('id', id)
+    .eq('restaurant_id', staff.restaurantId)
+    .maybeSingle()
+  if (found.error) throw found.error
+  const record = found.data
+  if (!record) notFound()
+
+  if (isWorking(record.status)) {
+    return (
+      <section className="max-w-3xl space-y-6">
+        <PageHeader eyebrow="Setup · Menu" title="Import from photo" actions={BACK} />
+        <ImportProgress importId={record.id} photos={record.image_paths.length} />
+      </section>
+    )
+  }
+
+  if (record.status === 'applied' || record.status === 'discarded') {
+    const applied = record.status === 'applied'
+    return (
+      <section className="max-w-3xl space-y-6">
+        <PageHeader eyebrow="Setup · Menu" title="Import from photo" actions={BACK} />
+        <Outcome
+          icon={applied ? <CheckIcon className="h-5 w-5" /> : <InfoIcon className="h-5 w-5" />}
+          tone={applied ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-muted'}
+          text={applied ? addedMessage(record.dishes_added ?? 0) : 'This import was discarded.'}
+          href={applied ? '/app/menu' : '/app/menu/import'}
+          action={applied ? 'Open the menu' : 'Import another menu'}
+        />
+      </section>
+    )
+  }
+
+  const draft = record.status === 'ready' ? reviewDraftSchema.safeParse(record.result) : null
+  if (!draft?.success) {
+    return (
+      <section className="max-w-3xl space-y-6">
+        <PageHeader eyebrow="Setup · Menu" title="Import from photo" actions={BACK} />
+        <Outcome
+          icon={<AlertIcon className="h-5 w-5" />}
+          tone="bg-red-50 text-red-700"
+          text={importErrorMessage(record.error)}
+          href="/app/menu/import"
+          action="Try again"
+        />
+      </section>
+    )
+  }
+
+  return (
+    <section className="max-w-4xl space-y-6">
+      <PageHeader
+        eyebrow="Setup · Menu"
+        title="Check your menu"
+        description={`${dishCountText(countDishes(draft.data), draft.data.categories.length)}. Nothing goes on your menu until you choose Add to menu.`}
+        actions={BACK}
+      />
+      {draft.data.notes.length > 0 && (
+        <section aria-label="Notes from the menu reader" className="card flex gap-3 p-4 sm:p-6">
+          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-mist text-muted">
+            <InfoIcon className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-ink">Notes from the menu reader</h2>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-neutral-700">
+              {draft.data.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+    </section>
+  )
+}

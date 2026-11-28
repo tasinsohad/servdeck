@@ -1,7 +1,10 @@
+import Link from 'next/link'
 import { requireStaff } from '@/lib/auth/staff'
 import { loadCachedStaffMenu } from '@/lib/app/cached-setup'
 import { needsOptions } from '@/lib/menu/manager'
-import { BookIcon } from '@/components/icons'
+import { importQuotaSchema } from '@/lib/menu-import/status'
+import { createClient } from '@/lib/supabase/server'
+import { BookIcon, CameraIcon } from '@/components/icons'
 import { EmptyState, PageHeader } from '@/components/page-header'
 import { AddCategoryAction } from './add-category-form'
 import { AddDishAction } from './add-dish-form'
@@ -9,7 +12,14 @@ import { CategorySection, type DishOptionGroup } from './category-section'
 
 export default async function MenuPage() {
   const staff = await requireStaff(['manager'])
-  const { categories, dishes, groups } = await loadCachedStaffMenu(staff.restaurantId)
+  const supabase = await createClient()
+  const [{ categories, dishes, groups }, quota] = await Promise.all([
+    loadCachedStaffMenu(staff.restaurantId),
+    // Both AI switches (Servdeck's and this restaurant's): "Import from photo" shows only while both are on.
+    supabase.rpc('get_menu_import_quota', { p_restaurant_id: staff.restaurantId }),
+  ])
+  if (quota.error) console.error('read menu import quota failed', quota.error.code, quota.error.message)
+  const canImport = importQuotaSchema.safeParse(quota.data).data?.enabled === true
   const groupsByDish = new Map<string, DishOptionGroup[]>()
   for (const group of groups) {
     const list = groupsByDish.get(group.item_id) ?? []
@@ -31,7 +41,12 @@ export default async function MenuPage() {
         description="Customers see categories and dishes in this order. Add a Bangla name to show it when a customer switches to বাংলা."
         actions={
           <>
-            {/* Room for a later "Import from photo" button. */}
+            {canImport && (
+              <Link href="/app/menu/import" className="btn-secondary min-h-10">
+                <CameraIcon />
+                Import from photo
+              </Link>
+            )}
             {categories.length === 0 && (
               <p id="add-dish-hint" className="text-sm text-muted">
                 Add a category first

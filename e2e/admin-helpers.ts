@@ -153,3 +153,38 @@ export async function cleanupAdminLeftovers() {
     await removePlatformAdmin(helper)
   }
 }
+
+/** Plan 5 e2e: sets a test restaurant's AI-import switch (and monthly limit) directly, as an admin would. */
+export async function setRestaurantAiImport(restaurantName: string, settings: { enabled: boolean; perMonth?: number }) {
+  const update: { ai_import_enabled: boolean; ai_imports_per_month?: number } = { ai_import_enabled: settings.enabled }
+  if (settings.perMonth !== undefined) update.ai_imports_per_month = settings.perMonth
+  const { data, error } = await serviceClient().from('restaurants').update(update).eq('name', restaurantName).select('id')
+  if (error) throw error
+  if (data.length !== 1) throw new Error(`expected one restaurant named ${restaurantName}, found ${data.length}`)
+}
+
+/**
+ * Plan 5 e2e: turns Servdeck's platform-wide AI import switch on or off, keeping the provider, model and base URL
+ * (never a key). The switch is global on the shared dev database and defaults to off: specs that turn it on put it
+ * back off in afterAll. Goes through admin_set_ai_settings with a throwaway owner admin (the table has no grants).
+ */
+export async function setPlatformAiImport(enabled: boolean) {
+  const db = serviceClient()
+  const { data, error } = await db.rpc('admin_get_settings')
+  if (error) throw error
+  const ai = (data as { ai: { provider: string; model: string | null; baseUrl: string | null } }).ai
+  const helper = await seedPlatformAdmin('owner')
+  try {
+    const { error: setError } = await db.rpc('admin_set_ai_settings', {
+      p_admin_id: helper.userId,
+      p_enabled: enabled,
+      p_provider: ai.provider,
+      p_model: ai.model ?? '',
+      p_base_url: ai.baseUrl ?? '',
+      p_reason: enabled ? 'e2e: menu import on' : 'e2e: menu import off',
+    })
+    if (setError) throw setError
+  } finally {
+    await removePlatformAdmin(helper)
+  }
+}
