@@ -13,6 +13,8 @@ import { removeAiKey, saveAiKey, saveAiSettings, testAiConnection } from './acti
 
 type Props = { ai: AiSettings; providers: AiProviderOption[] }
 
+// The fields stay uncontrolled (defaultValue + onChange): React resets a form after its action, and a reset puts a
+// controlled <select> back to its first option rather than the chosen one.
 function ProviderFields({ ai, providers }: Props) {
   const [providerId, setProviderId] = useState(ai.provider)
   const [baseUrl, setBaseUrl] = useState(ai.baseUrl ?? '')
@@ -26,7 +28,7 @@ function ProviderFields({ ai, providers }: Props) {
       inputMode="url"
       maxLength={300}
       required={custom}
-      value={baseUrl}
+      defaultValue={baseUrl}
       onChange={(event) => setBaseUrl(event.target.value)}
       placeholder={provider.defaultBaseUrl ?? 'https://your-server.example.com/v1'}
       aria-describedby="ai-base-url-hint"
@@ -49,7 +51,7 @@ function ProviderFields({ ai, providers }: Props) {
         <Select
           label="Provider"
           name="provider"
-          value={providerId}
+          defaultValue={ai.provider}
           onChange={(event) => setProviderId(event.target.value)}
           options={providers.map((p) => ({ value: p.id, label: p.label }))}
         />
@@ -197,7 +199,12 @@ export function AiSettingsControls({ ai, providers }: Props) {
           },
         ]}
       >
-        <ProviderFields ai={ai} providers={providers} />
+        {/* Remount with the saved values after a save, so the provider-dependent hints follow what was saved. */}
+        <ProviderFields
+          key={JSON.stringify([ai.enabled, ai.provider, ai.model, ai.baseUrl, ai.updatedAt])}
+          ai={ai}
+          providers={providers}
+        />
       </AdminActionForm>
       <div className="border-t border-line pt-5">
         <KeyPanel key={`${ai.keySaved}-${ai.keyLast4 ?? ''}`} ai={ai} />

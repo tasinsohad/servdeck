@@ -23,6 +23,7 @@ let adminContext: BrowserContext
 let admin: Page
 
 test.beforeAll(async ({ browser }) => {
+  test.setTimeout(120_000) // seeding and logging in can be slow on the shared dev database
   owner = await seedPlatformAdmin('owner')
   original = await readAiSettings()
   if (original.enabled) await setAiSettings(owner, { ...original, enabled: false })
