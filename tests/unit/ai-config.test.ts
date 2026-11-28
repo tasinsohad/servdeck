@@ -1,0 +1,171 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+
+vi.mock('server-only', () => ({}))
+
+const rpc = vi.fn()
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }))
+
+import { aiConfig, aiConnection, aiMode } from '@/lib/ai/config'
+import { createMenuReader, menuReader } from '@/lib/ai/reader'
+
+const PANEL_KEY = 'panel-test-key-not-real'
+const ENV_KEY = 'env-test-key-not-real'
+
+function settings(overrides: Record<string, unknown> = {}) {
+  return { enabled: true, provider: 'anthropic', model: null, baseUrl: null, key: PANEL_KEY, ...overrides }
+}
+
+function answer(data: unknown, error: { code: string } | null = null) {
+  rpc.mockResolvedValue({ data, error })
+}
+
+beforeEach(() => {
+  rpc.mockReset()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.stubEnv('SERVDECK_FAKE_AI', '')
+  vi.stubEnv('ANTHROPIC_API_KEY', '')
+  vi.stubEnv('NODE_ENV', 'test')
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+
+describe('aiConfig', () => {
+  it('uses the canned reader with SERVDECK_FAKE_AI=1 outside production, without reading the settings', async () => {
+    vi.stubEnv('SERVDECK_FAKE_AI', '1')
+    answer(settings())
+    expect(await aiConfig()).toEqual({ mode: 'fake' })
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('never fakes in production', async () => {
+    vi.stubEnv('SERVDECK_FAKE_AI', '1')
+    vi.stubEnv('NODE_ENV', 'production')
+    answer(settings({ enabled: false }))
+    expect(await aiConfig()).toBeNull()
+  })
+
+  it('uses the panel key and Claude Opus 5.5 by default', async () => {
+    answer(settings())
+    expect(await aiConfig()).toEqual({
+      mode: 'live',
+      provider: 'anthropic',
+      model: 'claude-opus-5-5',
+      baseUrl: 'https://api.anthropic.com',
+      apiKey: PANEL_KEY,
+      keySource: 'panel',
+    })
+    expect(rpc).toHaveBeenCalledWith('ai_runtime_config')
+  })
+
+  it('prefers the panel key over ANTHROPIC_API_KEY', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', ENV_KEY)
+    answer(settings())
+    expect(await aiConfig()).toMatchObject({ apiKey: PANEL_KEY, keySource: 'panel' })
+  })
+
+  it('falls back to ANTHROPIC_API_KEY for Anthropic without a saved key', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', ENV_KEY)
+    answer(settings({ key: null }))
+    expect(await aiConfig()).toMatchObject({ provider: 'anthropic', apiKey: ENV_KEY, keySource: 'env' })
+  })
+
+  it('never uses ANTHROPIC_API_KEY for another provider', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', ENV_KEY)
+    answer(settings({ provider: 'openai', model: 'vendor-model', key: null }))
+    expect(await aiConfig()).toBeNull()
+  })
+
+  it('uses another provider with its default base URL and the typed model', async () => {
+    answer(settings({ provider: 'nvidia', model: 'vendor/vision-model' }))
+    expect(await aiConfig()).toEqual({
+      mode: 'live',
+      provider: 'nvidia',
+      model: 'vendor/vision-model',
+      baseUrl: 'https://integrate.api.nvidia.com/v1',
+      apiKey: PANEL_KEY,
+      keySource: 'panel',
+    })
+  })
+
+  it('is off while the platform switch is off, even with a key', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', ENV_KEY)
+    answer(settings({ enabled: false }))
+    expect(await aiConfig()).toBeNull()
+  })
+
+  it('is not set up without any key, without a model for a non-Anthropic provider, or without a custom base URL', async () => {
+    answer(settings({ key: null }))
+    expect(await aiConfig()).toBeNull()
+    answer(settings({ provider: 'openai', model: null }))
+    expect(await aiConfig()).toBeNull()
+    answer(settings({ provider: 'custom', model: 'm', baseUrl: null }))
+    expect(await aiConfig()).toBeNull()
+  })
+
+  it('is not set up when the settings cannot be read, and never logs the database text', async () => {
+    answer(null, { code: 'PGRST202' })
+    expect(await aiConfig()).toBeNull()
+    answer(null)
+    expect(await aiConfig()).toBeNull()
+    answer({ enabled: 'yes', provider: 'anthropic' })
+    expect(await aiConfig()).toBeNull()
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(PANEL_KEY)
+  })
+
+  it('aiMode tells a page fake, live or nothing, never the key', async () => {
+    answer(settings())
+    expect(await aiMode()).toBe('live')
+    answer(settings({ enabled: false }))
+    expect(await aiMode()).toBeNull()
+    vi.stubEnv('SERVDECK_FAKE_AI', '1')
+    expect(await aiMode()).toBe('fake')
+  })
+
+  it('aiConnection returns the saved connection even while the switch is off (for Test connection)', async () => {
+    answer(settings({ enabled: false, provider: 'xai', model: 'grok-vision' }))
+    expect(await aiConnection()).toMatchObject({ provider: 'xai', model: 'grok-vision', baseUrl: 'https://api.x.ai/v1' })
+  })
+})
+
+describe('menuReader', () => {
+  it('is null when AI import is not set up', async () => {
+    answer(settings({ enabled: false }))
+    expect(await menuReader()).toBeNull()
+  })
+
+  it('is the canned reader in fake mode', async () => {
+    vi.stubEnv('SERVDECK_FAKE_AI', '1')
+    expect(await menuReader()).toMatchObject({ mode: 'fake', provider: 'fake', model: null })
+  })
+
+  it('records the configured provider and model', async () => {
+    answer(settings())
+    expect(await menuReader()).toMatchObject({ mode: 'live', provider: 'anthropic', model: 'claude-opus-5-5' })
+    answer(settings({ provider: 'openrouter', model: 'vendor/vision-model' }))
+    expect(await menuReader()).toMatchObject({ mode: 'live', provider: 'openrouter', model: 'vendor/vision-model' })
+  })
+
+  it('sends an OpenAI-compatible reader through the given fetch', async () => {
+    const fetch = vi.fn(async () => new Response('{}', { status: 401 }))
+    const reader = createMenuReader(
+      { provider: 'google', model: 'vision-model', baseUrl: 'https://example.com/v1', apiKey: PANEL_KEY, keySource: 'panel' },
+      fetch,
+    )
+    expect(await reader.read([{ data: 'aGk=', mediaType: 'image/png' }])).toEqual({ ok: false, error: 'unavailable', usage: null })
+    expect(fetch).toHaveBeenCalledWith('https://example.com/v1/chat/completions', expect.objectContaining({ method: 'POST' }))
+  })
+
+  it('sends the Claude reader through the given fetch, with no retries', async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'x' } }), { status: 401, headers: { 'content-type': 'application/json' } }))
+    const reader = createMenuReader(
+      { provider: 'anthropic', model: 'claude-opus-5-5', baseUrl: 'https://api.anthropic.com', apiKey: PANEL_KEY, keySource: 'panel' },
+      fetch,
+    )
+    expect(await reader.read([{ data: 'aGk=', mediaType: 'image/png' }])).toEqual({ ok: false, error: 'unavailable', usage: null })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toMatch(/^https:\/\/api\.anthropic\.com\/v1\/messages/)
+  })
+})
