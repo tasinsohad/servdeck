@@ -1,7 +1,8 @@
 export const MENU_IMAGES_BUCKET = 'menu-images'
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
-export type ImageKind = 'items' | 'logo'
+/** Folders of a restaurant: dish photos and the logo (menu-images), menu photos for AI import (menu-imports). */
+export type ImageKind = 'items' | 'logo' | 'imports'
 export type ImageContentType = 'image/jpeg' | 'image/png' | 'image/webp'
 export type ImageFile = { bytes: Uint8Array; contentType: ImageContentType; ext: 'jpg' | 'png' | 'webp' }
 export type ImageResult = ({ ok: true } & ImageFile) | { ok: false; error: string }

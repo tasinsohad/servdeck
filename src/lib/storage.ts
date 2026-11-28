@@ -45,3 +45,35 @@ export async function removeImage(supabase: Client, path: string): Promise<void>
   const { error } = await supabase.storage.from(MENU_IMAGES_BUCKET).remove([path])
   if (error) console.error('remove image failed', path, error.message)
 }
+
+/**
+ * An AI menu-import photo, into the private bucket the caller names (menu-imports, see src/lib/admin/storage.ts) at
+ * `<restaurant_id>/imports/<uuid>.<ext>`. Same rate limit as menu photos, but no menu-photo quota: import photos sit
+ * in their own bucket, whose upload policy allows both AI switches and at most 30 photos held per restaurant.
+ * `refused` is set when that policy said no (show a short sentence, not the storage error).
+ */
+export async function uploadImportImage(
+  supabase: Client,
+  bucket: string,
+  restaurantId: string,
+  image: ImageFile,
+): Promise<UploadResult & { refused?: true }> {
+  const { data: slot } = await supabase.rpc('take_upload_slot', { p_restaurant_id: restaurantId })
+  if (slot === false) return { ok: false, message: 'upload rate limit', rateLimited: true }
+  const path = imagePath(restaurantId, 'imports', image.ext)
+  const { error } = await supabase.storage.from(bucket).upload(path, image.bytes, {
+    contentType: image.contentType,
+    upsert: false,
+  })
+  if (!error) return { ok: true, path }
+  const status = 'status' in error ? Number(error.status) : Number.NaN
+  const refused = status === 403 || /row-level security/i.test(error.message)
+  return refused ? { ok: false, message: error.message, refused: true } : { ok: false, message: error.message }
+}
+
+/** Best effort, like removeImage: several objects of one bucket in one call (nothing to do for an empty list). */
+export async function removeImages(supabase: Client, bucket: string, paths: string[]): Promise<void> {
+  if (paths.length === 0) return
+  const { error } = await supabase.storage.from(bucket).remove(paths)
+  if (error) console.error('remove images failed', paths.length, error.message)
+}
