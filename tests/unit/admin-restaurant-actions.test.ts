@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   results: {} as Record<string, RpcResult>,
   revalidated: [] as string[],
   deletedUsers: [] as string[],
-  removed: [] as string[][],
+  removed: [] as { bucket: string; paths: string[] }[],
 }))
 
 vi.mock('server-only', () => ({}))
@@ -55,9 +55,9 @@ vi.mock('@/lib/supabase/admin', () => ({
       },
     },
     storage: {
-      from: () => ({
+      from: (bucket: string) => ({
         remove: async (paths: string[]) => {
-          state.removed.push(paths)
+          state.removed.push({ bucket, paths })
           return { data: [], error: null }
         },
       }),
@@ -196,12 +196,19 @@ describe('restaurant account actions', () => {
 
   it('deletes files, then logins, then the restaurant', async () => {
     state.results.admin_begin_restaurant_delete = {
-      data: { userIds: ['u1', 'u2'], objects: [`${RID}/logo/a.png`, `${RID}/items/b.jpg`] },
+      data: {
+        userIds: ['u1', 'u2'],
+        objects: [`${RID}/logo/a.png`, `${RID}/items/b.jpg`],
+        importObjects: [`${RID}/imports/c.jpg`],
+      },
     }
     expect(await redirectTarget(deleteRestaurant(RID, {}, form({ confirmName: 'Dhaka Diner', reason: 'Owner asked' })))).toBe(
       '/admin/restaurants?deleted=1',
     )
-    expect(state.removed).toEqual([[`${RID}/logo/a.png`, `${RID}/items/b.jpg`]])
+    expect(state.removed).toEqual([
+      { bucket: 'menu-images', paths: [`${RID}/logo/a.png`, `${RID}/items/b.jpg`] },
+      { bucket: 'menu-imports', paths: [`${RID}/imports/c.jpg`] },
+    ])
     expect(state.deletedUsers).toEqual(['u1', 'u2'])
     expect(state.rpc.map((call) => call.fn)).toEqual(['admin_begin_restaurant_delete', 'admin_finish_restaurant_delete'])
   })

@@ -201,7 +201,10 @@ export async function deleteRestaurant(restaurantId: string, _prev: FormState, f
   if (!plan.success) return { error: fail('admin_begin_restaurant_delete', { message: 'unexpected result' }) }
 
   const files = await removeStorageObjects(admin, plan.data.objects)
-  if (!files.ok) return { error: 'Some of its photos could not be removed. Nothing else was deleted yet; try again.' }
+  const importFiles = files.ok ? await removeStorageObjects(admin, plan.data.importObjects, 'menu-imports') : files
+  if (!files.ok || !importFiles.ok) {
+    return { error: 'Some of its photos could not be removed. Nothing else was deleted yet; try again.' }
+  }
   for (const userId of plan.data.userIds) {
     const { error: userError } = await admin.auth.admin.deleteUser(userId)
     if (userError && userError.code !== 'user_not_found') return { error: fail('deleteUser', userError) }
