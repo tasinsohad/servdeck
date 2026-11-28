@@ -149,6 +149,43 @@ export type Database = {
           },
         ];
       };
+      ai_settings: {
+        Row: {
+          base_url: string | null;
+          enabled: boolean;
+          id: boolean;
+          key_last4: string | null;
+          key_secret_id: string | null;
+          model: string | null;
+          provider: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          base_url?: string | null;
+          enabled?: boolean;
+          id?: boolean;
+          key_last4?: string | null;
+          key_secret_id?: string | null;
+          model?: string | null;
+          provider?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          base_url?: string | null;
+          enabled?: boolean;
+          id?: boolean;
+          key_last4?: string | null;
+          key_secret_id?: string | null;
+          model?: string | null;
+          provider?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       help_calls: {
         Row: {
           claimed_at: string | null;
@@ -256,6 +293,98 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "menu_categories_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_imports: {
+        Row: {
+          applied_at: string | null;
+          applied_by: string | null;
+          cache_read_tokens: number | null;
+          cache_write_tokens: number | null;
+          created_at: string;
+          created_by: string | null;
+          created_by_name: string;
+          dishes_added: number | null;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          image_paths: string[];
+          input_tokens: number | null;
+          model: string | null;
+          output_tokens: number | null;
+          provider: string | null;
+          restaurant_id: string;
+          result: Json | null;
+          started_at: string | null;
+          status: Database["public"]["Enums"]["menu_import_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          applied_at?: string | null;
+          applied_by?: string | null;
+          cache_read_tokens?: number | null;
+          cache_write_tokens?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          created_by_name: string;
+          dishes_added?: number | null;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          image_paths: string[];
+          input_tokens?: number | null;
+          model?: string | null;
+          output_tokens?: number | null;
+          provider?: string | null;
+          restaurant_id: string;
+          result?: Json | null;
+          started_at?: string | null;
+          status?: Database["public"]["Enums"]["menu_import_status"];
+        };
+        Update: {
+          applied_at?: string | null;
+          applied_by?: string | null;
+          cache_read_tokens?: number | null;
+          cache_write_tokens?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          created_by_name?: string;
+          dishes_added?: number | null;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          image_paths?: string[];
+          input_tokens?: number | null;
+          model?: string | null;
+          output_tokens?: number | null;
+          provider?: string | null;
+          restaurant_id?: string;
+          result?: Json | null;
+          started_at?: string | null;
+          status?: Database["public"]["Enums"]["menu_import_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_imports_applied_by_fkey";
+            columns: ["applied_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_imports_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_imports_restaurant_id_fkey";
             columns: ["restaurant_id"];
             isOneToOne: false;
             referencedRelation: "restaurants";
@@ -1018,6 +1147,10 @@ export type Database = {
         Returns: Json;
       };
       admin_check_reason: { Args: { p_reason: string }; Returns: string };
+      admin_clear_ai_key: {
+        Args: { p_admin_id: string; p_ip?: unknown; p_reason: string };
+        Returns: undefined;
+      };
       admin_finish_restaurant_delete: {
         Args: {
           p_admin_id: string;
@@ -1059,6 +1192,7 @@ export type Database = {
         Returns: Json;
       };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_overview_base: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_record: {
         Args: {
           p_action: string;
@@ -1094,6 +1228,10 @@ export type Database = {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
+      admin_restaurant_detail_base: {
+        Args: { p_restaurant_id: string };
+        Returns: Json;
+      };
       admin_revoke_user_sessions: {
         Args: {
           p_admin_id: string;
@@ -1104,6 +1242,27 @@ export type Database = {
         Returns: number;
       };
       admin_session_alive: { Args: { p_session_id: string }; Returns: boolean };
+      admin_set_ai_key: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_key: string;
+          p_reason: string;
+        };
+        Returns: undefined;
+      };
+      admin_set_ai_settings: {
+        Args: {
+          p_admin_id: string;
+          p_base_url: string;
+          p_enabled: boolean;
+          p_ip?: unknown;
+          p_model: string;
+          p_provider: string;
+          p_reason: string;
+        };
+        Returns: undefined;
+      };
       admin_set_restaurant_features: {
         Args: {
           p_admin_id: string;
@@ -1191,9 +1350,25 @@ export type Database = {
         };
         Returns: undefined;
       };
+      ai_import_allowed: {
+        Args: { p_restaurant_id: string };
+        Returns: boolean;
+      };
+      ai_imports_this_month: {
+        Args: { p_restaurant_id: string };
+        Returns: number;
+      };
+      ai_runtime_config: { Args: Record<PropertyKey, never>; Returns: Json };
+      ai_settings_audit: { Args: Record<PropertyKey, never>; Returns: Json };
+      apply_menu_import: {
+        Args: { p_import_id: string; p_payload: Json };
+        Returns: Json;
+      };
       call_help: { Args: { p_code: string; p_type: string }; Returns: Json };
       can_upload_menu_image: { Args: { p_name: string }; Returns: boolean };
+      can_upload_menu_import: { Args: { p_name: string }; Returns: boolean };
       claim_help_call: { Args: { p_call_id: string }; Returns: undefined };
+      claim_menu_import: { Args: { p_import_id: string }; Returns: Json };
       clear_must_change_password: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -1209,6 +1384,10 @@ export type Database = {
         Args: { p_dish: Json; p_groups: Json; p_restaurant_id: string };
         Returns: string;
       };
+      create_menu_import: {
+        Args: { p_image_paths: string[]; p_restaurant_id: string };
+        Returns: string;
+      };
       create_restaurant_with_manager: {
         Args: {
           p_manager_name: string;
@@ -1221,15 +1400,29 @@ export type Database = {
         Args: { p_endpoint: string };
         Returns: undefined;
       };
+      discard_menu_import: { Args: { p_import_id: string }; Returns: string[] };
       escalate_help_calls: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      finish_menu_import: {
+        Args: {
+          p_error?: string;
+          p_import_id: string;
+          p_result?: Json;
+          p_usage?: Json;
+        };
+        Returns: boolean;
       };
       get_active_help_calls: {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
       get_menu_by_qr: { Args: { p_code: string }; Returns: Json };
+      get_menu_import_quota: {
+        Args: { p_restaurant_id: string };
+        Returns: Json;
+      };
       get_open_tabs: { Args: { p_restaurant_id: string }; Returns: Json };
       get_public_settings: { Args: Record<PropertyKey, never>; Returns: Json };
       get_storage_usage: { Args: { p_restaurant_id: string }; Returns: Json };
@@ -1256,6 +1449,16 @@ export type Database = {
       manages_storage_folder: { Args: { p_name: string }; Returns: boolean };
       mark_order_ready: { Args: { p_order_id: string }; Returns: undefined };
       mark_order_served: { Args: { p_order_id: string }; Returns: undefined };
+      menu_import_money_ok: { Args: { p: Json }; Returns: boolean };
+      menu_import_paths_ok: {
+        Args: { p_paths: string[]; p_restaurant_id: string };
+        Returns: boolean;
+      };
+      menu_import_payload_ok: { Args: { p: Json }; Returns: boolean };
+      menu_import_text_ok: {
+        Args: { p: Json; p_max: number; p_min: number };
+        Returns: boolean;
+      };
       order_json: { Args: { p_order_id: string }; Returns: Json };
       order_push_context: { Args: { p_order_id: string }; Returns: Json };
       place_order: {
@@ -1322,6 +1525,8 @@ export type Database = {
     Enums: {
       help_call_status: "open" | "claimed" | "done" | "cancelled";
       help_call_type: "waiter" | "bill" | "water";
+      menu_import_status:
+        "pending" | "processing" | "ready" | "failed" | "applied" | "discarded";
       order_status:
         | "pending_confirm"
         | "placed"
@@ -1466,6 +1671,14 @@ export const Constants = {
     Enums: {
       help_call_status: ["open", "claimed", "done", "cancelled"],
       help_call_type: ["waiter", "bill", "water"],
+      menu_import_status: [
+        "pending",
+        "processing",
+        "ready",
+        "failed",
+        "applied",
+        "discarded",
+      ],
       order_status: [
         "pending_confirm",
         "placed",
