@@ -19,7 +19,7 @@ const OVERVIEW = {
   },
   today: totals,
   last30Days: { orders: 90, gmv: 3500000, paidOrders: 80, helpCalls: 40 },
-  aiImportsThisMonth: null,
+  aiImportsThisMonth: 3,
   signups: [
     { day: "2026-11-29", count: 1 },
     { day: "2026-11-30", count: 0 },
@@ -102,6 +102,7 @@ const DETAIL = {
     aiImportsPerMonth: 5,
   },
   usage: { tables: 6, staff: 3, dishes: 42, storageBytes: 5242880 },
+  aiImportsThisMonth: 2,
   owner: {
     staffId: "s1",
     userId: "u1",
@@ -153,6 +154,16 @@ const DETAIL = {
   audit: [AUDIT_ROW],
 };
 
+const AI_SETTINGS = {
+  enabled: false,
+  provider: "anthropic",
+  model: null,
+  baseUrl: null,
+  keySaved: true,
+  keyLast4: "1a2b",
+  updatedAt: "2026-11-30T00:00:00+00:00",
+};
+
 describe("admin RPC schemas", () => {
   it("reads admin_overview()", () => {
     const overview = overviewSchema.parse(OVERVIEW);
@@ -161,7 +172,7 @@ describe("admin RPC schemas", () => {
       used: 27,
       max: 30,
     });
-    expect(overview.aiImportsThisMonth).toBeNull();
+    expect(overview.aiImportsThisMonth).toBe(3);
   });
 
   it("refuses takings that are not whole poisha", () => {
@@ -169,6 +180,11 @@ describe("admin RPC schemas", () => {
       overviewSchema.parse({ ...OVERVIEW, today: { ...totals, gmv: 10.5 } }),
     ).toThrow();
   });
+
+  it("reads this month's AI imports on the overview and the restaurant detail (Plan 5)", () => {
+    expect(restaurantDetailSchema.parse(DETAIL).aiImportsThisMonth).toBe(2)
+    expect(() => overviewSchema.parse({ ...OVERVIEW, aiImportsThisMonth: null })).toThrow()
+  })
 
   it("reads admin_list_restaurants()", () => {
     const list = restaurantListSchema.parse({
@@ -247,7 +263,21 @@ describe("admin RPC schemas", () => {
           aiImportsPerMonth: 5,
         },
         updatedAt: "2026-11-30T00:00:00+00:00",
+        ai: AI_SETTINGS,
       }).signupsOpen,
     ).toBe(false);
+  });
+
+  it("reads the AI settings without the key (Plan 5 Addendum A)", () => {
+    const ai = platformSettingsSchema.parse({
+      signupsOpen: true,
+      bannerEnabled: false,
+      bannerTextEn: "",
+      defaults: { maxTables: 30, maxStaff: 15, maxDishes: 200, storageMb: 100, aiImportsPerMonth: 5 },
+      updatedAt: "2026-11-30T00:00:00+00:00",
+      ai: { ...AI_SETTINGS, key: "sk-should-never-be-here" },
+    }).ai;
+    expect(ai).toEqual(AI_SETTINGS);
+    expect(ai).not.toHaveProperty("key");
   });
 });

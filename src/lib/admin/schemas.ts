@@ -51,7 +51,7 @@ export const overviewSchema = z.object({
   }),
   today: totalsSchema,
   last30Days: totalsSchema,
-  aiImportsThisMonth: count.nullable(),
+  aiImportsThisMonth: count,
   signups: z.array(z.object({ day: z.string(), count })),
   attention: z.array(attentionSchema),
 });
@@ -155,6 +155,7 @@ export const restaurantDetailSchema = z.object({
     dishes: count,
     storageBytes: count,
   }),
+  aiImportsThisMonth: count,
   owner: z
     .object({
       staffId: z.string(),
@@ -213,12 +214,26 @@ export const adminListSchema = z.array(
 );
 export type AdminEntry = z.infer<typeof adminListSchema>[number];
 
+/** admin_get_settings().ai (Plan 5 Addendum A): never the key itself, only whether one is saved and its last 4. */
+const aiSettingsSchema = z.object({
+  enabled: z.boolean(),
+  /** One of AI_PROVIDERS (src/lib/ai/providers/registry.ts); the database checks the list. */
+  provider: z.string(),
+  model: z.string().nullable(),
+  baseUrl: z.string().nullable(),
+  keySaved: z.boolean(),
+  keyLast4: z.string().nullable(),
+  updatedAt: timestamp,
+});
+export type AiSettings = z.infer<typeof aiSettingsSchema>;
+
 export const platformSettingsSchema = z.object({
   signupsOpen: z.boolean(),
   bannerEnabled: z.boolean(),
   bannerTextEn: z.string(),
   defaults: limitsSchema,
   updatedAt: timestamp,
+  ai: aiSettingsSchema,
 });
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
 

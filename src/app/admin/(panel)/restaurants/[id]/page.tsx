@@ -129,7 +129,11 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
               ))}
             </ul>
             <p className="mt-3 text-sm text-muted">
-              AI menu imports: up to {d.limits.aiImportsPerMonth} a month (counted once AI import is available).
+              AI menu imports this month:{' '}
+              <span className="tabular-nums">
+                {d.aiImportsThisMonth} of {d.limits.aiImportsPerMonth}
+              </span>
+              {d.settings.aiImportEnabled ? '' : ' (AI menu import is off)'}.
             </p>
           </section>
 

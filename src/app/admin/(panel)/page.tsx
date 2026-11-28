@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin/auth'
 import { ATTENTION_CHIP, attentionText, averageOrder } from '@/lib/admin/format'
-import { loadOverview } from '@/lib/admin/load'
+import { loadOverview, loadPlatformSettings } from '@/lib/admin/load'
 import type { Totals } from '@/lib/admin/schemas'
 import { formatTaka } from '@/lib/money'
 import { BanIcon, CheckIcon, ListIcon, PlusIcon, ReceiptIcon, StoreIcon } from '@/components/icons'
@@ -73,9 +73,8 @@ function TotalsCard({ title, totals }: { title: string; totals: Totals }) {
 
 export default async function AdminOverviewPage() {
   await requireAdmin()
-  const overview = await loadOverview()
+  const [overview, settings] = await Promise.all([loadOverview(), loadPlatformSettings()])
   const r = overview.restaurants
-  const ai = overview.aiImportsThisMonth
   return (
     <div className="space-y-6">
       <PageHeader
@@ -98,8 +97,8 @@ export default async function AdminOverviewPage() {
         />
         <Stat
           label="AI menu imports this month"
-          value={ai === null ? '—' : String(ai)}
-          hint={ai === null ? 'Not available yet' : undefined}
+          value={String(overview.aiImportsThisMonth)}
+          hint={settings.ai.enabled ? undefined : 'AI menu import is off'}
           tone="slate"
           icon={<ListIcon className="h-[18px] w-[18px]" />}
         />
