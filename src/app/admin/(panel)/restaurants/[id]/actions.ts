@@ -20,7 +20,7 @@ import {
 } from '@/lib/admin/forms'
 import { maskPhoneForAudit } from '@/lib/admin/format'
 import { deletePlanSchema, RESTAURANT_STATUSES, staffTargetSchema, type RestaurantStatus } from '@/lib/admin/schemas'
-import { removeStorageObjects } from '@/lib/admin/storage'
+import { MENU_IMPORTS_BUCKET, removeStorageObjects } from '@/lib/admin/storage'
 import { fail, parseId } from '@/lib/actions'
 import { recoveryUrl } from '@/lib/auth/recovery'
 import { firstIssue, formFields, formValues, type FormState } from '@/lib/forms'
@@ -201,7 +201,7 @@ export async function deleteRestaurant(restaurantId: string, _prev: FormState, f
   if (!plan.success) return { error: fail('admin_begin_restaurant_delete', { message: 'unexpected result' }) }
 
   const files = await removeStorageObjects(admin, plan.data.objects)
-  const importFiles = files.ok ? await removeStorageObjects(admin, plan.data.importObjects, 'menu-imports') : files
+  const importFiles = files.ok ? await removeStorageObjects(admin, plan.data.importObjects, MENU_IMPORTS_BUCKET) : files
   if (!files.ok || !importFiles.ok) {
     return { error: 'Some of its photos could not be removed. Nothing else was deleted yet; try again.' }
   }

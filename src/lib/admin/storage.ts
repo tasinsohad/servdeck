@@ -5,7 +5,7 @@ import { MENU_IMAGES_BUCKET } from '@/lib/images'
 type AdminClient = ReturnType<typeof createAdminClient>
 
 /** The private bucket of AI menu-import photos (Plan 5), next to the public menu-images bucket. */
-const MENU_IMPORTS_BUCKET = 'menu-imports'
+export const MENU_IMPORTS_BUCKET = 'menu-imports'
 
 /**
  * Removes objects of menu-images (or the private menu-imports bucket) in batches of 100 through the Storage API
