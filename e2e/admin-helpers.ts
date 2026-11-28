@@ -154,6 +154,46 @@ export async function cleanupAdminLeftovers() {
   }
 }
 
+export type AiSettingsSnapshot = {
+  enabled: boolean
+  provider: string
+  model: string | null
+  baseUrl: string | null
+  keySaved: boolean
+}
+
+/** The platform AI settings as admin_get_settings() returns them (never the key). */
+export async function readAiSettings(): Promise<AiSettingsSnapshot> {
+  const { data, error } = await serviceClient().rpc('admin_get_settings')
+  if (error) throw error
+  return (data as { ai: AiSettingsSnapshot }).ai
+}
+
+/**
+ * Puts the AI switch, provider, model and base URL back (the switch is global on the shared dev database, so AI specs
+ * always leave it as they found it, normally off). Never touches a saved key.
+ */
+export async function setAiSettings(
+  owner: SeededAdmin,
+  settings: Pick<AiSettingsSnapshot, 'enabled' | 'provider' | 'model' | 'baseUrl'>,
+) {
+  const { error } = await serviceClient().rpc('admin_set_ai_settings', {
+    p_admin_id: owner.userId,
+    p_enabled: settings.enabled,
+    p_provider: settings.provider,
+    p_model: settings.model ?? '',
+    p_base_url: settings.baseUrl ?? '',
+    p_reason: 'e2e cleanup',
+  })
+  if (error) throw error
+}
+
+/** Removes the saved AI key (only for keys an AI spec saved itself). */
+export async function clearAiKey(owner: SeededAdmin) {
+  const { error } = await serviceClient().rpc('admin_clear_ai_key', { p_admin_id: owner.userId, p_reason: 'e2e cleanup' })
+  if (error) throw error
+}
+
 /** Plan 5 e2e: sets a test restaurant's AI-import switch (and monthly limit) directly, as an admin would. */
 export async function setRestaurantAiImport(restaurantName: string, settings: { enabled: boolean; perMonth?: number }) {
   const update: { ai_import_enabled: boolean; ai_imports_per_month?: number } = { ai_import_enabled: settings.enabled }

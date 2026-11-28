@@ -164,7 +164,10 @@ function TestConnection() {
   const [state, formAction, pending] = useActionState<AdminFormState, FormData>(testAiConnection, {})
   return (
     <form action={formAction} aria-label="Test connection" className="space-y-2">
-      <p className="text-sm text-muted">Sends one tiny text request with the saved provider, model and key.</p>
+      <div>
+        <h3 className="text-sm font-semibold text-ink">Check the connection</h3>
+        <p className="mt-0.5 text-sm text-muted">Sends one tiny text request with the saved provider, model and key.</p>
+      </div>
       <FormMessage state={state} />
       <button disabled={pending} className="btn-secondary">
         Test connection
