@@ -13,6 +13,8 @@ insert into public.restaurants (id, name, slug) values
   ('c5c5c5c5-0000-0000-0000-000000000001', 'P5 Import Alpha', 'p5imp-alpha-test'),
   ('c5c5c5c5-0000-0000-0000-000000000002', 'P5 Import Beta', 'p5imp-beta-test'),
   ('c5c5c5c5-0000-0000-0000-000000000003', 'P5 Import Gamma', 'p5imp-gamma-test');
+-- Servdeck's platform AI switch (Addendum A) is off by default; these tests are about the restaurant rules.
+update public.ai_settings set enabled = true where id;
 -- New restaurants copy the platform defaults (Plan 6); pin what these tests rely on.
 update public.restaurants set ai_import_enabled = true, ai_imports_per_month = 3, storage_mb = 100
 where id in ('c5c5c5c5-0000-0000-0000-000000000001', 'c5c5c5c5-0000-0000-0000-000000000002');
