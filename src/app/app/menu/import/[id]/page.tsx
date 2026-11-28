@@ -4,11 +4,13 @@ import type { ReactNode } from 'react'
 import { parseId } from '@/lib/actions'
 import { requireStaff } from '@/lib/auth/staff'
 import { countDishes, reviewDraftSchema } from '@/lib/menu-import/draft'
+import { withDefaultTargets } from '@/lib/menu-import/edit'
 import { addedMessage, dishCountText, importErrorMessage, isWorking } from '@/lib/menu-import/status'
 import { createClient } from '@/lib/supabase/server'
 import { AlertIcon, CheckIcon, InfoIcon } from '@/components/icons'
 import { PageHeader } from '@/components/page-header'
 import { ImportProgress } from './import-progress'
+import { ReviewEditor } from './review-editor'
 
 const BACK = (
   <Link href="/app/menu" className="btn-secondary min-h-10">
@@ -37,13 +39,24 @@ export default async function MenuImportStatusPage({ params }: { params: Promise
   if (!id) notFound()
 
   const supabase = await createClient()
-  const found = await supabase
-    .from('menu_imports')
-    .select('id, status, result, error, dishes_added, image_paths')
-    .eq('id', id)
-    .eq('restaurant_id', staff.restaurantId)
-    .maybeSingle()
+  // The restaurant's categories too, in parallel: a new section merges into one with the same English name.
+  const [found, categories] = await Promise.all([
+    supabase
+      .from('menu_imports')
+      .select('id, status, result, error, dishes_added, image_paths')
+      .eq('id', id)
+      .eq('restaurant_id', staff.restaurantId)
+      .maybeSingle(),
+    supabase
+      .from('menu_categories')
+      .select('id, name_en')
+      .eq('restaurant_id', staff.restaurantId)
+      .order('sort')
+      .order('created_at')
+      .order('id'),
+  ])
   if (found.error) throw found.error
+  if (categories.error) throw categories.error
   const record = found.data
   if (!record) notFound()
 
@@ -88,6 +101,7 @@ export default async function MenuImportStatusPage({ params }: { params: Promise
     )
   }
 
+  const existing = categories.data.map((category) => ({ id: category.id, nameEn: category.name_en }))
   return (
     <section className="max-w-4xl space-y-6">
       <PageHeader
@@ -111,6 +125,7 @@ export default async function MenuImportStatusPage({ params }: { params: Promise
           </div>
         </section>
       )}
+      <ReviewEditor importId={record.id} initial={withDefaultTargets(draft.data, existing)} categories={existing} />
     </section>
   )
 }

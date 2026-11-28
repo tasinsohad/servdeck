@@ -29,7 +29,7 @@ test.afterAll(async () => {
   await managerContext?.close()
 })
 
-test('a manager imports a menu from a photo and reviews what was read', async () => {
+test('a manager imports a menu from a photo, fixes the flagged prices and adds it to the menu', async () => {
   await manager.goto('/app/menu')
   await manager.getByRole('link', { name: 'Import from photo', exact: true }).click()
   await expect(manager).toHaveURL(/\/app\/menu\/import$/)
@@ -52,6 +52,51 @@ test('a manager imports a menu from a photo and reviews what was read', async ()
   await expect(manager.getByRole('region', { name: 'Notes from the menu reader' })).toContainText(
     'The bottom of the photo is folded: check the Morog Polao price.',
   )
+
+  // Two prices need a person before anything can be added.
+  const add = manager.getByRole('region', { name: 'Add to menu' })
+  await expect(add.getByText('2 prices need checking')).toBeVisible()
+  await expect(add.getByRole('button', { name: 'Add to menu', exact: true })).toBeDisabled()
+
+  // What was read clearly is filled in; text the reader wrote itself is marked.
+  const kacchi = manager.getByRole('article', { name: 'Dish Kacchi Biryani' })
+  await expect(kacchi.getByLabel('Price (৳)', { exact: true })).toHaveValue('350')
+  await expect(kacchi.getByLabel('Name in Bangla', { exact: true })).toHaveValue('কাচ্চি বিরিয়ানি')
+  await expect(kacchi.getByText('Auto-translated').first()).toBeVisible()
+  const size = kacchi.getByRole('group', { name: 'Option group Size' })
+  await expect(
+    size.getByRole('group', { name: 'Option Full' }).getByLabel('Extra price (৳)', { exact: true }),
+  ).toHaveValue('300')
+
+  // The unreadable price is empty and must be typed; the unsure one is confirmed.
+  const polao = manager.getByRole('article', { name: 'Dish Morog Polao' })
+  await expect(polao.getByLabel('Price (৳)', { exact: true })).toHaveValue('')
+  await expect(polao.getByText('Enter the price of Morog Polao')).toBeVisible()
+  await polao.getByLabel('Price (৳)', { exact: true }).fill('220')
+  await expect(polao.getByText('Enter the price of Morog Polao')).toHaveCount(0)
+
+  // Drinks merges into the restaurant's own Drinks category by default.
+  const drinks = manager.getByRole('region', { name: 'Imported category Drinks' })
+  await expect(drinks.getByLabel('Add to')).toHaveValue(/^[0-9a-f-]{36}$/)
+  await drinks.getByRole('button', { name: 'Price is right: Lemon Mint', exact: true }).click()
+
+  await expect(
+    add.getByText('4 dishes are ready to add. Imported dishes go on the menu as available, without photos.'),
+  ).toBeVisible()
+  await add.getByRole('button', { name: 'Add to menu', exact: true }).click()
+  await expect(manager.getByText('Added 4 dishes to your menu.')).toBeVisible()
+
+  await manager.getByRole('link', { name: 'Open the menu', exact: true }).click()
+  await expect(manager).toHaveURL(/\/app\/menu$/)
+  const biryani = manager.getByRole('region', { name: 'Category Biryani', exact: true })
+  const kacchiRow = biryani.getByRole('row', { name: /Kacchi Biryani/ })
+  await expect(kacchiRow).toContainText('৳ 350')
+  await expect(kacchiRow).toContainText('Half, Full +৳ 300')
+  await expect(kacchiRow).toContainText('Available today')
+  await expect(biryani.getByRole('row', { name: /Morog Polao/ })).toContainText('৳ 220')
+  const menuDrinks = manager.getByRole('region', { name: 'Category Drinks', exact: true })
+  await expect(menuDrinks).toHaveCount(1)
+  await expect(menuDrinks.getByRole('rowheader')).toHaveText(['Borhani', 'Lemon Mint'])
 })
 
 test("Servdeck's platform switch hides Import from photo while it is off", async () => {
