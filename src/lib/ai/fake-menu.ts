@@ -1,4 +1,5 @@
 import type { ExtractedMenu } from './menu-schema'
+import type { MenuExtractor } from './types'
 
 // The canned answer of the fake menu reader (SERVDECK_FAKE_AI=1, never in production) and of the unit tests:
 // one clear price with sizes, one unreadable price, one unsure price, printed and generated text in both languages.
@@ -97,4 +98,14 @@ export const FAKE_MENU: ExtractedMenu = {
     },
   ],
   notes: ['The bottom of the photo is folded: check the Morog Polao price.'],
+}
+
+export const FAKE_DELAY_MS = 1_500
+
+/** The canned reader: FAKE_MENU after a short delay, so the progress page is seen. Never calls any API. */
+export function createFakeExtractor(delayMs: number = FAKE_DELAY_MS): MenuExtractor {
+  return async () => {
+    await new Promise((resolve) => setTimeout(resolve, delayMs))
+    return { ok: true, menu: FAKE_MENU, usage: null }
+  }
 }
