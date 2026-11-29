@@ -1,7 +1,7 @@
 'use client'
 
 import type { FormState } from '@/lib/forms'
-import { useMessage } from './staff-text'
+import { useMessage } from './staff-lang'
 
 export function FormMessage({ state }: { state: FormState }) {
   const message = useMessage()
