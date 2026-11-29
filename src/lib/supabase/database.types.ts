@@ -225,6 +225,7 @@ export type Database = {
           created_at: string;
           id: string;
           method: Database["public"]["Enums"]["payment_method"];
+          position: number;
           received: number | null;
           recorded_by: string | null;
           restaurant_id: string;
@@ -238,6 +239,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           method: Database["public"]["Enums"]["payment_method"];
+          position?: number;
           received?: number | null;
           recorded_by?: string | null;
           restaurant_id: string;
@@ -250,6 +252,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           method?: Database["public"]["Enums"]["payment_method"];
+          position?: number;
           received?: number | null;
           recorded_by?: string | null;
           restaurant_id?: string;

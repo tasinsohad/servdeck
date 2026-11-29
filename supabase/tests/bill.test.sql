@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(58);
 
 -- Runs a statement and returns 'sqlstate:message:detail' (or 'ok'), so one assertion can check an error's detail.
 create function pg_temp.err_of(p_sql text) returns text
@@ -24,6 +24,7 @@ insert into auth.users (id, email) values
   ('e2000000-0000-0000-0000-0000000000a2', 'l2bill-wasim@example.com'),
   ('e2000000-0000-0000-0000-0000000000a3', 'l2bill-kabir@example.com'),
   ('e2000000-0000-0000-0000-0000000000b1', 'l2bill-bari@example.com'),
+  ('e2000000-0000-0000-0000-0000000000b2', 'l2bill-bushra@example.com'),
   ('e2000000-0000-0000-0000-0000000000c1', 'l2bill-olive@example.com');
 insert into public.platform_admins (user_id, role) values ('e2000000-0000-0000-0000-0000000000c1', 'owner');
 insert into public.restaurants (id, name, slug) values
@@ -35,7 +36,8 @@ insert into public.staff (id, restaurant_id, user_id, name, role, phone, is_owne
   ('e2100000-0000-0000-0000-0000000000a1', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-0000000000a1', 'Bill Mira', 'manager', null, true),
   ('e2100000-0000-0000-0000-0000000000a2', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-0000000000a2', 'Bill Wasim', 'waiter', '+8801977120002', false),
   ('e2100000-0000-0000-0000-0000000000a3', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-0000000000a3', 'Bill Kabir', 'kitchen', '+8801977120003', false),
-  ('e2100000-0000-0000-0000-0000000000b1', 'e2e2e2e2-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-0000000000b1', 'Bill Bari', 'manager', null, true);
+  ('e2100000-0000-0000-0000-0000000000b1', 'e2e2e2e2-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-0000000000b1', 'Bill Bari', 'manager', null, true),
+  ('e2100000-0000-0000-0000-0000000000b2', 'e2e2e2e2-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-0000000000b2', 'Bill Bushra', 'waiter', '+8801977120005', false);
 insert into public.tables (id, restaurant_id, label, qr_code) values
   ('e2400000-0000-0000-0000-000000000001', 'e2e2e2e2-0000-0000-0000-000000000001', 'A1', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20001'),
   ('e2400000-0000-0000-0000-000000000002', 'e2e2e2e2-0000-0000-0000-000000000001', 'A2', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20002'),
@@ -44,7 +46,11 @@ insert into public.tables (id, restaurant_id, label, qr_code) values
   ('e2400000-0000-0000-0000-000000000005', 'e2e2e2e2-0000-0000-0000-000000000001', 'A5', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20005'),
   ('e2400000-0000-0000-0000-000000000006', 'e2e2e2e2-0000-0000-0000-000000000001', 'A6', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20006'),
   ('e2400000-0000-0000-0000-000000000007', 'e2e2e2e2-0000-0000-0000-000000000001', 'A7', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20007'),
-  ('e2400000-0000-0000-0000-000000000008', 'e2e2e2e2-0000-0000-0000-000000000002', 'B1', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20008');
+  ('e2400000-0000-0000-0000-000000000008', 'e2e2e2e2-0000-0000-0000-000000000002', 'B1', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20008'),
+  ('e2400000-0000-0000-0000-000000000009', 'e2e2e2e2-0000-0000-0000-000000000001', 'A8', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20009'),
+  ('e2400000-0000-0000-0000-000000000010', 'e2e2e2e2-0000-0000-0000-000000000001', 'A9', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20010'),
+  ('e2400000-0000-0000-0000-000000000011', 'e2e2e2e2-0000-0000-0000-000000000001', 'A10', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20011'),
+  ('e2400000-0000-0000-0000-000000000012', 'e2e2e2e2-0000-0000-0000-000000000002', 'B2', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20012');
 -- Open tabs: S1..S4 the worked examples, S5 and S6 paid below, S7 Beta's. Table A7 has no tab.
 insert into public.table_sessions (id, restaurant_id, table_id) values
   ('e2500000-0000-0000-0000-000000000001', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2400000-0000-0000-0000-000000000001'),
@@ -53,7 +59,16 @@ insert into public.table_sessions (id, restaurant_id, table_id) values
   ('e2500000-0000-0000-0000-000000000004', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2400000-0000-0000-0000-000000000004'),
   ('e2500000-0000-0000-0000-000000000005', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2400000-0000-0000-0000-000000000005'),
   ('e2500000-0000-0000-0000-000000000006', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2400000-0000-0000-0000-000000000006'),
-  ('e2500000-0000-0000-0000-000000000007', 'e2e2e2e2-0000-0000-0000-000000000002', 'e2400000-0000-0000-0000-000000000008');
+  ('e2500000-0000-0000-0000-000000000007', 'e2e2e2e2-0000-0000-0000-000000000002', 'e2400000-0000-0000-0000-000000000008'),
+  ('e2500000-0000-0000-0000-000000000008', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2400000-0000-0000-0000-000000000009'),
+  ('e2500000-0000-0000-0000-000000000010', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2400000-0000-0000-0000-000000000010'),
+  ('e2500000-0000-0000-0000-000000000011', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2400000-0000-0000-0000-000000000011'),
+  ('e2500000-0000-0000-0000-000000000009', 'e2e2e2e2-0000-0000-0000-000000000002', 'e2400000-0000-0000-0000-000000000012');
+-- S8: a 100 % discount (৳ 0 bill). S10: paid bKash first, then cash. S11: one free order (৳ 0). S9: Beta, suspended later.
+update public.table_sessions
+set discount_kind = 'percent', discount_value = 10000, discount_reason = 'Owner''s guest',
+    discount_by = 'e2100000-0000-0000-0000-0000000000a1'
+where id = 'e2500000-0000-0000-0000-000000000008';
 insert into public.orders (id, restaurant_id, session_id, round_no, request_id, status, total, rejected_at, reject_reason) values
   ('e2600000-0000-0000-0000-000000000011', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2500000-0000-0000-0000-000000000001', 1,
    'e2900000-0000-0000-0000-000000000011', 'served', 60000, null, null),
@@ -74,7 +89,15 @@ insert into public.orders (id, restaurant_id, session_id, round_no, request_id, 
   ('e2600000-0000-0000-0000-000000000061', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2500000-0000-0000-0000-000000000006', 1,
    'e2900000-0000-0000-0000-000000000061', 'served', 20000, null, null),
   ('e2600000-0000-0000-0000-000000000071', 'e2e2e2e2-0000-0000-0000-000000000002', 'e2500000-0000-0000-0000-000000000007', 1,
-   'e2900000-0000-0000-0000-000000000071', 'served', 5000, null, null);
+   'e2900000-0000-0000-0000-000000000071', 'served', 5000, null, null),
+  ('e2600000-0000-0000-0000-000000000081', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2500000-0000-0000-0000-000000000008', 1,
+   'e2900000-0000-0000-0000-000000000081', 'served', 30000, null, null),
+  ('e2600000-0000-0000-0000-000000000091', 'e2e2e2e2-0000-0000-0000-000000000002', 'e2500000-0000-0000-0000-000000000009', 1,
+   'e2900000-0000-0000-0000-000000000091', 'served', 5000, null, null),
+  ('e2600000-0000-0000-0000-000000000101', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2500000-0000-0000-0000-000000000010', 1,
+   'e2900000-0000-0000-0000-000000000101', 'served', 10000, null, null),
+  ('e2600000-0000-0000-0000-000000000111', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2500000-0000-0000-0000-000000000011', 1,
+   'e2900000-0000-0000-0000-000000000111', 'served', 0, null, null);
 insert into public.order_items (restaurant_id, order_id, name_snapshot_en, name_snapshot_bn, unit_price_snapshot, qty,
                                 options_snapshot, sort) values
   ('e2e2e2e2-0000-0000-0000-000000000001', 'e2600000-0000-0000-0000-000000000051', 'Kacchi', 'কাচ্চি', 35000, 2,
@@ -341,6 +364,86 @@ select is(
    from public.get_bill_for_print('e2500000-0000-0000-0000-000000000003') p),
   'unpaid|383|Bill Kabir', 'an open tab prints as not paid with today''s figures (333 + 15 % VAT)');
 reset role;
+
+-- Fix round 1 (20261203000110_bill_hardening.sql)
+select ok(
+  (select bool_and(not has_table_privilege('authenticated', t, 'truncate')
+                   and not has_table_privilege('authenticated', t, 'trigger')
+                   and not has_table_privilege('authenticated', t, 'references')
+                   and not has_table_privilege('authenticated', t, 'insert, update, delete')
+                   and has_table_privilege('authenticated', t, 'select'))
+   from unnest(array['public.bills', 'public.bill_payments', 'public.restaurant_payment_methods']) t),
+  'staff only read bills, payments and payment methods (no truncate, trigger, references or writes)');
+select ok(
+  (select bool_and(not has_table_privilege('anon', t,
+                     'select, insert, update, delete, truncate, references, trigger'))
+   from unnest(array['public.bills', 'public.bill_payments', 'public.restaurant_payment_methods']) t),
+  'anon has no privilege on bills, payments or payment methods');
+select ok(
+  (select bool_and(not has_table_privilege(r, 'public.bill_counters',
+                     'select, insert, update, delete, truncate, references, trigger'))
+   from unnest(array['anon', 'authenticated', 'service_role']) r),
+  'only pay_bill touches the bill counter');
+select has_index('public', 'restaurant_payment_methods', 'restaurant_payment_methods_qr_path_idx',
+  'the orphan sweep finds payment QR images by index');
+
+-- S10 (10000 + 15 % VAT on top = 11500 with today's terms), as Wasim
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select throws_ok(
+  $$ select public.pay_bill('e2500000-0000-0000-0000-000000000010', 'e2800000-0000-0000-0000-000000000010',
+       (select jsonb_agg(jsonb_build_object('method', 'cash', 'amount', 1150)) from generate_series(1, 11))) $$,
+  'P0001', 'invalid_payment', 'at most 10 payments');
+select throws_ok(
+  $$ select public.pay_bill('e2500000-0000-0000-0000-000000000010', 'e2800000-0000-0000-0000-000000000001',
+       '[{"method": "cash", "amount": 11500}]') $$,
+  'P0001', 'invalid_payment', 'a request id that already paid another tab is refused');
+select throws_ok(
+  $$ select public.pay_bill('e2500000-0000-0000-0000-000000000011', 'e2800000-0000-0000-0000-000000000011', '[]') $$,
+  'P0001', 'tab_nothing_to_pay', 'orders worth ৳ 0 are nothing to pay');
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000a3","role":"authenticated"}';
+select throws_ok(
+  $$ select public.pay_bill('e2500000-0000-0000-0000-000000000010', 'e2800000-0000-0000-0000-000000000010',
+       '[{"method": "cash", "amount": 11500}]') $$,
+  '42501', 'not_allowed', 'the kitchen cannot take payments');
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
+select throws_ok(
+  $$ select public.pay_bill('e2500000-0000-0000-0000-000000000010', 'e2800000-0000-0000-0000-000000000010',
+       '[{"method": "cash", "amount": 11500}]') $$,
+  '42501', 'not_allowed', 'nor can another restaurant''s waiter');
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select throws_ok(
+  $$ select public.set_bill_discount('e2500000-0000-0000-0000-000000000005', 'percent', 1000, 'Too late') $$,
+  'P0001', 'tab_not_open', 'a paid tab''s discount cannot change');
+select is(
+  (select (p ->> 'total') || ':' || (select count(*) from public.bill_payments bp where bp.bill_id = (p ->> 'billId')::uuid)
+   from public.pay_bill('e2500000-0000-0000-0000-000000000008', 'e2800000-0000-0000-0000-000000000008', '[]') p),
+  '0:0', 'a 100 % discount pays as a ৳ 0 bill with no payments');
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select lives_ok(
+  $$ select public.pay_bill('e2500000-0000-0000-0000-000000000010', 'e2800000-0000-0000-0000-000000000010',
+       '[{"method": "bkash", "amount": 6500, "trxId": "TRX200"}, {"method": "cash", "amount": 5000}]') $$,
+  'S10 is paid bKash first, then cash');
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000a3","role":"authenticated"}';
+select is(
+  (select string_agg(x ->> 'method', ',' order by ord)
+   from jsonb_array_elements(public.get_bill_for_print('e2500000-0000-0000-0000-000000000010') -> 'paid' -> 'payments')
+        with ordinality as e(x, ord)),
+  'bkash,cash', 'the receipt lists payments in the order they were entered');
+reset role;
+update public.restaurants set status = 'suspended' where id = 'e2e2e2e2-0000-0000-0000-000000000002';
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
+select throws_ok(
+  $$ select public.pay_bill('e2500000-0000-0000-0000-000000000009', 'e2800000-0000-0000-0000-000000000009',
+       '[{"method": "cash", "amount": 5000}]') $$,
+  '42501', 'restaurant_inactive', 'a suspended restaurant takes no payments');
+set local role anon;
+set local request.jwt.claims to '{"role":"anon"}';
+select is(public.get_bill_by_qr('e2e2e2e2e2e2e2e2e2e2e2e2e2e20012'), null::jsonb,
+  'a suspended restaurant''s guests see no bill');
+reset role;
+update public.restaurants set status = 'active' where id = 'e2e2e2e2-0000-0000-0000-000000000002';
 
 -- 9. Storage: payments/ QR images
 set local role authenticated;
