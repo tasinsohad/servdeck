@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAPER, billReceipt, type ReceiptLine } from '@/lib/print/receipt'
+import { PAPER, billReceipt, testReceipt, type ReceiptLine } from '@/lib/print/receipt'
 import type { BillForPrint } from '@/lib/bill/schemas'
 
 const paid: BillForPrint = {
@@ -90,5 +90,24 @@ describe('billReceipt', () => {
   it('knows the paper widths', () => {
     expect(PAPER[58]).toEqual({ dots: 384, chars: 32 })
     expect(PAPER[80]).toEqual({ dots: 576, chars: 48 })
+  })
+})
+
+describe('testReceipt', () => {
+  const now = new Date('2026-11-29T09:30:00Z')
+
+  it('prints a short receipt in English', () => {
+    const doc = testReceipt('Cafe Dhaka', 'en', now)
+    expect(doc.lines[0]).toEqual({ kind: 'text', text: 'Cafe Dhaka', align: 'center', bold: true, size: 'large' })
+    expect(doc.lines).toContainEqual({ kind: 'row', left: 'Total', right: '৳ 250.50', bold: true })
+    expect(doc.lines.at(-1)).toEqual({ kind: 'gap' })
+  })
+
+  it('prints in Bangla for a Bangla-speaking staff member, with English digits', () => {
+    const doc = testReceipt('Cafe Dhaka', 'bn', now)
+    expect(doc.lines).toContainEqual({ kind: 'row', left: 'মোট', right: '৳ 250.50', bold: true })
+    const all = doc.lines.map((line) => JSON.stringify(line)).join(' ')
+    expect(all).toMatch(/টেস্ট প্রিন্ট/)
+    expect(all).not.toMatch(/[০-৯]/)
   })
 })

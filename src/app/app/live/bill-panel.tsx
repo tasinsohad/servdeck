@@ -31,7 +31,8 @@ import {
 import type { FormState } from '@/lib/forms'
 import { GENERIC_ERROR } from '@/lib/actions'
 import type { OpenTab } from '@/lib/orders/schemas'
-import { loadBill, payBill, setDiscount } from '../bills/actions'
+import { loadBill, loadReceipt, payBill, setDiscount } from '../bills/actions'
+import { BluetoothPrintButton } from '../bills/bluetooth-print'
 
 type OpenBill = (tab: OpenTab, opener: HTMLElement) => void
 
@@ -214,6 +215,22 @@ function BillPanel({
             </div>
           </DialogBody>
           <DialogFooter>
+            <BluetoothPrintButton
+              loadDoc={async () => {
+                const result = await loadReceipt(tab.id)
+                return result.ok ? result.doc : null
+              }}
+              fallback={
+                <a
+                  href={`/app/bills/${tab.id}/print?autoprint=1`}
+                  target="_blank"
+                  rel="noopener"
+                  className="btn-secondary min-h-10"
+                >
+                  {t.bill.printInBrowser}
+                </a>
+              }
+            />
             <a
               href={`/app/bills/${tab.id}/print?autoprint=1`}
               target="_blank"

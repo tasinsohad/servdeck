@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import Link from 'next/link'
 import { Logo } from '@/components/logo'
-import { LogOutIcon } from '@/components/icons'
+import { LogOutIcon, PrinterIcon } from '@/components/icons'
 import { requireStaff } from '@/lib/auth/staff'
 import { loadPublicSettings } from '@/lib/settings-server'
 import { publicImageUrl } from '@/lib/images'
@@ -94,6 +95,10 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </span>
         {staff.role === 'waiter' && <OnShiftToggle onShift={staff.onShift} />}
         <LanguageMenu personal={staff.personalLang} restaurantDefault={staff.restaurantLang} />
+        <Link href="/app/printer" className="btn-secondary">
+          <PrinterIcon />
+          <span className="max-sm:sr-only">{t.bill.printerLink}</span>
+        </Link>
         <form action={signOut}>
           <button className="btn-secondary">
             <LogOutIcon />

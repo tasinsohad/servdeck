@@ -7,7 +7,9 @@ import { fail, parseId } from '@/lib/actions'
 import { formValues, type FormState } from '@/lib/forms'
 import { MANAGER_ONLY_DISCOUNT, billError } from '@/lib/bill/errors'
 import { TAB_NOT_FOUND } from '@/lib/orders/errors'
+import { billReceipt, type ReceiptDoc } from '@/lib/print/receipt'
 import {
+  billForPrintSchema,
   billPreviewSchema,
   paidBillSchema,
   parseDiscountForm,
@@ -91,4 +93,20 @@ export async function payBill(
   const paid = paidBillSchema.safeParse(data)
   if (!paid.success) return { ok: false, error: fail('read paid bill', { message: paid.error.message }) }
   return { ok: true, billNo: paid.data.billNo, total: paid.data.total }
+}
+
+/**
+ * The receipt for Print via Bluetooth (the bill panel draws and sends it from the phone), in the staff member's
+ * language: the same receipt as the print page. Any staff role, like the print page.
+ */
+export async function loadReceipt(sessionId: string): Promise<{ ok: true; doc: ReceiptDoc } | { ok: false; error: string }> {
+  const staff = await requireStaff()
+  const id = parseId(sessionId)
+  if (!id) return { ok: false, error: TAB_NOT_FOUND }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_bill_for_print', { p_session_id: id })
+  if (error) return { ok: false, error: errorText('load receipt', error) }
+  const parsed = billForPrintSchema.safeParse(data)
+  if (!parsed.success) return { ok: false, error: fail('read receipt', { message: parsed.error.message }) }
+  return { ok: true, doc: billReceipt(parsed.data, staff.lang) }
 }

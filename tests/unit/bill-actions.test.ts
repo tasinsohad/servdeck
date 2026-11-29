@@ -19,7 +19,12 @@ vi.mock('next/cache', () => ({
 vi.mock('next/server', () => ({ after: () => {} }))
 vi.mock('@/lib/push/notify', () => ({ notifyOrderReady: async () => {} }))
 vi.mock('@/lib/auth/staff', () => ({
-  requireStaff: async () => ({ staffId: 's1', restaurantId: '0b0b0b0b-0000-4000-8000-000000000001', role: state.role }),
+  requireStaff: async () => ({
+    staffId: 's1',
+    restaurantId: '0b0b0b0b-0000-4000-8000-000000000001',
+    role: state.role,
+    lang: 'en',
+  }),
 }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
@@ -30,7 +35,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }))
 
-import { loadBill, payBill, setDiscount } from '@/app/app/bills/actions'
+import { loadBill, loadReceipt, payBill, setDiscount } from '@/app/app/bills/actions'
 import { closeWalkout } from '@/app/app/orders/actions'
 import { parseDiscountValue, parsePaymentAmount, parsePercent } from '@/lib/bill/schemas'
 import { computeBill } from '@/lib/bill/compute'
@@ -213,6 +218,47 @@ describe('loadBill', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     state.rpcResult.get_bill_preview = { data: { total: 'lots' }, error: null }
     expect(await loadBill(TAB)).toEqual({ ok: false, error: 'Something went wrong. Please try again.' })
+  })
+})
+
+describe('loadReceipt', () => {
+  const PRINT = {
+    restaurant: { name: 'Cafe Dhaka', logoPath: null, address: null, phone: null, bin: null, footer: null },
+    tableLabel: 'T4',
+    staffName: 'Rafi',
+    openedAt: '2026-11-29T08:00:00Z',
+    paid: { billNo: 12, paidAt: '2026-11-29T09:30:00Z', payments: [] },
+    figures: {
+      subtotal: 25000,
+      discount: 0,
+      service: 0,
+      vat: 0,
+      total: 25000,
+      terms: { vatBp: 0, vatInclusive: false, serviceBp: 0 },
+      discountTerms: null,
+    },
+    lines: [{ qty: 1, nameEn: 'Tea', nameBn: null, options: [], lineTotal: 25000 }],
+  }
+
+  it('returns the receipt in the staff member\'s language', async () => {
+    state.rpcResult.get_bill_for_print = { data: PRINT, error: null }
+    const result = await loadReceipt(TAB)
+    expect(state.rpc).toEqual([{ fn: 'get_bill_for_print', args: { p_session_id: TAB } }])
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.doc.lines[0]).toEqual({ kind: 'text', text: 'Cafe Dhaka', align: 'center', bold: true, size: 'large' })
+    expect(result.doc.lines).toContainEqual({ kind: 'text', text: 'Bill #12' })
+  })
+
+  it('refuses a malformed tab id without calling the RPC', async () => {
+    expect(await loadReceipt('x')).toEqual({ ok: false, error: 'Table not found. It may already be closed.' })
+    expect(state.rpc).toEqual([])
+  })
+
+  it('reports an unreadable receipt as a generic error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    state.rpcResult.get_bill_for_print = { data: { tableLabel: 4 }, error: null }
+    expect(await loadReceipt(TAB)).toEqual({ ok: false, error: 'Something went wrong. Please try again.' })
   })
 })
 

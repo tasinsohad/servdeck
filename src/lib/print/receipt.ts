@@ -83,3 +83,25 @@ export function billReceipt(data: BillForPrint, lang: Lang): ReceiptDoc {
   lines.push({ kind: 'gap' })
   return { lines, logoUrl: restaurant.logoPath ? publicImageUrl(restaurant.logoPath) : null }
 }
+
+/** Printer on this device → Test print: a short receipt in the staff member's language (Bangla shows it can print). */
+export function testReceipt(restaurantName: string, lang: Lang, now: Date): ReceiptDoc {
+  const t = staffText(lang).bill
+  return {
+    lines: [
+      { kind: 'text', text: restaurantName, align: 'center', bold: true, size: 'large' },
+      { kind: 'text', text: t.testReceiptTitle, align: 'center', bold: true },
+      { kind: 'divider' },
+      { kind: 'text', text: t.testReceiptLine },
+      { kind: 'row', left: `1 × ${t.testReceiptSample}`, right: formatTaka(25050) },
+      { kind: 'row', left: t.total, right: formatTaka(25050), bold: true },
+      { kind: 'divider' },
+      {
+        kind: 'text',
+        text: staffDateFormat(lang, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(now),
+        align: 'center',
+      },
+      { kind: 'gap' },
+    ],
+  }
+}

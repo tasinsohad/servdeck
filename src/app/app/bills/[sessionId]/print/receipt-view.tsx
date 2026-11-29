@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PrinterIcon } from '@/components/icons'
 import { useT } from '@/components/staff-text'
 import { PAPER, type PaperWidth, type ReceiptDoc, type ReceiptLine } from '@/lib/print/receipt'
+import { BluetoothPrintButton } from '../../bluetooth-print'
 
 const WIDTHS = Object.keys(PAPER).map(Number) as PaperWidth[]
 
@@ -68,10 +69,22 @@ export function ReceiptView({
             <PrinterIcon />
             {t.bill.receiptPrint}
           </button>
+          <BluetoothPrintButton
+            loadDoc={async () => doc}
+            className="btn-secondary min-h-11"
+            fallback={
+              <button type="button" className="btn-secondary min-h-10" onClick={() => window.print()}>
+                {t.bill.printInBrowser}
+              </button>
+            }
+          />
           <Link href="/app/live" className="btn-secondary min-h-11">
             {t.bill.receiptBack}
           </Link>
         </div>
+        <Link href="/app/printer" className="inline-block text-sm font-medium text-brand-strong underline">
+          {t.bill.printerLink}
+        </Link>
       </div>
       <article
         ref={paper}
