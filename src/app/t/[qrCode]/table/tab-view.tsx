@@ -8,6 +8,7 @@ import { IDLE_POLL_MS, PROGRESS_STEPS, formatCountdown, progressIndex, remaining
 import { useNow } from '@/lib/use-now'
 import { HelpButton } from '../help-button'
 import { useCustomerLang } from '../lang-context'
+import { BillBreakdown } from './bill-breakdown'
 import { useTabPolling } from '../use-tab-polling'
 
 type Props = { qrCode: string; lang: Lang; initial: TabSnapshot }
@@ -66,9 +67,7 @@ export function TabView({ qrCode, lang: fallbackLang, initial }: Props) {
           {tab.orders.map((order) => (
             <Round key={order.id} order={order} lang={lang} serverNow={serverNow} />
           ))}
-          <p className="card flex items-center justify-between bg-white p-4 text-[16px] font-bold tabular-nums text-ink shadow-xs">
-            {t.totalSoFar}: {formatTaka(tabTotal(tab.orders))}
-          </p>
+          <BillBreakdown bill={view.snapshot.bill ?? null} fallbackTotal={tabTotal(tab.orders)} lang={lang} />
         </>
       )}
       <Link href={`/t/${qrCode}`} className="btn-secondary min-h-12 w-full justify-center">

@@ -34,3 +34,10 @@ export function computeBill(subtotal: number, terms: BillTerms, discount: Discou
   const vat = roundDiv((base + service) * terms.vatBp, 10000)
   return { subtotal, discount: off, service, vat, total: base + service + vat }
 }
+
+/** A rate in basis points as text: 1000 → "10 %", 750 → "7.5 %", 5 → "0.05 %". English digits. */
+export function formatRate(bp: number): string {
+  const whole = Math.floor(bp / 100)
+  const fraction = String(bp % 100).padStart(2, '0').replace(/0+$/, '')
+  return `${whole}${fraction ? `.${fraction}` : ''} %`
+}

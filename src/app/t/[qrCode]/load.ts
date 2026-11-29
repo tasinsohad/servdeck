@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { dictionaries, type Lang } from '@/lib/i18n'
 import { parseCustomerMenu } from '@/lib/menu/parse'
 import type { CustomerMenu } from '@/lib/menu/types'
-import { parseTabSnapshot, type TabSnapshot } from '@/lib/orders/schemas'
+import { guestBillSchema, parseTabSnapshot, type TabSnapshot } from '@/lib/orders/schemas'
 
 export type CustomerPage = { kind: 'menu'; menu: CustomerMenu } | { kind: 'notice'; title: string; body: string }
 
@@ -37,10 +37,15 @@ export async function loadCustomerMenu(qrCode: string, lang: Lang): Promise<Cust
   return { kind: 'notice', title: t.codeInactive, body: t.askStaff }
 }
 
-/** The open tab of the table behind a QR code plus the server clock; null for an unknown or disabled code. */
+/** The open tab of the table behind a QR code, its running bill and the server clock; null for an unknown or disabled code. */
 export async function loadTab(qrCode: string): Promise<TabSnapshot | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('get_tab_by_qr', { p_code: qrCode })
-  if (error) throw error
-  return parseTabSnapshot(data)
+  const [tab, bill] = await Promise.all([
+    supabase.rpc('get_tab_by_qr', { p_code: qrCode }),
+    supabase.rpc('get_bill_by_qr', { p_code: qrCode }),
+  ])
+  if (tab.error) throw tab.error
+  if (bill.error) throw bill.error
+  const snapshot = parseTabSnapshot(tab.data)
+  return snapshot ? { ...snapshot, bill: guestBillSchema.nullable().parse(bill.data ?? null) } : null
 }

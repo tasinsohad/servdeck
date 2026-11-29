@@ -104,6 +104,11 @@ export type Dictionary = {
   readyIn: (time: string) => string
   takingLonger: string
   totalSoFar: string
+  subtotal: string
+  discount: string
+  serviceCharge: (rate: string) => string
+  vat: (rate: string) => string
+  includesVat: (amount: string) => string
   orderMore: string
   billSettled: string
   refreshFailed: string
@@ -198,6 +203,11 @@ const en: Dictionary = {
   readyIn: (time) => `Ready in about ${time}`,
   takingLonger: 'Taking a little longer…',
   totalSoFar: 'Total so far',
+  subtotal: 'Subtotal',
+  discount: 'Discount',
+  serviceCharge: (rate) => `Service charge ${rate}`,
+  vat: (rate) => `VAT ${rate}`,
+  includesVat: (amount) => `Includes VAT ${amount}`,
   orderMore: 'Order more',
   billSettled: 'Your bill is settled. Thank you!',
   refreshFailed: "Couldn't refresh. Trying again…",
@@ -290,6 +300,11 @@ const bn: Dictionary = {
   readyIn: (time) => `আনুমানিক ${time} বাকি`,
   takingLonger: 'আরেকটু সময় লাগছে…',
   totalSoFar: 'এ পর্যন্ত মোট',
+  subtotal: 'সাবটোটাল',
+  discount: 'ছাড়',
+  serviceCharge: (rate) => `সার্ভিস চার্জ ${rate}`,
+  vat: (rate) => `ভ্যাট ${rate}`,
+  includesVat: (amount) => `ভ্যাটসহ ${amount}`,
   orderMore: 'আরও অর্ডার করুন',
   billSettled: 'আপনার বিল পরিশোধ হয়েছে। ধন্যবাদ!',
   refreshFailed: 'হালনাগাদ করা যায়নি। আবার চেষ্টা হচ্ছে…',

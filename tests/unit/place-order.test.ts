@@ -35,6 +35,7 @@ vi.mock('@/lib/supabase/server', () => ({
     rpc: async (fn: string) => {
       if (fn === 'get_menu_by_qr') return { data: state.menu, error: null }
       if (fn === 'get_tab_by_qr') return { data: state.tab, error: state.tabError }
+      if (fn === 'get_bill_by_qr') return { data: null, error: null }
       return { data: null, error: { message: `unexpected ${fn}` } }
     },
   }),
@@ -246,7 +247,7 @@ describe('placeOrder', () => {
 describe('fetchTab', () => {
   it('returns the snapshot', async () => {
     state.tab = { now: '2026-01-01T00:00:00Z', tab: null }
-    expect(await fetchTab(CODE)).toEqual({ ok: true, snapshot: { now: '2026-01-01T00:00:00Z', tab: null } })
+    expect(await fetchTab(CODE)).toEqual({ ok: true, snapshot: { now: '2026-01-01T00:00:00Z', tab: null, bill: null } })
   })
 
   it('reports an unknown or disabled code as inactive', async () => {

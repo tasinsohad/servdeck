@@ -50,7 +50,23 @@ export const customerTabSchema = z.object({
   calls: z.array(customerCallSchema).default([]),
 })
 
-export const tabSnapshotSchema = z.object({ now: timestamp, tab: customerTabSchema.nullable() })
+/** The running bill from get_bill_by_qr(): integer poisha and basis points. */
+export const guestBillSchema = z.object({
+  subtotal: z.number().int(),
+  discount: z.number().int(),
+  service: z.number().int(),
+  vat: z.number().int(),
+  total: z.number().int(),
+  vatBp: z.number().int(),
+  vatInclusive: z.boolean(),
+  serviceBp: z.number().int(),
+})
+
+export const tabSnapshotSchema = z.object({
+  now: timestamp,
+  tab: customerTabSchema.nullable(),
+  bill: guestBillSchema.nullable().optional(),
+})
 
 export const openTabSchema = z.object({
   id: z.string(),
@@ -70,6 +86,7 @@ export type OptionSnapshot = z.infer<typeof optionSnapshotSchema>
 export type OrderLine = z.infer<typeof orderLineSchema>
 export type TabOrder = z.infer<typeof tabOrderSchema>
 export type CustomerTab = z.infer<typeof customerTabSchema>
+export type GuestBill = z.infer<typeof guestBillSchema>
 export type TabSnapshot = z.infer<typeof tabSnapshotSchema>
 export type OpenTab = z.infer<typeof openTabSchema>
 
