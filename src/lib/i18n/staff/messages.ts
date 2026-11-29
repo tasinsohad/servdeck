@@ -90,6 +90,7 @@ const BN: Record<string, string> = {
     'এই ফোনের নোটিফিকেশন সেটিংস সেভ করা যায়নি। আবার চেষ্টা করুন।',
 
   // Settings
+  'Choose English or Bangla': 'English বা বাংলা বেছে নিন',
   'Settings saved': 'সেটিংস সেভ হয়েছে',
   'Language changed': 'ভাষা বদলানো হয়েছে',
 

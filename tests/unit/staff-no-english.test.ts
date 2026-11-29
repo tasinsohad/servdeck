@@ -14,6 +14,15 @@ const GUARDED: string[] = [
   'src/app/app/loading.tsx',
   'src/app/app/gate-redirect.tsx',
   'src/app/app/announcement-banner.tsx',
+  'src/app/app/language-menu.tsx',
+  'src/app/app/settings/settings-form.tsx',
+  'src/app/login/page.tsx',
+  'src/app/login/login-form.tsx',
+  'src/app/signup/page.tsx',
+  'src/app/signup/signup-form.tsx',
+  'src/app/auth/recovery/page.tsx',
+  'src/app/auth/recovery/recovery-form.tsx',
+  'src/app/suspended/page.tsx',
 ]
 
 function findings(file: string): string[] {

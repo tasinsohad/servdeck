@@ -29,6 +29,7 @@ export const settingsSchema = z.object({
   defaultWaitMinutes: z.coerce.number().int(waitMessage).min(1, waitMessage).max(180, waitMessage),
   confirmFirstOrder: z.boolean(),
   orderingPaused: z.boolean(),
+  staffLang: z.enum(['en', 'bn'], { error: 'Choose English or Bangla' }),
 })
 
 export type Settings = z.infer<typeof settingsSchema>
@@ -39,6 +40,7 @@ export function parseSettingsForm(form: FormData) {
     defaultWaitMinutes: form.get('defaultWaitMinutes') ?? '',
     confirmFirstOrder: form.get('confirmFirstOrder') === 'on',
     orderingPaused: form.get('orderingPaused') === 'on',
+    staffLang: form.get('staffLang') ?? 'en',
   })
 }
 

@@ -1,5 +1,6 @@
 import { loadCachedRestaurantSettings } from '@/lib/app/cached-setup'
 import { requireStaff } from '@/lib/auth/staff'
+import { isLang } from '@/lib/i18n'
 import { publicImageUrl } from '@/lib/images'
 import { PageHeader } from '@/components/page-header'
 import { SettingsForm } from './settings-form'
@@ -29,6 +30,7 @@ export default async function SettingsPage() {
               defaultWaitMinutes: restaurant.default_wait_minutes,
               confirmFirstOrder: restaurant.confirm_first_order,
               orderingPaused: restaurant.ordering_paused,
+              staffLang: isLang(restaurant.staff_lang) ? restaurant.staff_lang : 'en',
             }}
             orderingLocked={restaurant.ordering_locked}
           />

@@ -41,7 +41,20 @@ describe('signUpSchema', () => {
 describe('parseSettingsForm', () => {
   it('parses a valid form; missing checkboxes are false', () => {
     const r = parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25', orderingPaused: 'on' }))
-    expect(r.success && r.data).toEqual({ name: 'Cafe', defaultWaitMinutes: 25, confirmFirstOrder: false, orderingPaused: true })
+    expect(r.success && r.data).toEqual({
+      name: 'Cafe',
+      defaultWaitMinutes: 25,
+      confirmFirstOrder: false,
+      orderingPaused: true,
+      staffLang: 'en',
+    })
+  })
+  it('reads the staff language default, English when missing', () => {
+    const bn = parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25', staffLang: 'bn' }))
+    expect(bn.success && bn.data.staffLang).toBe('bn')
+    const missing = parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25' }))
+    expect(missing.success && missing.data.staffLang).toBe('en')
+    expect(parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25', staffLang: 'fr' })).success).toBe(false)
   })
   it.each(['0', '181', '12.5', ''])('rejects wait time %s', (v) => {
     const r = parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: v }))

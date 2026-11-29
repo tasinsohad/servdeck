@@ -1,12 +1,15 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { STAFF_TEAM_TAG, invalidateTag } from "@/lib/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentStaff } from "@/lib/auth/staff";
+import { getCurrentStaff, requireStaff } from "@/lib/auth/staff";
 import { changePasswordSchema } from "@/lib/validation";
 import { firstIssue, type FormState } from "@/lib/forms";
+import { fail } from "@/lib/actions";
+import { STAFF_LANG_COOKIE } from "@/lib/i18n/staff";
 
 export async function signOut() {
   const supabase = await createClient();
@@ -49,4 +52,31 @@ export async function changeOwnPassword(
   invalidateTag(STAFF_TEAM_TAG);
   revalidatePath("/app", "layout");
   redirect("/app");
+}
+
+const LANG_COOKIE_OPTIONS = {
+  maxAge: 60 * 60 * 24 * 365,
+  sameSite: "lax",
+  path: "/",
+  httpOnly: false,
+} as const;
+
+/** The signed-in staff member's own language ('default' = follow the restaurant). */
+export async function setMyLanguage(
+  choice: "en" | "bn" | "default",
+): Promise<{ error?: string }> {
+  if (choice !== "en" && choice !== "bn" && choice !== "default")
+    return { error: "Choose English or Bangla" };
+  await requireStaff();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_my_language", {
+    // null clears the personal choice; the generated type for this argument does not allow null.
+    p_lang: (choice === "default" ? null : choice) as string,
+  });
+  if (error) return { error: fail("set language", error) };
+  // The login page shows the same language after logging out.
+  if (choice !== "default")
+    (await cookies()).set(STAFF_LANG_COOKIE, choice, LANG_COOKIE_OPTIONS);
+  revalidatePath("/app", "layout");
+  return {};
 }

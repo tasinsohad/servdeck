@@ -6,6 +6,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import type { Database } from '@/lib/supabase/database.types'
 import { Field } from '@/components/field'
 import { FormMessage } from '@/components/form-message'
+import { useT } from '@/components/staff-text'
 import { parseRecoveryHash, type RecoveryTarget } from '@/lib/auth/recovery'
 import { setNewPassword, type RecoveryState } from './actions'
 
@@ -21,6 +22,7 @@ function recoveryClient() {
 }
 
 export function RecoveryForm({ next }: { next: RecoveryTarget }) {
+  const t = useT()
   const [status, setStatus] = useState<Status>('checking')
   const [state, formAction, pending] = useActionState<RecoveryState, FormData>(setNewPassword.bind(null, next), {})
 
@@ -45,29 +47,29 @@ export function RecoveryForm({ next }: { next: RecoveryTarget }) {
     }
   }, [])
 
-  if (status === 'checking') return <p role="status" className="text-sm text-neutral-600">Checking your link…</p>
+  if (status === 'checking') return <p role="status" className="text-sm text-neutral-600">{t.auth.checkingLink}</p>
   if (status === 'invalid') {
     return (
       <div className="space-y-3">
         <p role="alert" className="text-sm text-red-700">
-          This link has expired or was already used. Ask for a new password-reset email.
+          {t.auth.linkExpired}
         </p>
         <Link
           href={next === '/admin' ? '/admin/login' : '/login'}
           className="inline-block text-sm font-medium text-brand underline-offset-4 hover:underline"
         >
-          Back to log in
+          {t.auth.backToLogIn}
         </Link>
       </div>
     )
   }
   return (
-    <form action={formAction} aria-label="New password" className="space-y-4">
-      <Field label="New password" name="password" type="password" autoComplete="new-password" required />
-      <Field label="Confirm new password" name="confirm" type="password" autoComplete="new-password" required />
+    <form action={formAction} aria-label={t.auth.newPasswordForm} className="space-y-4">
+      <Field label={t.auth.newPassword} name="password" type="password" autoComplete="new-password" required />
+      <Field label={t.auth.confirmPassword} name="confirm" type="password" autoComplete="new-password" required />
       {state.needsCode && (
         <Field
-          label="6-digit code"
+          label={t.auth.sixDigitCode}
           name="code"
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -77,7 +79,7 @@ export function RecoveryForm({ next }: { next: RecoveryTarget }) {
         />
       )}
       <FormMessage state={state} />
-      <button disabled={pending} className="btn w-full">Save password</button>
+      <button disabled={pending} className="btn w-full">{t.auth.savePassword}</button>
     </form>
   )
 }

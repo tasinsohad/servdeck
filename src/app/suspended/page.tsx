@@ -1,12 +1,16 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { AuthShell } from '@/components/auth-shell'
+import { AuthLanguageSwitch } from '@/components/auth-language-switch'
+import { StaffTextProvider } from '@/components/staff-text'
 import { getCurrentStaff } from '@/lib/auth/staff'
+import { staffText } from '@/lib/i18n/staff'
+import { getAuthPageLang } from '@/lib/i18n/staff-server'
 import { signOut } from '@/app/app/actions'
 
-export const metadata: Metadata = {
-  title: 'Restaurant unavailable',
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = staffText(await getAuthPageLang())
+  return { title: t.auth.restaurantUnavailable, robots: { index: false, follow: false } }
 }
 
 /** Where requireStaff() sends staff of a suspended or closed restaurant. Never shows the admin's reason. */
@@ -15,17 +19,19 @@ export default async function SuspendedPage() {
   if (!staff) redirect('/login')
   if (staff.restaurantStatus === 'active') redirect('/app')
   const closed = staff.restaurantStatus === 'closed'
+  const lang = await getAuthPageLang()
+  const t = staffText(lang)
   return (
-    <AuthShell title={closed ? "This restaurant's account is closed" : 'This restaurant is suspended'} subtitle={staff.restaurantName}>
-      <p className="text-sm text-neutral-600">
-        {closed
-          ? 'Servdeck is no longer available for this restaurant.'
-          : "Servdeck is paused for this restaurant, so staff can't use the app or take orders right now."}{' '}
-        The restaurant owner can contact Servdeck support to find out more.
-      </p>
-      <form action={signOut} className="mt-6">
-        <button className="btn-secondary w-full">Log out</button>
-      </form>
-    </AuthShell>
+    <StaffTextProvider lang={lang}>
+      <AuthShell title={closed ? t.auth.closedTitle : t.auth.suspendedTitle} subtitle={staff.restaurantName}>
+        <AuthLanguageSwitch lang={lang} />
+        <p className="text-sm text-neutral-600">
+          {closed ? t.auth.closedBody : t.auth.suspendedBody} {t.auth.contactSupport}
+        </p>
+        <form action={signOut} className="mt-6">
+          <button className="btn-secondary w-full">{t.auth.logOut}</button>
+        </form>
+      </AuthShell>
+    </StaffTextProvider>
   )
 }

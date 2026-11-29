@@ -10,6 +10,7 @@ import { staffText } from '@/lib/i18n/staff'
 import { AnnouncementBanner } from './announcement-banner'
 import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
+import { LanguageMenu } from './language-menu'
 import { GateRedirect } from './gate-redirect'
 import { OnShiftToggle } from './on-shift-toggle'
 import { StaffNav, type NavKey } from './staff-nav'
@@ -36,6 +37,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <p className="mb-6 mt-1 text-neutral-600">
           {t.account.setPasswordIntro(staff.name)}
         </p>
+        <div className="mb-4"><LanguageMenu personal={staff.personalLang} restaurantDefault={staff.restaurantLang} /></div>
         <ChangePasswordForm />
         <form action={signOut} className="mt-4 text-center">
           <button className="text-sm underline">{t.nav.logOut}</button>
@@ -91,6 +93,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <span>{staff.name} · {t.common.roles[staff.role]}</span>
         </span>
         {staff.role === 'waiter' && <OnShiftToggle onShift={staff.onShift} />}
+        <LanguageMenu personal={staff.personalLang} restaurantDefault={staff.restaurantLang} />
         <form action={signOut}>
           <button className="btn-secondary">
             <LogOutIcon />
