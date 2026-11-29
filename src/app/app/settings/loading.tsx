@@ -1,8 +1,9 @@
-import { Bone, LoadingShell } from '@/components/skeleton'
+import { Bone } from '@/components/skeleton'
+import { StaffLoadingShell } from '@/components/staff-loading-shell'
 
 export default function SettingsLoading() {
   return (
-    <LoadingShell className="max-w-3xl space-y-6">
+    <StaffLoadingShell className="max-w-3xl space-y-6">
       <div className="space-y-2">
         <Bone className="h-3.5 w-20" />
         <Bone className="h-8 w-28" />
@@ -20,6 +21,6 @@ export default function SettingsLoading() {
         <Bone className="h-24 w-24 rounded-lg" />
         <Bone className="h-10 w-32 rounded-lg" />
       </div>
-    </LoadingShell>
+    </StaffLoadingShell>
   )
 }

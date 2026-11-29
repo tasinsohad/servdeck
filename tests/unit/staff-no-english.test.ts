@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { findEnglish } from './helpers/staff-text-scanner'
 
@@ -86,6 +86,7 @@ const GUARDED: string[] = [
   'src/app/app/staff/loading.tsx',
   'src/app/app/settings/logo-form.tsx',
   'src/app/app/change-password-form.tsx',
+  'src/components/staff-loading-shell.tsx',
 ]
 
 function findings(file: string): string[] {
@@ -98,5 +99,32 @@ describe('staff screens have no hard-coded English', () => {
   })
   it.each(GUARDED.map((file) => [file]))('%s', (file) => {
     expect(findings(file)).toEqual([])
+  })
+})
+
+// Files inside the staff folders that are deliberately not guarded, with the reason.
+const EXCEPTIONS: Record<string, string> = {}
+
+function tsxFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
+    const path = `${dir}/${entry.name}`
+    if (entry.isDirectory()) out.push(...tsxFiles(path))
+    else if (entry.name.endsWith('.tsx')) out.push(path)
+  }
+  return out
+}
+
+describe('the guarded list is complete', () => {
+  const folders = ['src/app/app', 'src/app/login', 'src/app/signup', 'src/app/auth', 'src/app/suspended']
+  const all = folders.flatMap(tsxFiles)
+  it('finds the staff files', () => {
+    expect(all.length).toBeGreaterThan(40)
+  })
+  it.each(all.map((file) => [file]))('%s is guarded or an explicit exception', (file) => {
+    expect(GUARDED.includes(file) || file in EXCEPTIONS).toBe(true)
+  })
+  it('lists no file that does not exist', () => {
+    for (const file of GUARDED) expect(() => readFileSync(join(process.cwd(), file))).not.toThrow()
   })
 })

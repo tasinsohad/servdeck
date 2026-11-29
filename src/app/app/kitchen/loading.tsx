@@ -1,4 +1,4 @@
-import { LoadingShell } from '@/components/skeleton'
+import { StaffLoadingShell } from '@/components/staff-loading-shell'
 
 function DarkBone({ className = '' }: { className?: string }) {
   return <div aria-hidden className={`animate-pulse rounded-md bg-slate-800 motion-reduce:animate-none ${className}`} />
@@ -6,7 +6,7 @@ function DarkBone({ className = '' }: { className?: string }) {
 
 export default function KitchenLoading() {
   return (
-    <LoadingShell className="space-y-6 rounded-xl bg-[#0B1220] p-4 sm:p-6">
+    <StaffLoadingShell className="space-y-6 rounded-xl bg-[#0B1220] p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1F2937] pb-4">
         <DarkBone className="h-8 w-36" />
         <div className="flex gap-3">
@@ -27,6 +27,6 @@ export default function KitchenLoading() {
           </div>
         ))}
       </div>
-    </LoadingShell>
+    </StaffLoadingShell>
   )
 }

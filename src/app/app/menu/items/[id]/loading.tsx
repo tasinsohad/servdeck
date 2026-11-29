@@ -1,8 +1,9 @@
-import { Bone, LoadingShell } from '@/components/skeleton'
+import { Bone } from '@/components/skeleton'
+import { StaffLoadingShell } from '@/components/staff-loading-shell'
 
 export default function DishEditorLoading() {
   return (
-    <LoadingShell className="max-w-3xl space-y-6">
+    <StaffLoadingShell className="max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <Bone className="h-3.5 w-24" />
@@ -19,6 +20,6 @@ export default function DishEditorLoading() {
           <Bone className="h-10 w-32 rounded-lg" />
         </div>
       ))}
-    </LoadingShell>
+    </StaffLoadingShell>
   )
 }
