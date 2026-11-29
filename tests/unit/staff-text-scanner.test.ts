@@ -32,6 +32,9 @@ describe('findEnglish ignores', () => {
     ['language and role codes', "const l = 'en' as const; const m = 'bn'; role === 'manager'"],
     ['generics and calls', 'const [a, setA] = useState<Foo>(bar)'],
     ['arrow functions in JSX props', '<button onClick={() => setOpen(true)}>{t.a}</button>'],
+    ['typed props destructuring', 'export function Foo({ a, b }: Props) {\n  return <p>{t.x}</p>\n}'],
+    ['object then return', 'const x = { a: 1 }\nreturn (<div>{t.y}</div>)'],
+    ['template literal object', 'const o = { title: `${a}`,\n body: `${b}` }'],
     ['ternaries between tags', '<p>{a}</p>{ok ? <b /> : null}<i />'],
   ])('%s', (_name, source) => {
     expect(findEnglish(source)).toEqual([])

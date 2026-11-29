@@ -22,8 +22,28 @@ function looksLikeCode(text: string): boolean {
     /\s\?\s/.test(text) ||
     /\w\(/.test(text) ||
     /^\s*[()]/.test(text) ||
-    /^\s*(?:else|catch|finally|while|return|const|let|var|function|if|for)\b/.test(text)
+    /^\s*(?:else|catch|finally|while|return|const|let|var|function|if|for|export)\b/.test(text) ||
+    /^\s*:\s*\w+\)/.test(text) ||
+    text.includes('`') ||
+    /\n\s*(?:return|const|let|var|if|export|function)\b/.test(text) ||
+    (text.match(/\(/g) ?? []).length !== (text.match(/\)/g) ?? []).length
   )
+}
+
+// True when the `}` at `index` closes a JSX expression container ({t.x} between tags), not a code block or object.
+function closesJsxContainer(code: string, index: number): boolean {
+  let depth = 0
+  for (let i = index; i >= 0; i--) {
+    if (code[i] === '}') depth++
+    else if (code[i] === '{' && --depth === 0) {
+      const before = code.slice(0, i).trimEnd()
+      const last = before[before.length - 1]
+      if (last === '>') return before[before.length - 2] !== '='
+      if (last === '}') return closesJsxContainer(code, before.length - 1)
+      return /[A-Za-z]$/.test(before) && !/\b(?:else|try|finally|return|do)$/.test(before) && !/\)\s*$/.test(before)
+    }
+  }
+  return false
 }
 
 /** Returns every piece of hard-coded English found in a staff screen's source (empty when it is clean). */
@@ -40,6 +60,7 @@ export function findEnglish(source: string): string[] {
     const text = match[2].trim()
     const before = code[(match.index ?? 0) - 1]
     if (match[1] === '>' && (before === '=' || before === '-')) continue // => and ->
+    if (match[1] === '}' && !closesJsxContainer(code, match.index ?? 0)) continue
     if (!text || NON_WORD_TEXT.test(text) || looksLikeCode(match[2])) continue
     found.push(text)
   }
