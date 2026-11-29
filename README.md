@@ -86,6 +86,19 @@ QR codes on the Tables page are built from the address you opened the app on, so
 - Who gets a push: new help calls and escalations go to active **waiters on shift**, or to every active **manager** when no waiter is on shift; "order ready" and "new table to confirm" go to waiters on shift only. Waiters switch **On shift** in the header; managers see each waiter's shift and push status on **Staff** and **Overview**.
 - Push subscriptions are saved per phone through `save_push_subscription` (own rows only). Endpoints and keys are read only by the server; subscriptions a push service reports as gone (404/410) are deleted.
 
+## Staff screens in Bangla
+
+Every staff screen, message and push notification is available in English and Bangla (`src/lib/i18n/staff/`, one
+English and one Bangla file per area; the Bangla files are typed against the English ones). Each staff member picks
+their language from **Language** at the top (saved to their account); "Restaurant default" follows **Settings →
+Staff screens default to**. The login, sign-up and password pages have their own English / বাংলা switch, remembered
+on that phone. Numbers use English digits. The customer menu and the admin panel are unchanged.
+
+Adding a text: put it in the area's English file and its Bangla twin (`tsc` fails if one is missing). Server
+messages stay English in the actions and are translated where they are shown (`src/lib/i18n/staff/messages.ts`);
+`tests/unit/staff-messages.test.ts` fails when a message has no Bangla, and `tests/unit/staff-no-english.test.ts`
+fails when a staff screen has English written into it. Have a native speaker review the Bangla files before launch.
+
 ## Installing the staff app (PWA)
 
 - `/manifest.webmanifest` and `public/sw.js` make `/app` installable. Waiters open **Live tables**, follow **Phone setup** to add Servdeck to the home screen, then tap **Enable notifications**. App icons are drawn by `node scripts/make-icons.mjs`.
