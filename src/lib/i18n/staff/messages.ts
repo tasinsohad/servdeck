@@ -116,6 +116,8 @@ const BN: Record<string, string> = {
   'Enter a discount like 10 or 12.5 (up to 100 %)': 'ছাড় লিখুন, যেমন 10 বা 12.5 (সর্বোচ্চ 100 %)',
   'Enter a discount amount like 50 or 50.50': 'ছাড়ের পরিমাণ লিখুন, যেমন 50 বা 50.50',
   'Enter a reason of 3 to 140 characters': '3 থেকে 140 অক্ষরের মধ্যে একটি কারণ লিখুন',
+  'Only a manager can close a table that has orders without payment':
+    'অর্ডার থাকা টেবিল শুধু ম্যানেজার পেমেন্ট ছাড়া বন্ধ করতে পারবেন',
 
   // Staff accounts
   'Staff member not found': 'স্টাফ সদস্যকে খুঁজে পাওয়া যায়নি',

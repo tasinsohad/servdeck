@@ -16,6 +16,8 @@ vi.mock('next/cache', () => ({
   },
   revalidateTag: () => {},
 }))
+vi.mock('next/server', () => ({ after: () => {} }))
+vi.mock('@/lib/push/notify', () => ({ notifyOrderReady: async () => {} }))
 vi.mock('@/lib/auth/staff', () => ({
   requireStaff: async () => ({ staffId: 's1', restaurantId: '0b0b0b0b-0000-4000-8000-000000000001', role: state.role }),
 }))
@@ -29,6 +31,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 
 import { loadBill, payBill, setDiscount } from '@/app/app/bills/actions'
+import { closeWalkout } from '@/app/app/orders/actions'
 import { parseDiscountValue, parsePaymentAmount, parsePercent } from '@/lib/bill/schemas'
 import { computeBill } from '@/lib/bill/compute'
 
@@ -232,5 +235,28 @@ describe('the panel\'s typing helpers', () => {
     expect(computeBill(PREVIEW.subtotal, PREVIEW.terms, draft)).toEqual({ subtotal: 37000, discount: 3700, service: 0, vat: 0, total: 33300 })
     expect(parseDiscountValue('amount', '50')).toEqual({ kind: 'amount', poisha: 5000 })
     expect(parseDiscountValue('amount', 'x')).toBeNull()
+  })
+})
+
+describe('closeWalkout', () => {
+  it("is for managers only: a waiter gets the message and the RPC isn't called", async () => {
+    const result = await closeWalkout(TAB, {}, form({ reason: 'Guests left' }))
+    expect(result.error).toBe('Only a manager can close a table that has orders without payment')
+    expect(state.rpc).toEqual([])
+  })
+  it('needs a reason of 3 to 140 characters', async () => {
+    state.role = 'manager'
+    const result = await closeWalkout(TAB, {}, form({ reason: ' ab ' }))
+    expect(result).toMatchObject({ error: 'Enter a reason of 3 to 140 characters', values: { reason: ' ab ' } })
+    expect(state.rpc).toEqual([])
+  })
+  it('sends the trimmed reason and maps refusals', async () => {
+    state.role = 'manager'
+    expect(await closeWalkout(TAB, {}, form({ reason: '  Guests left  ' }))).toEqual({})
+    expect(state.rpc).toEqual([{ fn: 'close_session_walkout', args: { p_session_id: TAB, p_reason: 'Guests left' } }])
+    state.rpcResult.close_session_walkout = { data: null, error: { message: 'tab_has_active_orders' } }
+    expect((await closeWalkout(TAB, {}, form({ reason: 'Guests left' }))).error).toBe(
+      'Serve or reject every order before closing the table.',
+    )
   })
 })

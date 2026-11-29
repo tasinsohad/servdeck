@@ -71,6 +71,7 @@ export const bill: StaffText['bill'] = {
   discountValueAmount: 'ছাড় (৳)',
   discountReasonLabel: 'কারণ',
   discountReasonHint: '3 থেকে 140 অক্ষর, যেমন "নিয়মিত অতিথি"।',
+  discountTooLarge: 'ছাড় বিলের চেয়ে বেশি হয়ে গেছে',
   applyDiscount: 'ছাড় দিন',
   payments: 'পেমেন্ট',
   paymentLabel: (n: number) => `পেমেন্ট ${n}`,

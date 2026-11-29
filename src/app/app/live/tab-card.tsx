@@ -5,11 +5,13 @@ import { ChevronDownIcon } from '@/components/icons'
 import { useT } from '@/components/staff-text'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
+import { DialogBody, DialogFooter, FormDialog, useDialogTrigger } from '@/components/form-dialog'
+import { Field } from '@/components/field'
 import type { FormState } from '@/lib/forms'
 import { formatTaka } from '@/lib/money'
 import type { OpenTab, TabOrder } from '@/lib/orders/schemas'
 import { canCloseTab, formatOrderNo, hasPayableOrders, tabTotal } from '@/lib/orders/status'
-import { closeTabUnpaid, confirmOrder, markOrderServed } from '../orders/actions'
+import { closeTabUnpaid, closeWalkout, confirmOrder, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
@@ -24,7 +26,7 @@ function reduceTabOrders(state: OptimisticOrder[], action: OrderOptimisticAction
 }
 
 /** One open table: its rounds, what needs doing, the bill and "Take payment" (the bill panel). */
-export function TabCard({ tab }: { tab: OpenTab }) {
+export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: boolean }) {
   const t = useT()
   const openBill = useOpenBill()
   const [unpaidState, unpaidAction, closingUnpaid] = useActionState<FormState, FormData>(
@@ -110,15 +112,19 @@ export function TabCard({ tab }: { tab: OpenTab }) {
       ))}
       {orders.length === 0 && <p className="text-sm text-neutral-500">{t.live.noOrders}</p>}
       {payable ? (
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          disabled={!closable || hasOptimistic || !openBill}
-          onClick={(event) => openBill?.(tab, event.currentTarget)}
-          className="btn min-h-11 w-full sm:w-auto"
-        >
-          {t.live.takePayment}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!closable || hasOptimistic || !openBill}
+            onClick={(event) => openBill?.(tab, event.currentTarget)}
+            className="btn min-h-11 w-full sm:w-auto"
+          >
+            {t.live.takePayment}
+          </button>
+          {/* Walk-outs: only a manager closes a table with served orders without payment. */}
+          {isManager && closable && <WalkoutClose tabId={tab.id} tableLabel={tab.tableLabel} disabled={hasOptimistic} />}
+        </div>
       ) : (
         <form action={unpaidAction}>
           <ConfirmSubmit
@@ -136,6 +142,52 @@ export function TabCard({ tab }: { tab: OpenTab }) {
       {!payable && <FormMessage state={unpaidState} />}
       </div>
     </section>
+  )
+}
+
+/** "Close without payment" for a served tab (guests left without paying): a manager gives a reason; no bill. */
+function WalkoutClose({ tabId, tableLabel, disabled }: { tabId: string; tableLabel: string; disabled: boolean }) {
+  const t = useT()
+  const dialog = useDialogTrigger()
+  const [state, action, closing] = useActionState<FormState, FormData>(closeWalkout.bind(null, tabId), {})
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        disabled={disabled}
+        onClick={(event) => dialog.show(event.currentTarget)}
+        className="btn-secondary min-h-11 w-full sm:w-auto"
+      >
+        {t.live.closeWithoutPayment}
+      </button>
+      {dialog.open && (
+        <FormDialog title={t.live.walkoutTitle(tableLabel)} description={t.live.walkoutHint} onClose={dialog.close} opener={dialog.opener}>
+          <form action={action} className="flex min-h-0 flex-1 flex-col">
+            <DialogBody>
+              <Field
+                label={t.live.walkoutReason}
+                name="reason"
+                required
+                minLength={3}
+                maxLength={140}
+                autoComplete="off"
+                defaultValue={state.values?.reason ?? ''}
+              />
+              <p className="text-sm text-muted">{t.live.walkoutReasonHint}</p>
+            </DialogBody>
+            <DialogFooter message={<FormMessage state={state} />}>
+              <button type="button" onClick={dialog.close} className="btn-secondary min-h-11">
+                {t.common.cancel}
+              </button>
+              <button type="submit" disabled={closing} className="btn-danger min-h-11">
+                {t.live.closeWithoutPayment}
+              </button>
+            </DialogFooter>
+          </form>
+        </FormDialog>
+      )}
+    </>
   )
 }
 

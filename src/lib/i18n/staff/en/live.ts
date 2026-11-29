@@ -48,6 +48,10 @@ export const live = {
   noOrders: 'No orders yet.',
   closeUnpaidConfirm: (table: string) => `Close Table ${table} without payment? Nothing on it is to be paid for.`,
   closeWithoutPayment: 'Close without payment',
+  walkoutTitle: (table: string) => `Close Table ${table} without payment?`,
+  walkoutHint: 'For guests who left without paying. No bill is made; the table counts as closed without payment.',
+  walkoutReason: 'Reason',
+  walkoutReasonHint: '3 to 140 characters, for example "Guests left without paying".',
   serveFirst: 'Serve or reject every order before closing the table.',
   reason: (text: string) => `Reason: ${text}`,
   // Phone setup

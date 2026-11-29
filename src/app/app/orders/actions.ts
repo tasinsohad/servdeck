@@ -6,12 +6,11 @@ import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { fail, parseId } from '@/lib/actions'
 import { firstIssue, formValues, type FormState, type FormValues } from '@/lib/forms'
-import { staffOrderError } from '@/lib/orders/errors'
+import { TAB_NOT_FOUND, WALKOUT_REASON_MESSAGE, staffOrderError } from '@/lib/orders/errors'
 import { notifyOrderReady } from '@/lib/push/notify'
 import { etaSchema, rejectReasonSchema } from '@/lib/orders/schemas'
 
 const ORDER_NOT_FOUND = 'Order not found. It may have been removed.'
-const TAB_NOT_FOUND = 'Table not found. It may already be closed.'
 
 type RpcCall = PromiseLike<{ error: { code?: string; message: string } | null }>
 
@@ -91,4 +90,23 @@ export async function closeTabUnpaid(sessionId: string, _prev: FormState, _form:
   if (!id) return { error: TAB_NOT_FOUND }
   const supabase = await createClient()
   return transition('close tab without payment', supabase.rpc('close_session_unpaid', { p_session_id: id }))
+}
+
+/**
+ * A walk-out (managers): guests ate and left without paying. Closes a tab whose orders are all served or rejected,
+ * unpaid and with a reason; no bill is made.
+ */
+export async function closeWalkout(sessionId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff(['waiter', 'manager'])
+  if (staff.role !== 'manager') return { error: 'Only a manager can close a table that has orders without payment' }
+  const id = parseId(sessionId)
+  if (!id) return { error: TAB_NOT_FOUND }
+  const reason = String(form.get('reason') ?? '').trim()
+  if (reason.length < 3 || reason.length > 140) return { error: WALKOUT_REASON_MESSAGE, values: formValues(form) }
+  const supabase = await createClient()
+  return transition(
+    'close walk-out',
+    supabase.rpc('close_session_walkout', { p_session_id: id, p_reason: reason }),
+    formValues(form),
+  )
 }

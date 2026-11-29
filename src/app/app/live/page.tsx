@@ -83,7 +83,7 @@ export default async function LiveTablesPage() {
         ) : (
           <div className="grid items-start gap-3 md:grid-cols-2">
             {sorted.map((tab) => (
-              <TabCard key={tab.id} tab={tab} />
+              <TabCard key={tab.id} tab={tab} isManager={staff.role === 'manager'} />
             ))}
           </div>
         )}

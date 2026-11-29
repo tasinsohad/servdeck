@@ -70,6 +70,7 @@ export const bill = {
   discountValueAmount: 'Discount (৳)',
   discountReasonLabel: 'Reason',
   discountReasonHint: '3 to 140 characters, for example "Regular guest".',
+  discountTooLarge: 'The discount is larger than the bill',
   applyDiscount: 'Apply discount',
   payments: 'Payments',
   paymentLabel: (n: number) => `Payment ${n}`,

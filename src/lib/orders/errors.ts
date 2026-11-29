@@ -38,10 +38,13 @@ export function placeOrderRpcFailure(
   return Object.hasOwn(PLACE_ORDER_ERRORS, error.message) ? { error: PLACE_ORDER_ERRORS[error.message] } : null
 }
 
+export const TAB_NOT_FOUND = 'Table not found. It may already be closed.'
+export const WALKOUT_REASON_MESSAGE = 'Enter a reason of 3 to 140 characters'
+
 // The staff RPCs raise these messages.
 const STAFF_ERRORS: Record<string, string> = {
   order_not_found: 'Order not found. It may have been removed.',
-  tab_not_found: 'Table not found. It may already be closed.',
+  tab_not_found: TAB_NOT_FOUND,
   item_not_found: 'Dish not found. It may have been deleted.',
   not_allowed: "Your role can't do that.",
   restaurant_inactive: "This restaurant's account is suspended. Ask the owner to contact Servdeck support.",
@@ -52,6 +55,7 @@ const STAFF_ERRORS: Record<string, string> = {
   tab_has_payable_orders: 'This table has orders to pay. Use "Take payment".',
   invalid_eta: 'Wait time must be 1–180 whole minutes',
   invalid_reason: 'Enter a reason of up to 140 characters',
+  invalid_walkout_reason: WALKOUT_REASON_MESSAGE,
   invalid_availability: 'Choose sold out or back in stock',
   call_not_found: 'Call not found. It may already be finished.',
   call_not_open: 'This call was already taken or finished.',

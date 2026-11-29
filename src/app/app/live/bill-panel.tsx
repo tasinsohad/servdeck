@@ -29,6 +29,7 @@ import {
   type BillPreview,
 } from '@/lib/bill/schemas'
 import type { FormState } from '@/lib/forms'
+import { GENERIC_ERROR } from '@/lib/actions'
 import type { OpenTab } from '@/lib/orders/schemas'
 import { loadBill, payBill, setDiscount } from '../bills/actions'
 
@@ -95,15 +96,21 @@ function BillPanel({
   useEffect(() => {
     if (paid) return
     let cancelled = false
-    loadBill(tab.id).then((result) => {
-      if (cancelled) return
-      if (result.ok) {
-        setPreview(result.preview)
-        setLoadError(null)
-      } else {
-        setLoadError(result.error)
-      }
-    })
+    loadBill(tab.id).then(
+      (result) => {
+        if (cancelled) return
+        if (result.ok) {
+          setPreview(result.preview)
+          setLoadError(null)
+        } else {
+          setLoadError(result.error)
+        }
+      },
+      // Offline or the server action failed: say so, with Try again.
+      () => {
+        if (!cancelled) setLoadError(GENERIC_ERROR)
+      },
+    )
     return () => {
       cancelled = true
     }
@@ -126,6 +133,8 @@ function BillPanel({
     {},
   )
   const draft = discountOpen && preview ? parseDiscountValue(kind, value) : null
+  // The server refuses a ৳ discount above the subtotal (computeBill would cap it): say so while typing.
+  const tooLarge = !!preview && draft?.kind === 'amount' && draft.poisha > preview.subtotal
   const figures: BillFigures | null = preview
     ? draft
       ? computeBill(preview.subtotal, preview.terms, draft)
@@ -183,9 +192,14 @@ function BillPanel({
       }
     })
     startPaying(async () => {
-      const result = await payBill(tab.id, { requestId, payments })
-      if (result.ok) setPaid({ billNo: result.billNo, total: result.total })
-      else setPayError(result.error)
+      try {
+        const result = await payBill(tab.id, { requestId, payments })
+        if (result.ok) setPaid({ billNo: result.billNo, total: result.total })
+        else setPayError(result.error)
+      } catch {
+        // The bill may or may not have been made: a retry sends the same request id, so it can't be paid twice.
+        setPayError(GENERIC_ERROR)
+      }
     })
   }
 
@@ -269,12 +283,17 @@ function BillPanel({
                       onChange={(event) => setReason(event.target.value)}
                     />
                     <p className="text-sm text-muted">{t.bill.discountReasonHint}</p>
+                    {tooLarge && (
+                      <p role="alert" className="text-sm font-medium text-red-700">
+                        {t.bill.discountTooLarge}
+                      </p>
+                    )}
                     <FormMessage state={discountState} />
                     <div className="flex flex-wrap justify-end gap-2">
                       <button type="button" onClick={() => setDiscountOpen(false)} className="btn-secondary min-h-10">
                         {t.common.cancel}
                       </button>
-                      <button type="submit" disabled={savingDiscount} className="btn min-h-10">
+                      <button type="submit" disabled={savingDiscount || tooLarge} className="btn min-h-10">
                         {t.bill.applyDiscount}
                       </button>
                     </div>

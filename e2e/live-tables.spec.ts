@@ -183,3 +183,42 @@ test('a double tap on Pay & close makes one bill: the next table gets the next n
   await expect(waiter.getByRole('region', { name: 'Table T2', exact: true })).toHaveCount(0)
   expect(await payTable(waiter, 'T1')).toBe(3)
 })
+
+test('a manager closes a served table as a walk-out with a reason; a waiter cannot; the table is free again', async ({ page }) => {
+  await openLiveScreen(kitchen, '/app/kitchen')
+  await openLiveScreen(waiter, '/app/live')
+  await orderDishes(page, tables[2], ['Fish Curry'])
+  const ticket = kitchen.getByRole('region', { name: 'New orders' }).getByRole('article', { name: 'Table T3, round 1' })
+  await expect(ticket).toBeVisible({ timeout: 15_000 })
+  await ticket.getByRole('button', { name: 'Accept', exact: true }).click()
+  await kitchen
+    .getByRole('region', { name: 'Preparing' })
+    .getByRole('article', { name: 'Table T3, round 1' })
+    .getByRole('button', { name: 'Mark ready' })
+    .click()
+  const waiterCard = waiter.getByRole('region', { name: 'Table T3', exact: true })
+  const round = waiterCard.getByRole('article', { name: 'Round 1' })
+  await expect(round).toContainText('Ready', { timeout: 15_000 })
+  await round.getByRole('button', { name: 'Mark served' }).click()
+  await expect(round).toContainText('Served')
+
+  // A waiter can only take payment for a served table.
+  await expect(waiterCard.getByRole('button', { name: 'Take payment' })).toBeEnabled()
+  await expect(waiterCard.getByRole('button', { name: 'Close without payment' })).toHaveCount(0)
+
+  // The guests left without paying: a manager closes it with a reason.
+  await openLiveScreen(manager, '/app/live')
+  const card = manager.getByRole('region', { name: 'Table T3', exact: true })
+  await card.getByRole('button', { name: 'Close without payment' }).click()
+  const dialog = manager.getByRole('dialog', { name: 'Close Table T3 without payment?' })
+  await dialog.getByLabel('Reason').fill('Guests left without paying')
+  await dialog.getByRole('button', { name: 'Close without payment' }).click()
+  await expect(card).toHaveCount(0)
+  await expect(waiterCard).toHaveCount(0, { timeout: 15_000 })
+
+  // The table is free: the next order opens a new tab with only its own amount.
+  await orderDishes(page, tables[2], ['Mango Lassi'])
+  await expect(page.getByRole('region', { name: /^Round \d+$/ })).toHaveCount(1)
+  await expect(page.getByText('Total so far: ৳ 120')).toBeVisible()
+  await expect(waiter.getByRole('region', { name: 'Table T3', exact: true })).toContainText('৳ 120', { timeout: 15_000 })
+})

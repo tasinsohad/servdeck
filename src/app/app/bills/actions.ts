@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { fail, parseId } from '@/lib/actions'
 import { formValues, type FormState } from '@/lib/forms'
 import { MANAGER_ONLY_DISCOUNT, billError } from '@/lib/bill/errors'
+import { TAB_NOT_FOUND } from '@/lib/orders/errors'
 import {
   billPreviewSchema,
   paidBillSchema,
@@ -14,8 +15,6 @@ import {
   type BillPreview,
   type PayInput,
 } from '@/lib/bill/schemas'
-
-const TAB_NOT_FOUND = 'Table not found. It may already be closed.'
 
 type DbError = { code?: string; message: string; details?: string | null }
 
