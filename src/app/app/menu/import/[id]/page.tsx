@@ -3,15 +3,15 @@ import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { parseId } from '@/lib/actions'
 import { requireStaff } from '@/lib/auth/staff'
+import { staffText } from '@/lib/i18n/staff'
+import { translateMessage } from '@/lib/i18n/staff/messages'
 import { countDishes, reviewDraftSchema } from '@/lib/menu-import/draft'
 import { withDefaultTargets } from '@/lib/menu-import/edit'
 import {
   DRAFT_UNREADABLE_CARD,
   addedMessage,
-  dishCountText,
   importErrorMessage,
   isWorking,
-  photosMissedMessage,
 } from '@/lib/menu-import/status'
 import { createClient } from '@/lib/supabase/server'
 import { AlertIcon, CheckIcon, InfoIcon } from '@/components/icons'
@@ -19,12 +19,6 @@ import { PageHeader } from '@/components/page-header'
 import { DiscardImport } from './discard-import'
 import { ImportProgress } from './import-progress'
 import { ReviewEditor } from './review-editor'
-
-const BACK = (
-  <Link href="/app/menu" className="btn-secondary min-h-10">
-    Back to menu
-  </Link>
-)
 
 /** A finished import's one-line outcome with its next step (and, for a draft that can't be opened, Discard). */
 function Outcome({
@@ -58,14 +52,19 @@ function Outcome({
   )
 }
 
-export default async function MenuImportStatusPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>
-  searchParams: Promise<{ photosMissed?: string }>
-}) {
+type Params = Promise<{ id: string }>
+type Search = Promise<{ photosMissed?: string }>
+type PageProps = { params: Params; searchParams: Search }
+
+export default async function MenuImportStatusPage({ params, searchParams }: PageProps) {
   const staff = await requireStaff(['manager'])
+  const t = staffText(staff.lang)
+  const say = (text: string) => translateMessage(staff.lang, text)
+  const BACK = (
+    <Link href="/app/menu" className="btn-secondary min-h-10">
+      {t.menu.backToMenu}
+    </Link>
+  )
   const id = parseId((await params).id)
   const photosMissed = Math.min(500, Math.max(0, Number.parseInt((await searchParams).photosMissed ?? '', 10) || 0))
   if (!id) notFound()
@@ -95,7 +94,7 @@ export default async function MenuImportStatusPage({
   if (isWorking(record.status)) {
     return (
       <section className="max-w-3xl space-y-6">
-        <PageHeader eyebrow="Setup · Menu" title="Import from photo" actions={BACK} />
+        <PageHeader eyebrow={t.menu.setupMenu} title={t.menu.importFromPhoto} actions={BACK} />
         <ImportProgress importId={record.id} photos={record.image_paths.length} />
       </section>
     )
@@ -105,17 +104,17 @@ export default async function MenuImportStatusPage({
     const applied = record.status === 'applied'
     return (
       <section className="max-w-3xl space-y-6">
-        <PageHeader eyebrow="Setup · Menu" title="Import from photo" actions={BACK} />
+        <PageHeader eyebrow={t.menu.setupMenu} title={t.menu.importFromPhoto} actions={BACK} />
         <Outcome
           icon={applied ? <CheckIcon className="h-5 w-5" /> : <InfoIcon className="h-5 w-5" />}
           tone={applied ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-muted'}
-          text={applied ? addedMessage(record.dishes_added ?? 0) : 'This import was discarded.'}
+          text={applied ? say(addedMessage(record.dishes_added ?? 0)) : t.import.wasDiscarded}
           href={applied ? '/app/menu' : '/app/menu/import'}
-          action={applied ? 'Open the menu' : 'Import another menu'}
+          action={applied ? t.import.openTheMenu : t.import.importAnother}
         />
         {applied && photosMissed > 0 && (
           <p role="alert" className="card border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
-            {photosMissedMessage(photosMissed)}
+            {t.import.photosMissed(photosMissed)}
           </p>
         )}
       </section>
@@ -128,13 +127,13 @@ export default async function MenuImportStatusPage({
     const unreadable = record.status === 'ready'
     return (
       <section className="max-w-3xl space-y-6">
-        <PageHeader eyebrow="Setup · Menu" title="Import from photo" actions={BACK} />
+        <PageHeader eyebrow={t.menu.setupMenu} title={t.menu.importFromPhoto} actions={BACK} />
         <Outcome
           icon={<AlertIcon className="h-5 w-5" />}
           tone="bg-red-50 text-red-700"
-          text={unreadable ? DRAFT_UNREADABLE_CARD : importErrorMessage(record.error)}
+          text={say(unreadable ? DRAFT_UNREADABLE_CARD : importErrorMessage(record.error))}
           href="/app/menu/import"
-          action="Try again"
+          action={t.common.tryAgain}
           extra={unreadable ? <DiscardImport importId={record.id} /> : undefined}
         />
       </section>
@@ -145,18 +144,18 @@ export default async function MenuImportStatusPage({
   return (
     <section className="max-w-4xl space-y-6">
       <PageHeader
-        eyebrow="Setup · Menu"
-        title="Check your menu"
-        description={`${dishCountText(countDishes(draft.data), draft.data.categories.length)}. Nothing goes on your menu until you choose Add to menu.`}
+        eyebrow={t.menu.setupMenu}
+        title={t.import.checkYourMenu}
+        description={t.import.checkDescription(countDishes(draft.data), draft.data.categories.length)}
         actions={BACK}
       />
       {draft.data.notes.length > 0 && (
-        <section aria-label="Notes from the menu reader" className="card flex gap-3 p-4 sm:p-6">
+        <section aria-label={t.import.readerNotes} className="card flex gap-3 p-4 sm:p-6">
           <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-mist text-muted">
             <InfoIcon className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-ink">Notes from the menu reader</h2>
+            <h2 className="text-base font-semibold text-ink">{t.import.readerNotes}</h2>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-neutral-700">
               {draft.data.notes.map((note) => (
                 <li key={note}>{note}</li>

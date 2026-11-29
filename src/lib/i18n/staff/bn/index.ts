@@ -4,6 +4,7 @@ import { auth } from './auth'
 import { common } from './common'
 import { kitchen } from './kitchen'
 import { live } from './live'
+import { importScreens } from './import'
 import { menu } from './menu'
 import { nav } from './nav'
 import { orders } from './orders'
@@ -11,4 +12,4 @@ import { overview } from './overview'
 import { push } from './push'
 import { settings } from './settings'
 
-export const staffBn: StaffText = { common, nav, account, auth, settings, push, kitchen, orders, live, overview, menu }
+export const staffBn: StaffText = { common, nav, account, auth, settings, push, kitchen, orders, live, overview, menu, import: importScreens }

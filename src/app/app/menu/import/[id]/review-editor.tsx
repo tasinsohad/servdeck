@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useActionState, useId, useMemo, useRef, useState } from 'react'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
-import { useMessage } from '@/components/staff-text'
+import { useMessage, useT } from '@/components/staff-text'
 import { PhotoPicker } from '@/components/photo-picker'
 import { AlertIcon, CheckIcon, PlusIcon, SparklesIcon, XIcon } from '@/components/icons'
 import type { FormState } from '@/lib/forms'
@@ -32,7 +32,7 @@ import {
   removeGroup,
   removeOption,
 } from '@/lib/menu-import/edit'
-import { fixLinesMessage, flagsMessage, readyMessage } from '@/lib/menu-import/status'
+import { fixLinesMessage } from '@/lib/menu-import/status'
 import { uploadDishPhoto } from '@/app/app/menu/items/[id]/actions'
 import { applyMenuImport, discardMenuImport, type ApplyState } from '../actions'
 
@@ -76,6 +76,7 @@ export function ReviewEditor({
   )
   const issues = useMemo(() => byKey(built.ok ? [] : built.issues), [built])
   const translate = useMessage()
+  const t = useT()
   const flags = countFlags(draft)
   const router = useRouter()
   const [photos, setPhotos] = useState<Record<string, File>>({})
@@ -96,7 +97,7 @@ export function ReviewEditor({
     const waiting = Object.entries(photosNow.current).filter(([key]) => dishIds[key])
     let missed = 0
     for (const [index, [key, file]] of waiting.entries()) {
-      setProgress(`Saving dish photo ${index + 1} of ${waiting.length}…`)
+      setProgress(t.import.savingDishPhoto(index + 1, waiting.length))
       const data = new FormData()
       data.set('photo', file)
       const saved = await uploadDishPhoto(dishIds[key], {}, data).catch(() => ({ error: 'failed' }))
@@ -127,7 +128,7 @@ export function ReviewEditor({
       ))}
 
       <section
-        aria-label="Add to menu"
+        aria-label={t.import.addToMenu}
         className="card sticky z-30 space-y-3 p-4 shadow-lg max-lg:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:p-5 lg:bottom-4"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -135,12 +136,12 @@ export function ReviewEditor({
             {flags > 0 ? (
               <p className="chip border border-amber-200 bg-amber-50 text-amber-800">
                 <AlertIcon className="h-3.5 w-3.5" />
-                {translate(flagsMessage(flags))}
+                {t.import.flagsMessage(flags)}
               </p>
             ) : built.ok ? (
               <p className="flex items-start gap-2 text-sm text-neutral-700">
                 <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                <span>{translate(readyMessage(built.dishes))}</span>
+                <span>{t.import.readyMessage(built.dishes)}</span>
               </p>
             ) : (
               <p className="text-sm font-medium text-red-700">{translate(fixLinesMessage(built.issues.length))}</p>
@@ -150,11 +151,11 @@ export function ReviewEditor({
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <form action={discardAction}>
               <ConfirmSubmit
-                message="Discard this import? Nothing from it is added to your menu."
+                message={t.import.discardConfirm}
                 disabled={discarding || applying}
                 className="btn-danger min-h-11"
               >
-                Discard import
+                {t.import.discardImport}
               </ConfirmSubmit>
             </form>
             <form action={applyAction}>
@@ -162,14 +163,14 @@ export function ReviewEditor({
               <input type="hidden" name="withPhotos" value={photoCount > 0 ? '1' : '0'} />
               <button disabled={!built.ok || applying || discarding} className="btn-action min-h-11">
                 <PlusIcon />
-                Add to menu
+                {t.import.addToMenu}
               </button>
             </form>
           </div>
         </div>
         {photoCount > 0 && !applying && (
           <p className="text-sm text-muted">
-            {photoCount === 1 ? '1 dish photo is' : `${photoCount} dish photos are`} saved with the dishes.
+            {t.import.dishPhotosSaved(photoCount)}
           </p>
         )}
         {progress && (
@@ -197,11 +198,12 @@ function CategoryCard({
   change: Change
   choosePhoto: ChoosePhoto
 }) {
-  const name = category.nameEn || category.nameBn || 'Untitled category'
+  const t = useT()
+  const name = category.nameEn || category.nameBn || t.import.untitledCategory
   const into = existing.find((c) => c.id === category.target)
   const selectId = useId()
   return (
-    <section aria-label={`Imported category ${name}`} className="card overflow-hidden">
+    <section aria-label={t.import.importedCategory(name)} className="card overflow-hidden">
       <div className="flex flex-wrap items-start gap-3 border-b border-line bg-mist/50 px-4 py-4 sm:px-6">
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-base font-semibold text-ink">{name}</h2>
@@ -211,24 +213,24 @@ function CategoryCard({
             </p>
           )}
           <p className="mt-0.5 text-xs text-muted tabular-nums">
-            {category.dishes.length === 1 ? '1 dish' : `${category.dishes.length} dishes`}
+            {t.import.dishCount(category.dishes.length)}
           </p>
         </div>
         <button
           type="button"
-          aria-label={`Remove category: ${name}`}
+          aria-label={t.import.removeCategoryLabel(name)}
           className={REMOVE}
           onClick={() => change((d) => removeCategory(d, category.key))}
         >
           <XIcon className="h-4 w-4" />
-          Remove category
+          {t.import.removeCategory}
         </button>
       </div>
       <div className="space-y-4 p-4 sm:p-6">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor={selectId} className="mb-1.5 block text-sm font-medium text-neutral-700">
-              Add to
+              {t.import.addTo}
             </label>
             <select
               id={selectId}
@@ -239,30 +241,30 @@ function CategoryCard({
                 change((d) => editCategory(d, category.key, { target }))
               }}
             >
-              <option value={NEW_CATEGORY}>A new category</option>
+              <option value={NEW_CATEGORY}>{t.import.newCategory}</option>
               {existing.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nameEn} (on your menu)
+                  {t.import.onYourMenu(c.nameEn)}
                 </option>
               ))}
             </select>
           </div>
           {category.target !== NEW_CATEGORY && (
             <p className="self-end pb-2 text-sm text-neutral-600">
-              These dishes go into {into?.nameEn ?? 'the category you picked'}, after its own dishes.
+              {t.import.goIntoCategory(into?.nameEn ?? null)}
             </p>
           )}
         </div>
         {category.target === NEW_CATEGORY && (
           <div className="grid gap-3 sm:grid-cols-2">
             <TextInput
-              label="Category name in English"
+              label={t.import.categoryNameEn}
               value={category.nameEn}
               auto={category.auto.includes('nameEn')}
               onChange={(nameEn) => change((d) => editCategory(d, category.key, { nameEn }))}
             />
             <TextInput
-              label="Category name in Bangla"
+              label={t.import.categoryNameBn}
               lang="bn"
               value={category.nameBn}
               auto={category.auto.includes('nameBn')}
@@ -292,11 +294,12 @@ function DishCard({
   change: Change
   choosePhoto: ChoosePhoto
 }) {
-  const name = dish.nameEn || dish.nameBn || 'Untitled dish'
+  const t = useT()
+  const name = dish.nameEn || dish.nameBn || t.import.untitledDish
   const edit = (patch: Parameters<typeof editDish>[2]) => change((d) => editDish(d, dish.key, patch))
   return (
     <article
-      aria-label={`Dish ${name}`}
+      aria-label={t.import.dishLabel(name)}
       className={`space-y-4 rounded-lg border border-line bg-white p-4 ${dish.flag ? 'border-l-4 border-l-amber-500' : ''}`}
     >
       <div className="flex flex-wrap items-start gap-2">
@@ -304,42 +307,42 @@ function DishCard({
         {dish.flag && (
           <span className="chip border border-amber-200 bg-amber-50 text-amber-800">
             <AlertIcon className="h-3.5 w-3.5" />
-            Price needs checking
+            {t.import.priceNeedsChecking}
           </span>
         )}
         <button
           type="button"
-          aria-label={`Remove dish: ${name}`}
+          aria-label={t.import.removeDishLabel(name)}
           className={`${REMOVE} -my-2 -mr-2`}
           onClick={() => change((d) => removeDish(d, dish.key))}
         >
           <XIcon className="h-4 w-4" />
-          Remove dish
+          {t.import.removeDish}
         </button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextInput
-          label="Name in English"
+          label={t.import.nameEn}
           value={dish.nameEn}
           auto={dish.auto.includes('nameEn')}
           onChange={(nameEn) => edit({ nameEn })}
         />
         <TextInput
-          label="Name in Bangla"
+          label={t.import.nameBn}
           lang="bn"
           value={dish.nameBn}
           auto={dish.auto.includes('nameBn')}
           onChange={(nameBn) => edit({ nameBn })}
         />
         <TextInput
-          label="Description in English"
+          label={t.import.descriptionEn}
           multiline
           value={dish.descriptionEn}
           auto={dish.auto.includes('descriptionEn')}
           onChange={(descriptionEn) => edit({ descriptionEn })}
         />
         <TextInput
-          label="Description in Bangla"
+          label={t.import.descriptionBn}
           lang="bn"
           multiline
           value={dish.descriptionBn}
@@ -348,7 +351,7 @@ function DishCard({
         />
       </div>
       <PriceInput
-        label="Price (৳)"
+        label={t.import.priceLabel}
         name={name}
         value={dish.price}
         printed={dish.printed}
@@ -358,7 +361,7 @@ function DishCard({
       />
       <Problems messages={issues.get(dish.key)} />
       <PhotoPicker
-        label="Dish photo (optional)"
+        label={t.import.dishPhotoOptional}
         shrink={DISH_PHOTO}
         onChoose={(file) => choosePhoto(dish.key, file)}
       />
@@ -374,40 +377,41 @@ function DishCard({
 }
 
 function GroupEditor({ group, issues, change }: { group: DraftGroup; issues: Issues; change: Change }) {
-  const name = group.nameEn || group.nameBn || 'Untitled group'
+  const t = useT()
+  const name = group.nameEn || group.nameBn || t.import.untitledGroup
   const edit = (patch: Parameters<typeof editGroup>[2]) => change((d) => editGroup(d, group.key, patch))
   return (
-    <div role="group" aria-label={`Option group ${name}`} className="space-y-3 rounded-lg border border-line bg-paper p-3 sm:p-4">
+    <div role="group" aria-label={t.import.optionGroupLabel(name)} className="space-y-3 rounded-lg border border-line bg-paper p-3 sm:p-4">
       <div className="flex flex-wrap items-start gap-2">
         <p className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wide text-neutral-600">
-          Option group · {name}
+          {t.import.optionGroupHeading(name)}
         </p>
         <button
           type="button"
-          aria-label={`Remove group: ${name}`}
+          aria-label={t.import.removeGroupLabel(name)}
           className={`${REMOVE} -my-2 -mr-2`}
           onClick={() => change((d) => removeGroup(d, group.key))}
         >
           <XIcon className="h-4 w-4" />
-          Remove group
+          {t.import.removeGroup}
         </button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_8rem_8rem]">
         <TextInput
-          label="Group name in English"
+          label={t.import.groupNameEn}
           value={group.nameEn}
           auto={group.auto.includes('nameEn')}
           onChange={(nameEn) => edit({ nameEn })}
         />
         <TextInput
-          label="Group name in Bangla"
+          label={t.import.groupNameBn}
           lang="bn"
           value={group.nameBn}
           auto={group.auto.includes('nameBn')}
           onChange={(nameBn) => edit({ nameBn })}
         />
-        <NumberInput label="Minimum choices" value={group.minSelect} onChange={(minSelect) => edit({ minSelect })} />
-        <NumberInput label="Maximum choices" value={group.maxSelect} onChange={(maxSelect) => edit({ maxSelect })} />
+        <NumberInput label={t.import.minChoices} value={group.minSelect} onChange={(minSelect) => edit({ minSelect })} />
+        <NumberInput label={t.import.maxChoices} value={group.maxSelect} onChange={(maxSelect) => edit({ maxSelect })} />
       </div>
       <Problems messages={issues.get(group.key)} />
       <ul className="space-y-2">
@@ -422,23 +426,24 @@ function GroupEditor({ group, issues, change }: { group: DraftGroup; issues: Iss
 }
 
 function OptionRow({ option, issues, change }: { option: DraftOption; issues: Issues; change: Change }) {
-  const name = option.nameEn || option.nameBn || 'Untitled option'
+  const t = useT()
+  const name = option.nameEn || option.nameBn || t.import.untitledOption
   const edit = (patch: Parameters<typeof editOption>[2]) => change((d) => editOption(d, option.key, patch))
   return (
     <div
       role="group"
-      aria-label={`Option ${name}`}
+      aria-label={t.import.optionLabel(name)}
       className={`space-y-3 rounded-lg border border-line bg-white p-3 ${option.flag ? 'border-l-4 border-l-amber-500' : ''}`}
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
         <TextInput
-          label="Option name in English"
+          label={t.import.optionNameEn}
           value={option.nameEn}
           auto={option.auto.includes('nameEn')}
           onChange={(nameEn) => edit({ nameEn })}
         />
         <TextInput
-          label="Option name in Bangla"
+          label={t.import.optionNameBn}
           lang="bn"
           value={option.nameBn}
           auto={option.auto.includes('nameBn')}
@@ -447,17 +452,17 @@ function OptionRow({ option, issues, change }: { option: DraftOption; issues: Is
         <div className="flex items-end sm:col-span-2 lg:col-span-1">
           <button
             type="button"
-            aria-label={`Remove option: ${name}`}
+            aria-label={t.import.removeOptionLabel(name)}
             className={REMOVE}
             onClick={() => change((d) => removeOption(d, option.key))}
           >
             <XIcon className="h-4 w-4" />
-            Remove option
+            {t.import.removeOption}
           </button>
         </div>
       </div>
       <PriceInput
-        label="Extra price (৳)"
+        label={t.import.extraPriceLabel}
         name={name}
         value={option.priceDelta}
         printed={option.printed}
@@ -471,10 +476,11 @@ function OptionRow({ option, issues, change }: { option: DraftOption; issues: Is
 }
 
 function AutoChip() {
+  const t = useT()
   return (
     <span className="chip bg-mist text-neutral-700">
       <SparklesIcon className="h-3 w-3" />
-      Auto-translated
+      {t.import.autoTranslated}
     </span>
   )
 }
@@ -553,6 +559,7 @@ function PriceInput({
   onChange: (value: string) => void
   onConfirm: () => void
 }) {
+  const t = useT()
   const id = useId()
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -571,13 +578,13 @@ function PriceInput({
       </div>
       {printed && (
         <p className="pb-2.5 text-sm text-muted">
-          On the menu: <span className="font-medium text-ink tabular-nums">{printed}</span>
+          {t.import.onTheMenu}<span className="font-medium text-ink tabular-nums">{printed}</span>
         </p>
       )}
       {flag === 'unsure' && (
-        <button type="button" aria-label={`Price is right: ${name}`} className="btn-secondary min-h-10" onClick={onConfirm}>
+        <button type="button" aria-label={t.import.priceIsRightLabel(name)} className="btn-secondary min-h-10" onClick={onConfirm}>
           <CheckIcon className="h-4 w-4 text-brand" />
-          Price is right
+          {t.import.priceIsRight}
         </button>
       )}
     </div>

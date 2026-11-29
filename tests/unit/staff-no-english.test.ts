@@ -61,6 +61,14 @@ const GUARDED: string[] = [
   'src/components/confirm-submit.tsx',
   'src/components/overflow-menu.tsx',
   'src/components/page-header.tsx',
+  'src/app/app/menu/import/page.tsx',
+  'src/app/app/menu/import/loading.tsx',
+  'src/app/app/menu/import/upload-form.tsx',
+  'src/app/app/menu/import/[id]/page.tsx',
+  'src/app/app/menu/import/[id]/loading.tsx',
+  'src/app/app/menu/import/[id]/import-progress.tsx',
+  'src/app/app/menu/import/[id]/review-editor.tsx',
+  'src/app/app/menu/import/[id]/discard-import.tsx',
 ]
 
 function findings(file: string): string[] {

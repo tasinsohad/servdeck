@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AlertIcon, CheckIcon } from '@/components/icons'
+import { useT } from '@/components/staff-text'
 import { POLL_MS, isWorking } from '@/lib/menu-import/status'
 import { pollMenuImport } from '../actions'
 
@@ -21,6 +22,7 @@ function Spinner({ className = 'h-5 w-5' }: { className?: string }) {
  * and refreshes the page once the reader is done. Stops after 10 minutes without an answer.
  */
 export function ImportProgress({ importId, photos }: { importId: string; photos: number }) {
+  const t = useT()
   const router = useRouter()
   const [trouble, setTrouble] = useState(false)
   const [stuck, setStuck] = useState(false)
@@ -67,7 +69,7 @@ export function ImportProgress({ importId, photos }: { importId: string; photos:
   }, [importId, router])
 
   return (
-    <section aria-label="Import progress" className="card overflow-hidden">
+    <section aria-label={t.import.progressLabel} className="card overflow-hidden">
       <div className="flex items-start gap-4 p-4 sm:p-6">
         <span
           aria-hidden
@@ -79,24 +81,24 @@ export function ImportProgress({ importId, photos }: { importId: string; photos:
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           <p role="status" className="text-base font-semibold text-ink">
-            {stuck ? 'Reading your menu took too long.' : 'Reading your menu…'}
+            {stuck ? t.import.tookTooLong : t.import.readingMenu}
           </p>
           {stuck ? (
-            <p className="text-sm text-muted">Start again, perhaps with fewer photos. This try does not count.</p>
+            <p className="text-sm text-muted">{t.import.startAgainText}</p>
           ) : (
             <p className="text-sm text-muted">
-              This usually takes 20 to 60 seconds. You can leave this page; the import keeps going.
+              {t.import.usuallyTakes}
             </p>
           )}
           {trouble && !stuck && (
-            <p className="text-sm text-amber-800">Couldn&apos;t check on the import. Trying again…</p>
+            <p className="text-sm text-amber-800">{t.import.couldntCheck}</p>
           )}
         </div>
       </div>
       {stuck ? (
         <div className="border-t border-line px-4 py-3 sm:px-6">
           <Link href="/app/menu/import" className="btn-action min-h-11">
-            Start again
+            {t.import.startAgain}
           </Link>
         </div>
       ) : (
@@ -104,16 +106,16 @@ export function ImportProgress({ importId, photos }: { importId: string; photos:
           <li className="flex items-center gap-2 bg-white px-4 py-3 sm:px-6">
             <CheckIcon className="h-4 w-4 text-brand" />
             <span className="text-ink tabular-nums">
-              {photos === 1 ? '1 photo uploaded' : `${photos} photos uploaded`}
+              {t.import.photosUploaded(photos)}
             </span>
           </li>
           <li className="flex items-center gap-2 bg-white px-4 py-3 sm:px-6">
             <Spinner className="h-4 w-4 text-brand" />
-            <span className="font-medium text-ink">Reading dishes and prices</span>
+            <span className="font-medium text-ink">{t.import.readingDishesPrices}</span>
           </li>
           <li className="flex items-center gap-2 bg-white px-4 py-3 text-muted sm:px-6">
             <span aria-hidden className="h-4 w-4 rounded-full border-2 border-line" />
-            <span>Ready for you to check</span>
+            <span>{t.import.readyForYouToCheck}</span>
           </li>
         </ol>
       )}

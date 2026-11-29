@@ -45,18 +45,24 @@ export function isWorking(status: ImportStatus): boolean {
   return status === 'pending' || status === 'processing'
 }
 
-const CHIPS: Record<ImportStatus, { label: string; tone: string }> = {
-  pending: { label: 'Reading', tone: 'bg-blue-50 text-blue-700' },
-  processing: { label: 'Reading', tone: 'bg-blue-50 text-blue-700' },
-  ready: { label: 'Ready to check', tone: 'bg-amber-50 text-amber-800' },
-  failed: { label: 'Failed', tone: 'bg-red-50 text-red-700' },
-  applied: { label: 'Added to menu', tone: 'bg-brand-tint text-brand-strong' },
-  discarded: { label: 'Discarded', tone: 'bg-mist text-neutral-600' },
+const tone = (...classes: string[]) => classes.join(' ')
+const BLUE = tone('bg-blue-50', 'text-blue-700')
+const AMBER = tone('bg-amber-50', 'text-amber-800')
+const RED = tone('bg-red-50', 'text-red-700')
+const GREEN = tone('bg-brand-tint', 'text-brand-strong')
+const GREY = tone('bg-mist', 'text-neutral-600')
+const TONES: Record<ImportStatus, string> = {
+  pending: BLUE,
+  processing: BLUE,
+  ready: AMBER,
+  failed: RED,
+  applied: GREEN,
+  discarded: GREY,
 }
 
-/** A status as a chip: colour and a word, never colour alone. */
-export function statusChip(status: ImportStatus): { label: string; tone: string } {
-  return CHIPS[status]
+/** A status chip's colours; its word comes from the staff dictionary (import.chipLabels): never colour alone. */
+export function statusTone(status: ImportStatus): string {
+  return TONES[status]
 }
 
 const ERROR_MESSAGES: Record<ImportErrorCode, string> = {
@@ -98,29 +104,12 @@ export function importRpcError(error: { code?: string; message: string; details?
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-export function flagsMessage(count: number): string {
-  return count === 1 ? '1 price needs checking' : `${count} prices need checking`
-}
-
 export function fixLinesMessage(count: number): string {
   return `Fix ${plural(count, 'line', 'lines')} before adding the dishes to your menu.`
 }
 
-export function dishCountText(dishes: number, categories: number): string {
-  return `${plural(dishes, 'dish', 'dishes')} in ${plural(categories, 'category', 'categories')}`
-}
-
-export function readyMessage(dishes: number): string {
-  return `${dishes === 1 ? '1 dish is' : `${dishes} dishes are`} ready to add. Imported dishes go on the menu as available. Add a photo to any dish above, or later from its Edit page.`
-}
-
 export function addedMessage(dishes: number): string {
   return `Added ${plural(dishes, 'dish', 'dishes')} to your menu.`
-}
-
-/** After an import, some dish photos chosen on the review screen could not be saved. */
-export function photosMissedMessage(missed: number): string {
-  return `${plural(missed, 'dish photo', 'dish photos')} could not be saved. Add ${missed === 1 ? 'it' : 'them'} from the dish's Edit page.`
 }
 
 const count = z.number().int().min(0)

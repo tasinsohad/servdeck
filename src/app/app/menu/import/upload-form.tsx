@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import { FormMessage } from '@/components/form-message'
+import { useT } from '@/components/staff-text'
 import { CameraIcon, PlusIcon, SparklesIcon, XIcon } from '@/components/icons'
 import { IMAGE_ERRORS, MAX_IMAGE_BYTES } from '@/lib/images'
 import { shrinkPhoto } from '@/lib/menu-import/shrink-photo'
@@ -25,6 +26,7 @@ function sizeText(bytes: number): string {
 let nextId = 0
 
 export function UploadForm() {
+  const t = useT()
   const [photos, setPhotos] = useState<Photo[]>([])
   const [error, setError] = useState<string | undefined>()
   const [progress, setProgress] = useState<string | undefined>()
@@ -103,7 +105,7 @@ export function UploadForm() {
     startTransition(async () => {
       const paths: string[] = []
       for (const [index, file] of files.entries()) {
-        setProgress(`Uploading photo ${index + 1} of ${files.length}…`)
+        setProgress(t.import.uploadingPhoto(index + 1, files.length))
         const data = new FormData()
         data.set('photo', file)
         const uploaded = await uploadImportPhoto(data)
@@ -115,7 +117,7 @@ export function UploadForm() {
         }
         paths.push(uploaded.path)
       }
-      setProgress('Starting the menu reader…')
+      setProgress(t.import.startingReader)
       // On success the action redirects, so a result only comes back when it was refused.
       const result = await startMenuImport(paths)
       setProgress(undefined)
@@ -126,37 +128,37 @@ export function UploadForm() {
   const full = photos.length >= MAX_IMPORT_PHOTOS
 
   return (
-    <section aria-label="Upload" className="card">
+    <section aria-label={t.import.uploadSection} className="card">
       <div className="border-b border-line px-4 py-4 sm:px-6">
         <h2 className="text-base font-semibold text-ink">
-          {photos.length === 0 ? 'Upload menu photos' : 'Check your photos'}
+          {photos.length === 0 ? t.import.uploadMenuPhotos : t.import.checkYourPhotos}
         </h2>
         <p className="mt-0.5 text-sm text-muted">
           {photos.length === 0
-            ? 'Nothing goes on your menu until you check it and choose Add to menu.'
-            : 'Make sure each page is sharp and fully in the photo, then read the menu.'}
+            ? t.import.nothingGoesOnMenu
+            : t.import.makeSureSharp}
         </p>
       </div>
-      <form aria-label="Upload menu photos" onSubmit={onSubmit} className="space-y-4 p-4 sm:p-6">
+      <form aria-label={t.import.uploadMenuPhotos} onSubmit={onSubmit} className="space-y-4 p-4 sm:p-6">
         {photos.length > 0 && (
-          <ul aria-label="Chosen photos" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <ul aria-label={t.import.chosenPhotos} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {photos.map((photo, index) => (
               <li key={photo.id} className="relative overflow-hidden rounded-lg border border-line bg-white shadow-sm">
-                <a href={photo.url} target="_blank" rel="noreferrer" aria-label={`Open page ${index + 1} full size`}>
+                <a href={photo.url} target="_blank" rel="noreferrer" aria-label={t.import.openPageFullSize(index + 1)}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a local preview (object URL), not a served image */}
-                  <img src={photo.url} alt={`Menu page ${index + 1}`} className="aspect-[3/4] w-full bg-mist object-contain" />
+                  <img src={photo.url} alt={t.import.menuPageAlt(index + 1)} className="aspect-[3/4] w-full bg-mist object-contain" />
                 </a>
                 <button
                   type="button"
                   onClick={() => remove(photo.id)}
                   disabled={busy}
-                  aria-label={`Remove page ${index + 1}`}
+                  aria-label={t.import.removePage(index + 1)}
                   className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-ink shadow ring-1 ring-line transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                 >
                   <XIcon className="h-4 w-4" aria-hidden />
                 </button>
                 <p className="truncate border-t border-line px-2 py-1.5 text-xs text-neutral-600">
-                  <span className="font-medium text-ink">Page {index + 1}</span> · <span className="tabular-nums">{photo.size}</span>
+                  <span className="font-medium text-ink">{t.import.pageN(index + 1)}</span> · <span className="tabular-nums">{photo.size}</span>
                 </p>
               </li>
             ))}
@@ -179,10 +181,10 @@ export function UploadForm() {
               {photos.length === 0 ? <CameraIcon className="h-5 w-5" /> : <PlusIcon className="h-5 w-5" />}
             </span>
             <span className="text-sm font-semibold text-ink">
-              {photos.length === 0 ? 'Menu photos' : 'Add another page'}
+              {photos.length === 0 ? t.import.menuPhotos : t.import.addAnotherPage}
             </span>
             <span className="text-xs text-muted">
-              {preparing ? 'Preparing photos…' : 'Tap to take or choose photos, or drop them here'}
+              {preparing ? t.import.preparingPhotos : t.import.tapToChoose}
             </span>
             <input
               type="file"
@@ -190,7 +192,7 @@ export function UploadForm() {
               multiple
               accept={ACCEPT}
               aria-describedby="menu-photos-help"
-              aria-label={photos.length === 0 ? 'Menu photos' : 'Add another page'}
+              aria-label={photos.length === 0 ? t.import.menuPhotos : t.import.addAnotherPage}
               disabled={busy}
               onChange={onChange}
               className="sr-only"
@@ -198,8 +200,7 @@ export function UploadForm() {
           </label>
         )}
         <p id="menu-photos-help" className="text-sm text-muted">
-          Up to {MAX_IMPORT_PHOTOS} photos, one page each, straight on and in good light. Large phone photos are made
-          smaller for you.
+          {t.import.photosHelp(MAX_IMPORT_PHOTOS)}
         </p>
 
         <FormMessage state={{ error }} />
@@ -208,10 +209,10 @@ export function UploadForm() {
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
             <button disabled={busy} className="btn-action min-h-11">
               <SparklesIcon />
-              Read my menu
+              {t.import.readMyMenu}
             </button>
             <span className="text-sm text-muted">
-              {photos.length} {photos.length === 1 ? 'photo' : 'photos'} ready
+              {t.import.photosReady(photos.length)}
             </span>
             {progress && (
               <p role="status" className="w-full text-sm font-medium text-neutral-700">

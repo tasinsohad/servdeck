@@ -170,7 +170,6 @@ const BN: Record<string, string> = {
   'This import can no longer be changed.': 'এই ইমপোর্ট আর বদলানো যাবে না।',
   'Some lines are not valid. Check them and try again.': 'কিছু লাইন সঠিক নয়। সেগুলো দেখে আবার চেষ্টা করুন।',
   'Nothing to add: every dish was removed.': 'যোগ করার মতো কিছু নেই: সব খাবার বাদ দেওয়া হয়েছে।',
-  '1 price needs checking': '1টি দাম দেখে নিতে হবে',
 }
 
 type Pattern = { re: RegExp; bn: (...groups: string[]) => string }
@@ -292,21 +291,7 @@ const PATTERNS: Pattern[] = [
   },
 
   // Menu import review
-  { re: /^(\d+) prices need checking$/, bn: (n) => `${n}টি দাম দেখে নিতে হবে` },
   { re: /^Fix (\d+) lines? before adding the dishes to your menu\.$/, bn: (n) => `মেনুতে খাবার যোগ করার আগে ${n}টি লাইন ঠিক করুন।` },
-  {
-    re: /^(\d+) dish(?:es)? in (\d+) categor(?:y|ies)$/,
-    bn: (dishes, categories) => `${categories}টি ক্যাটাগরিতে ${dishes}টি খাবার`,
-  },
-  {
-    re: /^(?:1 dish is|(\d+) dishes are) ready to add\. Imported dishes go on the menu as available\. Add a photo to any dish above, or later from its Edit page\.$/,
-    bn: (n) =>
-      `${n ?? '1'}টি খাবার যোগ করার জন্য তৈরি। ইমপোর্ট করা খাবার মেনুতে "পাওয়া যাচ্ছে" হিসেবে যোগ হয়। উপরের যেকোনো খাবারে ছবি যোগ করুন, অথবা পরে তার এডিট পেজ থেকে করুন।`,
-  },
-  {
-    re: /^(\d+) dish photos? could not be saved\. Add (?:it|them) from the dish's Edit page\.$/,
-    bn: (n) => `${n}টি খাবারের ছবি সেভ করা যায়নি। খাবারের এডিট পেজ থেকে ছবিগুলো যোগ করুন।`,
-  },
   {
     re: /^One import can add up to (\d+) dishes\. Remove (\d+) or import the menu in parts\.$/,
     bn: (max, extra) => `একটি ইমপোর্টে সর্বোচ্চ ${max}টি খাবার যোগ করা যায়। ${extra}টি বাদ দিন, অথবা মেনু কয়েক ভাগে ইমপোর্ট করুন।`,

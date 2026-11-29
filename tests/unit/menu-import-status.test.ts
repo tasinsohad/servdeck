@@ -2,16 +2,13 @@ import { describe, it, expect } from 'vitest'
 import {
   IMPORT_STATUSES,
   addedMessage,
-  dishCountText,
   fixLinesMessage,
-  flagsMessage,
   importErrorMessage,
   importQuotaSchema,
   importRpcError,
   isWorking,
   ownImportPaths,
-  readyMessage,
-  statusChip,
+  statusTone,
   type ImportStatus,
 } from '@/lib/menu-import/status'
 
@@ -48,14 +45,8 @@ describe('import messages', () => {
   })
 
   it('counts flagged prices, lines to fix and dishes in plain words', () => {
-    expect(flagsMessage(1)).toBe('1 price needs checking')
-    expect(flagsMessage(2)).toBe('2 prices need checking')
     expect(fixLinesMessage(1)).toBe('Fix 1 line before adding the dishes to your menu.')
     expect(fixLinesMessage(3)).toBe('Fix 3 lines before adding the dishes to your menu.')
-    expect(dishCountText(4, 2)).toBe('4 dishes in 2 categories')
-    expect(dishCountText(1, 1)).toBe('1 dish in 1 category')
-    expect(readyMessage(1)).toBe('1 dish is ready to add. Imported dishes go on the menu as available. Add a photo to any dish above, or later from its Edit page.')
-    expect(readyMessage(4)).toBe('4 dishes are ready to add. Imported dishes go on the menu as available. Add a photo to any dish above, or later from its Edit page.')
     expect(addedMessage(1)).toBe('Added 1 dish to your menu.')
     expect(addedMessage(4)).toBe('Added 4 dishes to your menu.')
   })
@@ -67,14 +58,14 @@ describe('import statuses', () => {
   })
 
   it.each([
-    ['pending', 'Reading', 'bg-blue-50 text-blue-700'],
-    ['processing', 'Reading', 'bg-blue-50 text-blue-700'],
-    ['ready', 'Ready to check', 'bg-amber-50 text-amber-800'],
-    ['failed', 'Failed', 'bg-red-50 text-red-700'],
-    ['applied', 'Added to menu', 'bg-brand-tint text-brand-strong'],
-    ['discarded', 'Discarded', 'bg-mist text-neutral-600'],
-  ] as [ImportStatus, string, string][])('shows %s as a coloured chip with a word', (status, label, tone) => {
-    expect(statusChip(status)).toEqual({ label, tone })
+    ['pending', 'bg-blue-50 text-blue-700'],
+    ['processing', 'bg-blue-50 text-blue-700'],
+    ['ready', 'bg-amber-50 text-amber-800'],
+    ['failed', 'bg-red-50 text-red-700'],
+    ['applied', 'bg-brand-tint text-brand-strong'],
+    ['discarded', 'bg-mist text-neutral-600'],
+  ] as [ImportStatus, string][])('gives %s its chip colours', (status, tone) => {
+    expect(statusTone(status)).toBe(tone)
   })
 
   it('reads get_menu_import_quota()', () => {
