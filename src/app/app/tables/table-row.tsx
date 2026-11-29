@@ -7,6 +7,7 @@ import { ConfirmSubmit } from '@/components/confirm-submit'
 import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
 import { MenuDivider, OverflowMenu, menuItemClass, menuItemDangerClass } from '@/components/overflow-menu'
 import { FormMessage } from '@/components/form-message'
+import { useT } from '@/components/staff-text'
 import { formKey, type FormState } from '@/lib/forms'
 
 export type TableRowData = {
@@ -18,6 +19,7 @@ export type TableRowData = {
 }
 
 export function TableRow({ table }: { table: TableRowData }) {
+  const t = useT()
   const edit = useDialogTrigger()
   const [toggleState, toggleAction, toggling] = useActionState<FormState, FormData>(
     setTableActive.bind(null, table.id, !table.active),
@@ -27,55 +29,55 @@ export function TableRow({ table }: { table: TableRowData }) {
     regenerateQrCode.bind(null, table.id),
     {},
   )
-  const toggleLabel = table.active ? 'Disable' : 'Enable'
+  const toggleLabel = table.active ? t.tables.disable : t.tables.enable
 
   return (
     <tr className="align-top transition-colors hover:bg-mist/60 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:p-4">
       <td className="px-3 py-4 font-medium text-ink sm:px-5 max-sm:p-0">{table.label}</td>
       <td className="px-3 py-4 sm:px-5 max-sm:p-0">
         <span className={`chip ${table.active ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
-          {table.active ? 'Active' : 'Disabled'}
+          {table.active ? t.tables.active : t.tables.disabled}
         </span>
       </td>
       <td className="px-3 py-4 sm:px-5 max-sm:col-span-2 max-sm:p-0">
         <div
           role="img"
-          aria-label={`QR code for ${table.label}`}
+          aria-label={t.tables.qrFor(table.label)}
           className={`w-24 rounded-md border border-line bg-white p-1 ${table.active ? '' : 'opacity-40'}`}
           dangerouslySetInnerHTML={{ __html: table.qr.svg }}
         />
         <Link
           href={`/t/${table.qr_code}`}
           target="_blank"
-          aria-label={`Open ${table.label} customer page`}
+          aria-label={t.tables.openPage(table.label)}
           className="mt-1 inline-block text-sm font-medium text-brand-strong underline"
         >
-          Open
+          {t.tables.open}
         </Link>
         <p className="max-w-40 break-all font-mono text-[11px] text-neutral-600">{table.qr.url}</p>
       </td>
       <td className="px-3 py-4 sm:px-5 max-sm:col-span-2 max-sm:p-0">
         <div className="flex items-center justify-end gap-2">
-          <CreateTrigger label="Edit" ariaLabel={`Edit ${table.label}`} variant="secondary" onOpen={edit.show} />
-          <OverflowMenu label={`More actions for ${table.label}`}>
+          <CreateTrigger label={t.tables.edit} ariaLabel={t.tables.editAria(table.label)} variant="secondary" onOpen={edit.show} />
+          <OverflowMenu label={t.tables.moreFor(table.label)}>
             <form action={toggleAction}>
-              <button disabled={toggling} className={menuItemClass} aria-label={`${toggleLabel} ${table.label}`}>{toggleLabel}</button>
+              <button disabled={toggling} className={menuItemClass} aria-label={t.tables.toggleAria(toggleLabel, table.label)}>{toggleLabel}</button>
             </form>
             <MenuDivider />
             <form action={codeAction}>
               <ConfirmSubmit
-                message={`Make a new QR code for ${table.label}? The old printed code will stop working.`}
+                message={t.tables.confirmNewCode(table.label)}
                 disabled={regenerating}
                 className={menuItemDangerClass}
-                aria-label={`New code for ${table.label}`}
+                aria-label={t.tables.newCodeAria(table.label)}
               >
-                New code
+                {t.tables.newCode}
               </ConfirmSubmit>
             </form>
           </OverflowMenu>
         </div>
         {edit.open && (
-          <FormDialog title="Edit table" onClose={edit.close} opener={edit.opener}>
+          <FormDialog title={t.tables.editTitle} onClose={edit.close} opener={edit.opener}>
             <EditTableForm table={table} onClose={edit.close} />
           </FormDialog>
         )}
@@ -90,6 +92,7 @@ export function TableRow({ table }: { table: TableRowData }) {
 }
 
 function EditTableForm({ table, onClose }: { table: TableRowData; onClose: () => void }) {
+  const t = useT()
   const [state, action, pending] = useActionState<FormState, FormData>(renameTable.bind(null, table.id), {})
   const formRef = useRef<HTMLFormElement>(null)
   const first = useRef(state)
@@ -101,21 +104,21 @@ function EditTableForm({ table, onClose }: { table: TableRowData; onClose: () =>
     else onClose()
   }, [state, failed, onClose])
   return (
-    <form ref={formRef} key={formKey(state, table.label)} action={action} aria-label="Edit table" className="flex min-h-0 flex-1 flex-col">
+    <form ref={formRef} key={formKey(state, table.label)} action={action} aria-label={t.tables.editTitle} className="flex min-h-0 flex-1 flex-col">
       <DialogBody>
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-neutral-700">Label</span>
+          <span className="mb-1.5 block text-sm font-medium text-neutral-700">{t.tables.labelField}</span>
           <input
             name="label"
             defaultValue={table.label}
-            aria-label={`Label for ${table.label}`}
+            aria-label={t.tables.labelFor(table.label)}
             className="input"
           />
         </label>
       </DialogBody>
       <DialogFooter message={<FormMessage state={state} />}>
-        <button type="button" onClick={onClose} className="btn-secondary min-h-10">Cancel</button>
-        <button disabled={pending} className="btn-action">Rename</button>
+        <button type="button" onClick={onClose} className="btn-secondary min-h-10">{t.tables.cancel}</button>
+        <button disabled={pending} className="btn-action">{t.tables.rename}</button>
       </DialogFooter>
     </form>
   )

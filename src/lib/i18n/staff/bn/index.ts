@@ -11,6 +11,7 @@ import { orders } from './orders'
 import { overview } from './overview'
 import { push } from './push'
 import { settings } from './settings'
+import { tables } from './tables'
 
 export const staffBn: StaffText = {
   common,
@@ -25,4 +26,5 @@ export const staffBn: StaffText = {
   overview,
   menu,
   import: importScreens,
+  tables,
 }

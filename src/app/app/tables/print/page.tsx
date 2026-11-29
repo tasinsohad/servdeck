@@ -4,6 +4,7 @@ import { QrIcon } from '@/components/icons'
 import { EmptyState, PageHeader } from '@/components/page-header'
 import { LogoMark } from '@/components/logo'
 import { requireStaff } from '@/lib/auth/staff'
+import { staffText } from '@/lib/i18n/staff'
 import { createClient } from '@/lib/supabase/server'
 import { sortByLabel } from '@/lib/tables'
 import { requestSiteUrl, tableQr } from '@/lib/site-server'
@@ -12,6 +13,7 @@ import { PrintButton } from './print-button'
 
 export default async function PrintQrCodesPage() {
   const staff = await requireStaff(['manager'])
+  const t = staffText(staff.lang)
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('tables')
@@ -31,12 +33,12 @@ export default async function PrintQrCodesPage() {
     <div>
       <div className="mb-6 print:hidden">
         <PageHeader
-          eyebrow="Setup · Tables"
-          title="QR codes"
-          description="One card per active table. Print them and place one on each table."
+          eyebrow={t.tables.printEyebrow}
+          title={t.tables.printTitle}
+          description={t.tables.printDescription}
           actions={
             <>
-              <Link href="/app/tables" className="btn-secondary">Back to tables</Link>
+              <Link href="/app/tables" className="btn-secondary">{t.tables.backToTables}</Link>
               {cards.length > 0 && <PrintButton />}
             </>
           }
@@ -45,7 +47,7 @@ export default async function PrintQrCodesPage() {
       {cards.length === 0 ? (
         <div className="card">
           <EmptyState icon={<QrIcon className="h-5 w-5" />}>
-            No active tables yet. <Link href="/app/tables" className="font-medium text-brand-strong underline">Add tables</Link>
+            {t.tables.noActive} <Link href="/app/tables" className="font-medium text-brand-strong underline">{t.tables.addTablesLink}</Link>
           </EmptyState>
         </div>
       ) : (
@@ -60,7 +62,7 @@ export default async function PrintQrCodesPage() {
                 // eager: lazily loaded images can be missing from the printout
                 <Image
                   src={logoUrl}
-                  alt={`${staff.restaurantName} logo`}
+                  alt={t.common.logoAlt(staff.restaurantName)}
                   width={64}
                   height={64}
                   sizes="64px"
@@ -70,13 +72,13 @@ export default async function PrintQrCodesPage() {
               )}
               <p className="text-lg font-semibold">{staff.restaurantName}</p>
               <p className="mt-2 inline-block rounded-md bg-mist px-4 py-1 text-3xl font-bold print:bg-white print:ring-1 print:ring-black">{card.label}</p>
-              <div role="img" aria-label={`QR code for ${card.label}`} className="mx-auto my-4 w-48" dangerouslySetInnerHTML={{ __html: card.svg }} />
-              <p className="font-medium">Scan to order</p>
-              <p className="font-medium" lang="bn">অর্ডার করতে স্ক্যান করুন</p>
+              <div role="img" aria-label={t.tables.qrFor(card.label)} className="mx-auto my-4 w-48" dangerouslySetInnerHTML={{ __html: card.svg }} />
+              <p className="font-medium">{staffText('en').tables.cardScan}</p>
+              <p className="font-medium" lang="bn">{staffText('bn').tables.cardScan}</p>
               <p className="mt-2 break-all text-xs text-neutral-500 print:text-black">{card.url}</p>
               <div className="mt-3 flex items-center justify-center gap-1.5 text-xs text-neutral-500 print:text-black">
                 <LogoMark className="h-4 w-4" />
-                <span>powered by Servdeck</span>
+                <span>{t.tables.cardPoweredBy}</span>
               </div>
             </article>
           ))}

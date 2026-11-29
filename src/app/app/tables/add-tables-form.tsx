@@ -6,23 +6,25 @@ import { PlusIcon } from '@/components/icons'
 import { Field } from '@/components/field'
 import { FormMessage } from '@/components/form-message'
 import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
+import { useT } from '@/components/staff-text'
 import type { FormState } from '@/lib/forms'
 
 /** The "Add new tables" button and the dialog it opens. */
 export function AddTablesAction({ variant = 'primary' }: { variant?: 'primary' | 'secondary' }) {
+  const t = useT()
   const dialog = useDialogTrigger()
   return (
     <>
       <CreateTrigger
-        label="Add new tables"
+        label={t.tables.addNew}
         variant={variant}
         onOpen={dialog.show}
         icon={variant === 'primary' ? <PlusIcon /> : undefined}
       />
       {dialog.open && (
         <FormDialog
-          title="Add tables"
-          description="New tables are numbered after your existing ones. Each gets a QR code to print."
+          title={t.tables.addTitle}
+          description={t.tables.addDescription}
           onClose={dialog.close}
           opener={dialog.opener}
         >
@@ -34,6 +36,7 @@ export function AddTablesAction({ variant = 'primary' }: { variant?: 'primary' |
 }
 
 function AddTablesForm({ onClose }: { onClose: () => void }) {
+  const t = useT()
   const [state, formAction, pending] = useActionState<FormState, FormData>(addTables, {})
   const formRef = useRef<HTMLFormElement>(null)
   useEffect(() => {
@@ -43,7 +46,7 @@ function AddTablesForm({ onClose }: { onClose: () => void }) {
     <form ref={formRef} action={formAction} className="flex min-h-0 flex-1 flex-col">
       <DialogBody>
         <Field
-          label="Number of tables to add"
+          label={t.tables.countLabel}
           name="count"
           type="number"
           inputMode="numeric"
@@ -53,11 +56,11 @@ function AddTablesForm({ onClose }: { onClose: () => void }) {
       </DialogBody>
       <DialogFooter message={<FormMessage state={state} />}>
         <button type="button" onClick={onClose} className="btn-secondary min-h-10">
-          {state.message ? 'Done' : 'Cancel'}
+          {state.message ? t.tables.done : t.tables.cancel}
         </button>
         <button disabled={pending} className="btn-action">
           <PlusIcon />
-          Add tables
+          {t.tables.addSubmit}
         </button>
       </DialogFooter>
     </form>

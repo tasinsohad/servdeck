@@ -69,6 +69,12 @@ const GUARDED: string[] = [
   'src/app/app/menu/import/[id]/import-progress.tsx',
   'src/app/app/menu/import/[id]/review-editor.tsx',
   'src/app/app/menu/import/[id]/discard-import.tsx',
+  'src/app/app/tables/page.tsx',
+  'src/app/app/tables/loading.tsx',
+  'src/app/app/tables/add-tables-form.tsx',
+  'src/app/app/tables/table-row.tsx',
+  'src/app/app/tables/print/page.tsx',
+  'src/app/app/tables/print/print-button.tsx',
 ]
 
 function findings(file: string): string[] {
