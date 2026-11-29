@@ -5,7 +5,12 @@ vi.mock('server-only', () => ({}))
 
 import { FAKE_MENU } from '@/lib/ai/fake-menu'
 import { MENU_JSON_SYSTEM_PROMPT } from '@/lib/ai/menu-prompt'
-import { createOpenAiCompatibleExtractor, parseMenuJson } from '@/lib/ai/providers/openai-compatible'
+import {
+  MAX_RESPONSE_BYTES,
+  createOpenAiCompatibleExtractor,
+  parseMenuJson,
+  readCappedText,
+} from '@/lib/ai/providers/openai-compatible'
 import { BlockedUrlError } from '@/lib/ai/providers/ssrf'
 import { testConnection, type ConnectionSettings } from '@/lib/ai/providers/test-connection'
 import type { MenuImage } from '@/lib/ai/types'
@@ -148,6 +153,32 @@ describe('createOpenAiCompatibleExtractor', () => {
       throw new BlockedUrlError('private_host')
     })
     expect(await extractor(fetch)(IMAGES)).toEqual({ ok: false, error: 'unavailable', usage: null })
+  })
+
+  it('refuses an answer over 2 MB: by its content-length, or while reading a body without one', async () => {
+    const declared = stubFetch(
+      () => new Response('{}', { status: 200, headers: { 'content-length': String(MAX_RESPONSE_BYTES + 1) } }),
+    )
+    expect(await extractor(declared.fetch)(IMAGES)).toEqual({ ok: false, error: 'failed', usage: null })
+    const streamed = stubFetch(() => {
+      const chunk = new Uint8Array(512 * 1024).fill(0x20)
+      let sent = 0
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          sent += 1
+          if (sent > 8) controller.close()
+          else controller.enqueue(chunk)
+        },
+      })
+      return new Response(body, { status: 200 })
+    })
+    expect(await extractor(streamed.fetch)(IMAGES)).toEqual({ ok: false, error: 'failed', usage: null })
+    expect(console.error).toHaveBeenCalledWith('menu reader answer too large')
+  })
+
+  it('readCappedText reads a body up to the cap', async () => {
+    expect(await readCappedText(new Response('hello'), 5)).toBe('hello')
+    await expect(readCappedText(new Response('hello!'), 5)).rejects.toThrow('AI response too large')
   })
 
   it('a reply that is not JSON at all failed', async () => {

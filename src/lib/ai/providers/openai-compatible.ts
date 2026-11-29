@@ -14,6 +14,39 @@ import { type FetchLike, isBlockedUrlError } from './ssrf'
 export const OPENAI_TIMEOUT_MS = 270_000
 /** Asked for on the first request; a provider that rejects it gets one retry without it (and without JSON mode). */
 export const OPENAI_MAX_TOKENS = 16_000
+/** A menu answer is well under 200 KB; anything over 2 MB is refused unread (a broken or hostile server). */
+export const MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+
+class ResponseTooLargeError extends Error {
+  constructor() {
+    super('AI response too large')
+    this.name = 'ResponseTooLargeError'
+  }
+}
+
+/** The body as text, refusing more than `maxBytes` (by content-length first, then while reading). */
+export async function readCappedText(response: Response, maxBytes: number = MAX_RESPONSE_BYTES): Promise<string> {
+  const declared = Number(response.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel().catch(() => {})
+    throw new ResponseTooLargeError()
+  }
+  if (!response.body) return ''
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {})
+      throw new ResponseTooLargeError()
+    }
+    chunks.push(value)
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks))
+}
 
 export type OpenAiCompatibleOptions = {
   baseUrl: string
@@ -132,12 +165,13 @@ export function createOpenAiCompatibleExtractor(options: OpenAiCompatibleOptions
       }
       let body: Completion
       try {
-        body = (await response.json()) as Completion
+        body = JSON.parse(await readCappedText(response)) as Completion
       } catch (error) {
-        // A body cut off by the timeout is busy; anything else that is not JSON failed.
+        // A body cut off by the timeout is busy; one that is too big, or anything else that is not JSON, failed.
         if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
           return { ok: false, error: 'busy' }
         }
+        if (error instanceof ResponseTooLargeError) console.error('menu reader answer too large')
         return { ok: false, error: 'failed' }
       }
       if (!body || typeof body !== 'object') return { ok: false, error: 'failed' }

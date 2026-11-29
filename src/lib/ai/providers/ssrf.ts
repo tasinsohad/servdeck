@@ -1,11 +1,13 @@
 import 'server-only'
 import { promises as dns } from 'node:dns'
-import { BlockList, isIP } from 'node:net'
+import { BlockList, isIP, type LookupFunction } from 'node:net'
+import { Agent, fetch as undiciFetch } from 'undici'
 
 // Server-side request forgery guard for admin-configured AI base URLs (Addendum B #8): https only, no redirects
 // followed, and in production the host must resolve only to public addresses (no loopback, private, link-local incl.
-// 169.254.169.254, CGNAT, unique-local IPv6 or cloud metadata). A host name can still change its answer between
-// this check and the request (DNS rebinding); the check runs before every request to keep that window small.
+// 169.254.169.254, CGNAT, unique-local IPv6 or cloud metadata). Against DNS rebinding (a host that answers with a
+// public address for the check and a private one for the request), production requests go through an undici Agent
+// whose connect-time lookup runs the same check on the very addresses the socket connects to (pinnedFetch).
 
 /** Thrown by guardedFetch; the adapters turn it into `unavailable` / `unreachable`, never into text for a person. */
 export class BlockedUrlError extends Error {
@@ -170,13 +172,15 @@ export type FetchLike = (input: string | URL | Request, init?: RequestInit) => P
 
 /**
  * fetch with the guard before every request and redirects never followed: a 3xx answer throws BlockedUrlError
- * instead of being returned or followed.
+ * instead of being returned or followed. In production the request itself goes through pinnedFetch, so a host that
+ * changes its DNS answer after the check still cannot reach a private address. `fetchImpl`: a stand-in for tests.
  */
-export function guardedFetch(fetchImpl: FetchLike = globalThis.fetch, options: GuardOptions = {}): FetchLike {
+export function guardedFetch(fetchImpl?: FetchLike, options: GuardOptions = {}): FetchLike {
   return async (input, init) => {
+    const send = fetchImpl ?? defaultFetch(options)
     const url = input instanceof Request ? input.url : input
     await assertSafeUrl(url, options)
-    const response = await fetchImpl(input, { ...init, redirect: 'manual' })
+    const response = await send(input, { ...init, redirect: 'manual' })
     if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
       throw new BlockedUrlError('redirect')
     }
@@ -184,8 +188,77 @@ export function guardedFetch(fetchImpl: FetchLike = globalThis.fetch, options: G
   }
 }
 
-/** True when an error (or its cause, as the Anthropic SDK wraps fetch errors) is the guard refusing a URL. */
+/**
+ * True when an error, or one of its causes (fetch wraps a connect error as TypeError('fetch failed', { cause }), and
+ * the Anthropic SDK wraps that again), is the guard refusing a URL.
+ */
 export function isBlockedUrlError(error: unknown): boolean {
-  if (error instanceof BlockedUrlError) return true
-  return error instanceof Error && error.cause instanceof BlockedUrlError
+  let current: unknown = error
+  for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
+    if (current instanceof BlockedUrlError) return true
+    current = current.cause
+  }
+  return false
+}
+
+export type PinOptions = {
+  lookup?: LookupAll
+  /** A stand-in for tests (e.g. to let a local test server through); the app uses isBlockedAddress. */
+  isBlocked?: (address: string) => boolean
+}
+
+type LookupCallback = (error: NodeJS.ErrnoException | null, address: string | Array<{ address: string; family: number }>, family?: number) => void
+
+/**
+ * A net/tls `lookup` for connect time: resolves the host and refuses it (BlockedUrlError) when any answer is a blocked
+ * address, so the socket only ever connects to an address that passed the check.
+ */
+export function pinnedLookup(options: PinOptions = {}): LookupFunction {
+  const resolve = options.lookup ?? systemLookup
+  const blocked = options.isBlocked ?? isBlockedAddress
+  const lookup = (hostname: string, lookupOptions: unknown, maybeCallback?: unknown) => {
+    const callback = (typeof lookupOptions === 'function' ? lookupOptions : maybeCallback) as LookupCallback
+    const all = typeof lookupOptions === 'object' && lookupOptions !== null && 'all' in lookupOptions && Boolean(lookupOptions.all)
+    const host = hostname.replace(/^\[|\]$/g, '')
+    // (Host names like localhost were refused before the request by assertSafeUrl; here only addresses matter.)
+    const answers: Promise<Array<{ address: string; family: number }>> = isIP(host)
+      ? Promise.resolve([{ address: host, family: isIP(host) }])
+      : resolve(host)
+    answers
+      .then(
+        (list) => {
+          if (list.length === 0) return new BlockedUrlError('unresolvable')
+          if (list.some((answer) => blocked(answer.address))) return new BlockedUrlError('private_host')
+          return list
+        },
+        (error: unknown) => (error instanceof BlockedUrlError ? error : new BlockedUrlError('unresolvable')),
+      )
+      .then((outcome) => {
+        if (outcome instanceof BlockedUrlError) callback(outcome, '')
+        else if (all) callback(null, outcome)
+        else callback(null, outcome[0].address, outcome[0].family)
+      })
+  }
+  return lookup as unknown as LookupFunction
+}
+
+/**
+ * fetch through an undici Agent that checks every address at connect time (pinnedLookup). Takes a URL string or URL
+ * (the adapters and the Anthropic SDK pass one) and returns a standard Response.
+ */
+export function pinnedFetch(options: PinOptions = {}): FetchLike {
+  const dispatcher = new Agent({ connect: { lookup: pinnedLookup(options) } })
+  return (input, init) => {
+    const url = input instanceof Request ? input.url : input
+    return undiciFetch(url, { ...(init as Parameters<typeof undiciFetch>[1]), dispatcher }) as unknown as Promise<Response>
+  }
+}
+
+let productionFetch: FetchLike | null = null
+
+/** The fetch guardedFetch uses by default: pinned in production, the global fetch elsewhere. */
+function defaultFetch(options: GuardOptions): FetchLike {
+  if (!isProduction(options)) return globalThis.fetch
+  productionFetch ??= pinnedFetch({ lookup: options.lookup })
+  return productionFetch
 }
