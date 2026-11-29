@@ -100,7 +100,10 @@ test('the kitchen marks a dish sold out for today and back in stock', async ({ p
     // never leave the dish sold out for later tests, even if an assertion above failed
     await kitchen.goto('/app/kitchen')
     const inStock = list.getByRole('button', { name: 'Mark in stock: Fish Curry' })
+    const soldOut = list.getByRole('button', { name: 'Mark sold out: Fish Curry' })
+    // wait for the board itself (not the loading skeleton) before deciding whether a click is needed
+    await expect(inStock.or(soldOut)).toBeVisible()
     if (await inStock.count()) await inStock.click()
-    await expect(list.getByRole('button', { name: 'Mark sold out: Fish Curry' })).toBeVisible()
+    await expect(soldOut).toBeVisible()
   }
 })

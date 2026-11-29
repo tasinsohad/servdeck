@@ -70,8 +70,11 @@ test('a dish sold out after it went into the cart is refused at checkout and the
     // never leave the dish unavailable for later tests, even if an assertion above failed
     await manager.goto('/app/menu')
     const makeAvailable = manager.getByRole('button', { name: 'Mark available: Fish Curry', exact: true })
+    const makeUnavailable = manager.getByRole('button', { name: 'Mark unavailable: Fish Curry', exact: true })
+    // wait for the menu itself (not the loading skeleton) before deciding whether a click is needed
+    await expect(makeAvailable.or(makeUnavailable)).toBeVisible()
     if (await makeAvailable.count()) await makeAvailable.click()
-    await expect(manager.getByRole('button', { name: 'Mark unavailable: Fish Curry', exact: true })).toBeVisible()
+    await expect(makeUnavailable).toBeVisible()
   }
 })
 
