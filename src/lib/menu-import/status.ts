@@ -45,19 +45,13 @@ export function isWorking(status: ImportStatus): boolean {
   return status === 'pending' || status === 'processing'
 }
 
-const tone = (...classes: string[]) => classes.join(' ')
-const BLUE = tone('bg-blue-50', 'text-blue-700')
-const AMBER = tone('bg-amber-50', 'text-amber-800')
-const RED = tone('bg-red-50', 'text-red-700')
-const GREEN = tone('bg-brand-tint', 'text-brand-strong')
-const GREY = tone('bg-mist', 'text-neutral-600')
 const TONES: Record<ImportStatus, string> = {
-  pending: BLUE,
-  processing: BLUE,
-  ready: AMBER,
-  failed: RED,
-  applied: GREEN,
-  discarded: GREY,
+  pending: 'bg-blue-50 text-blue-700',
+  processing: 'bg-blue-50 text-blue-700',
+  ready: 'bg-amber-50 text-amber-800',
+  failed: 'bg-red-50 text-red-700',
+  applied: 'bg-brand-tint text-brand-strong',
+  discarded: 'bg-mist text-neutral-600',
 }
 
 /** A status chip's colours; its word comes from the staff dictionary (import.chipLabels): never colour alone. */

@@ -121,11 +121,25 @@ const LITERALS = [
   new RegExp(String.raw`\breturn\s+` + Q, 'g'),
 ]
 
+// CSS class lists ('bg-blue-50 text-blue-700') are not messages: every token is a hyphenated or variant-prefixed utility.
+export function isClassList(text: string): boolean {
+  return text.split(/\s+/).every((token) => /^[a-z0-9:/\[\]().%-]+$/.test(token) && /[-:]/.test(token))
+}
+
 function messagesIn(file: string): string[] {
   const source = readFileSync(file, 'utf8')
   return LITERALS.flatMap((re) => [...source.matchAll(re)].map((match) => match[1] ?? match[2]))
-    .filter((text) => /[a-z]{2,}/.test(text) && /\s/.test(text))
+    .filter((text) => /[a-z]{2,}/.test(text) && /\s/.test(text) && !isClassList(text))
 }
+
+describe('class lists are not messages', () => {
+  it('skips Tailwind class strings but not sentences', () => {
+    expect(isClassList('bg-blue-50 text-blue-700')).toBe(true)
+    expect(isClassList('hover:bg-mist sm:p-4')).toBe(true)
+    expect(isClassList('no row updated')).toBe(false)
+    expect(isClassList('Choose at most 5 photos')).toBe(false)
+  })
+})
 
 describe('every staff-facing server message has Bangla', () => {
   // Not shown to staff: logged internally, or a piece of a template covered by the builder cases above.

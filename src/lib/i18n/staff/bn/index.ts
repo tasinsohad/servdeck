@@ -12,4 +12,17 @@ import { overview } from './overview'
 import { push } from './push'
 import { settings } from './settings'
 
-export const staffBn: StaffText = { common, nav, account, auth, settings, push, kitchen, orders, live, overview, menu, import: importScreens }
+export const staffBn: StaffText = {
+  common,
+  nav,
+  account,
+  auth,
+  settings,
+  push,
+  kitchen,
+  orders,
+  live,
+  overview,
+  menu,
+  import: importScreens,
+}
