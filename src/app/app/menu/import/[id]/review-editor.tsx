@@ -1,10 +1,13 @@
 'use client'
 
-import { useActionState, useId, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useActionState, useId, useMemo, useRef, useState } from 'react'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
+import { PhotoPicker } from '@/components/photo-picker'
 import { AlertIcon, CheckIcon, PlusIcon, SparklesIcon, XIcon } from '@/components/icons'
 import type { FormState } from '@/lib/forms'
+import { DISH_PHOTO } from '@/lib/images'
 import { toApplyPayload, type DraftIssue } from '@/lib/menu-import/apply'
 import {
   NEW_CATEGORY,
@@ -29,10 +32,13 @@ import {
   removeOption,
 } from '@/lib/menu-import/edit'
 import { fixLinesMessage, flagsMessage, readyMessage } from '@/lib/menu-import/status'
-import { applyMenuImport, discardMenuImport } from '../actions'
+import { uploadDishPhoto } from '@/app/app/menu/items/[id]/actions'
+import { applyMenuImport, discardMenuImport, type ApplyState } from '../actions'
 
 type ExistingCategory = { id: string; nameEn: string }
 type Change = (edit: (draft: ReviewDraft) => ReviewDraft) => void
+/** A dish's chosen photo (by draft key), or null to drop it. */
+type ChoosePhoto = (dishKey: string, file: File | null) => void
 type Issues = Map<string, string[]>
 
 const REMOVE = 'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-neutral-600 transition-colors hover:bg-mist hover:text-ink'
@@ -43,7 +49,11 @@ function byKey(issues: DraftIssue[]): Issues {
   return map
 }
 
-/** The review screen: one draft edited in the browser; "Add to menu" sends it once (apply_menu_import). */
+/**
+ * The review screen: one draft edited in the browser; "Add to menu" sends it once (apply_menu_import). Dish photos
+ * picked here stay in the browser until then: once the dishes exist, each photo is uploaded to its dish
+ * (uploadDishPhoto, the dish page's own action), and a photo that fails is reported on the next page.
+ */
 export function ReviewEditor({
   importId,
   initial,
@@ -65,10 +75,37 @@ export function ReviewEditor({
   )
   const issues = useMemo(() => byKey(built.ok ? [] : built.issues), [built])
   const flags = countFlags(draft)
-  const [applied, applyAction, applying] = useActionState<FormState, FormData>(
-    applyMenuImport.bind(null, importId),
-    {},
-  )
+  const router = useRouter()
+  const [photos, setPhotos] = useState<Record<string, File>>({})
+  // The same photos for the action below, which reads them when it runs (not as they were when it was rendered).
+  const photosNow = useRef<Record<string, File>>({})
+  const choosePhoto: ChoosePhoto = (dishKey, file) => {
+    const next = { ...photosNow.current }
+    if (file) next[dishKey] = file
+    else delete next[dishKey]
+    photosNow.current = next
+    setPhotos(next)
+  }
+  const [progress, setProgress] = useState<string | undefined>()
+  const [applied, applyAction, applying] = useActionState<ApplyState, FormData>(async (prev, form) => {
+    const result = await applyMenuImport(importId, prev, form)
+    const dishIds = result.dishIds
+    if (!dishIds) return result
+    const waiting = Object.entries(photosNow.current).filter(([key]) => dishIds[key])
+    let missed = 0
+    for (const [index, [key, file]] of waiting.entries()) {
+      setProgress(`Saving dish photo ${index + 1} of ${waiting.length}…`)
+      const data = new FormData()
+      data.set('photo', file)
+      const saved = await uploadDishPhoto(dishIds[key], {}, data).catch(() => ({ error: 'failed' }))
+      if (saved.error) missed += 1
+    }
+    setProgress(undefined)
+    router.replace(`/app/menu/import/${importId}${missed > 0 ? `?photosMissed=${missed}` : ''}`)
+    router.refresh()
+    return { message: result.message }
+  }, {})
+  const photoCount = Object.keys(photos).filter((key) => draft.categories.some((c) => c.dishes.some((d) => d.key === key))).length
   const [discarded, discardAction, discarding] = useActionState<FormState, FormData>(
     discardMenuImport.bind(null, importId),
     {},
@@ -77,7 +114,14 @@ export function ReviewEditor({
   return (
     <div className="space-y-6">
       {draft.categories.map((category) => (
-        <CategoryCard key={category.key} category={category} existing={categories} issues={issues} change={change} />
+        <CategoryCard
+          key={category.key}
+          category={category}
+          existing={categories}
+          issues={issues}
+          change={change}
+          choosePhoto={choosePhoto}
+        />
       ))}
 
       <section
@@ -113,6 +157,7 @@ export function ReviewEditor({
             </form>
             <form action={applyAction}>
               <input type="hidden" name="draft" value={JSON.stringify(draft)} />
+              <input type="hidden" name="withPhotos" value={photoCount > 0 ? '1' : '0'} />
               <button disabled={!built.ok || applying || discarding} className="btn-action min-h-11">
                 <PlusIcon />
                 Add to menu
@@ -120,7 +165,17 @@ export function ReviewEditor({
             </form>
           </div>
         </div>
-        <FormMessage state={applied} />
+        {photoCount > 0 && !applying && (
+          <p className="text-sm text-muted">
+            {photoCount === 1 ? '1 dish photo is' : `${photoCount} dish photos are`} saved with the dishes.
+          </p>
+        )}
+        {progress && (
+          <p role="status" className="text-sm font-medium text-neutral-700">
+            {progress}
+          </p>
+        )}
+        {!progress && <FormMessage state={{ error: applied.error }} />}
         <FormMessage state={discarded} />
       </section>
     </div>
@@ -132,11 +187,13 @@ function CategoryCard({
   existing,
   issues,
   change,
+  choosePhoto,
 }: {
   category: DraftCategory
   existing: ExistingCategory[]
   issues: Issues
   change: Change
+  choosePhoto: ChoosePhoto
 }) {
   const name = category.nameEn || category.nameBn || 'Untitled category'
   const into = existing.find((c) => c.id === category.target)
@@ -214,7 +271,7 @@ function CategoryCard({
         <Problems messages={issues.get(category.key)} />
         <div className="space-y-4">
           {category.dishes.map((dish) => (
-            <DishCard key={dish.key} dish={dish} issues={issues} change={change} />
+            <DishCard key={dish.key} dish={dish} issues={issues} change={change} choosePhoto={choosePhoto} />
           ))}
         </div>
       </div>
@@ -222,7 +279,17 @@ function CategoryCard({
   )
 }
 
-function DishCard({ dish, issues, change }: { dish: DraftDish; issues: Issues; change: Change }) {
+function DishCard({
+  dish,
+  issues,
+  change,
+  choosePhoto,
+}: {
+  dish: DraftDish
+  issues: Issues
+  change: Change
+  choosePhoto: ChoosePhoto
+}) {
   const name = dish.nameEn || dish.nameBn || 'Untitled dish'
   const edit = (patch: Parameters<typeof editDish>[2]) => change((d) => editDish(d, dish.key, patch))
   return (
@@ -288,6 +355,11 @@ function DishCard({ dish, issues, change }: { dish: DraftDish; issues: Issues; c
         onConfirm={() => change((d) => confirmDishPrice(d, dish.key))}
       />
       <Problems messages={issues.get(dish.key)} />
+      <PhotoPicker
+        label="Dish photo (optional)"
+        shrink={DISH_PHOTO}
+        onChoose={(file) => choosePhoto(dish.key, file)}
+      />
       {dish.groups.length > 0 && (
         <div className="space-y-3">
           {dish.groups.map((group) => (

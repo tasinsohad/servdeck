@@ -5,7 +5,14 @@ import { parseId } from '@/lib/actions'
 import { requireStaff } from '@/lib/auth/staff'
 import { countDishes, reviewDraftSchema } from '@/lib/menu-import/draft'
 import { withDefaultTargets } from '@/lib/menu-import/edit'
-import { DRAFT_UNREADABLE_CARD, addedMessage, dishCountText, importErrorMessage, isWorking } from '@/lib/menu-import/status'
+import {
+  DRAFT_UNREADABLE_CARD,
+  addedMessage,
+  dishCountText,
+  importErrorMessage,
+  isWorking,
+  photosMissedMessage,
+} from '@/lib/menu-import/status'
 import { createClient } from '@/lib/supabase/server'
 import { AlertIcon, CheckIcon, InfoIcon } from '@/components/icons'
 import { PageHeader } from '@/components/page-header'
@@ -51,9 +58,16 @@ function Outcome({
   )
 }
 
-export default async function MenuImportStatusPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MenuImportStatusPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ photosMissed?: string }>
+}) {
   const staff = await requireStaff(['manager'])
   const id = parseId((await params).id)
+  const photosMissed = Math.min(500, Math.max(0, Number.parseInt((await searchParams).photosMissed ?? '', 10) || 0))
   if (!id) notFound()
 
   const supabase = await createClient()
@@ -99,6 +113,11 @@ export default async function MenuImportStatusPage({ params }: { params: Promise
           href={applied ? '/app/menu' : '/app/menu/import'}
           action={applied ? 'Open the menu' : 'Import another menu'}
         />
+        {applied && photosMissed > 0 && (
+          <p role="alert" className="card border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
+            {photosMissedMessage(photosMissed)}
+          </p>
+        )}
       </section>
     )
   }

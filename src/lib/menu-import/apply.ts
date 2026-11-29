@@ -27,7 +27,10 @@ export type ApplyCategory = { existingId: string | null; nameEn: string; nameBn:
 export type ApplyPayload = { categories: ApplyCategory[] }
 /** key: the category, dish, group or option the problem belongs to ('draft' for the whole document). */
 export type DraftIssue = { key: string; message: string }
-export type ApplyResult = { ok: true; payload: ApplyPayload; dishes: number } | { ok: false; issues: DraftIssue[] }
+/** dishKeys: the draft key of each dish, in the payload's order (apply_menu_import returns their ids the same way). */
+export type ApplyResult =
+  | { ok: true; payload: ApplyPayload; dishes: number; dishKeys: string[] }
+  | { ok: false; issues: DraftIssue[] }
 
 export const NOTHING_TO_ADD = 'Nothing to add: every dish was removed.'
 /** apply_menu_import adds at most this many dishes in one go (20261201000210_menu_import_apply.sql). */
@@ -130,5 +133,6 @@ export function toApplyPayload(draft: ReviewDraft, categoryIds: readonly string[
   if (dishes > MAX_IMPORT_DISHES) issues.push({ key: 'draft', message: tooManyDishesMessage(dishes) })
   const valid = categories.filter((category): category is ApplyCategory => category !== null)
   if (issues.length > 0 || valid.length !== categories.length) return { ok: false, issues }
-  return { ok: true, payload: { categories: valid }, dishes }
+  const dishKeys = withDishes.flatMap((category) => category.dishes.map((dish) => dish.key))
+  return { ok: true, payload: { categories: valid }, dishes, dishKeys }
 }

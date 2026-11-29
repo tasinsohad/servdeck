@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { TINY_PNG, addCategory, signUpManager } from './helpers'
+import { TINY_PNG, addCategory, openAddDish, signUpManager } from './helpers'
 import { readAiSettings, setPlatformAiImport, setRestaurantAiImport } from './admin-helpers'
 
 // AI menu import with the canned reader (SERVDECK_FAKE_AI=1, set by playwright.config.ts for the dev server it
@@ -91,9 +91,12 @@ test('a manager imports a menu from a photo, fixes the flagged prices and adds i
   await expect(drinks.getByLabel('Add to')).toHaveValue(/^[0-9a-f-]{36}$/)
   await drinks.getByRole('button', { name: 'Price is right: Lemon Mint', exact: true }).click()
 
-  await expect(
-    add.getByText('4 dishes are ready to add. Imported dishes go on the menu as available, without photos.'),
-  ).toBeVisible()
+  await expect(add.getByText('4 dishes are ready to add. Imported dishes go on the menu as available. Add a photo to any dish above, or later from its Edit page.')).toBeVisible()
+
+  // A dish photo can be picked here; it is saved with the dish once it exists.
+  await kacchi.getByLabel('Dish photo (optional)').setInputFiles({ name: 'kacchi.png', mimeType: 'image/png', buffer: TINY_PNG })
+  await expect(kacchi.getByRole('img', { name: 'Chosen photo: kacchi.png' })).toBeVisible()
+  await expect(add.getByText('1 dish photo is saved with the dishes.')).toBeVisible()
   await add.getByRole('button', { name: 'Add to menu', exact: true }).click()
   await expect(manager.getByText('Added 4 dishes to your menu.')).toBeVisible()
 
@@ -104,27 +107,35 @@ test('a manager imports a menu from a photo, fixes the flagged prices and adds i
   await expect(kacchiRow).toContainText('৳ 350')
   await expect(kacchiRow).toContainText('Half, Full +৳ 300')
   await expect(kacchiRow).toContainText('Available today')
+  await expect(kacchiRow.locator('img')).toHaveCount(1)
+  await expect(biryani.getByRole('row', { name: /Morog Polao/ }).locator('img')).toHaveCount(0)
   await expect(biryani.getByRole('row', { name: /Morog Polao/ })).toContainText('৳ 220')
   const menuDrinks = manager.getByRole('region', { name: 'Category Drinks', exact: true })
   await expect(menuDrinks).toHaveCount(1)
   await expect(menuDrinks.getByRole('rowheader')).toHaveText(['Borhani', 'Lemon Mint'])
 })
 
-test("Servdeck's platform switch hides Import from photo while it is off", async () => {
+test("with Servdeck's platform switch off, Import from photo is still there and says it is off", async () => {
   await setPlatformAiImport(false)
   await manager.goto('/app/menu')
-  await expect(manager.getByRole('heading', { name: 'Menu', level: 1 })).toBeVisible()
-  await expect(manager.getByRole('link', { name: 'Import from photo' })).toHaveCount(0)
+  await manager.getByRole('link', { name: 'Import from photo', exact: true }).click()
+  await expect(manager).toHaveURL(/\/app\/menu\/import$/)
+  await expect(manager.getByText(DISABLED)).toBeVisible()
+  await expect(manager.getByRole('form', { name: 'Upload menu photos' })).toHaveCount(0)
   await setPlatformAiImport(true)
   await manager.reload()
-  await expect(manager.getByRole('link', { name: 'Import from photo', exact: true })).toBeVisible()
+  await expect(manager.getByRole('form', { name: 'Upload menu photos' })).toBeVisible()
 })
 
-test('turning AI import off for the restaurant hides it', async () => {
-  await setRestaurantAiImport(NAME, { enabled: false })
+test('Add dish points to Import from photo', async () => {
   await manager.goto('/app/menu')
-  await expect(manager.getByRole('heading', { name: 'Menu', level: 1 })).toBeVisible()
-  await expect(manager.getByRole('link', { name: 'Import from photo' })).toHaveCount(0)
+  const form = await openAddDish(manager)
+  await form.getByRole('link', { name: 'Import it from a photo' }).click()
+  await expect(manager).toHaveURL(/\/app\/menu\/import$/)
+})
+
+test('turning AI import off for the restaurant stops imports', async () => {
+  await setRestaurantAiImport(NAME, { enabled: false })
   await manager.goto('/app/menu/import')
   await expect(manager.getByText(DISABLED)).toBeVisible()
   await expect(manager.getByRole('form', { name: 'Upload menu photos' })).toHaveCount(0)

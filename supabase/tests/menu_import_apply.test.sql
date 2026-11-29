@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -115,10 +115,16 @@ set local role authenticated;
 select is(
   (select (r ->> 'categories') || ':' || (r ->> 'dishes') || ':' || (r -> 'imagePaths' ->> 0)
    from (select public.apply_menu_import('d5400000-0000-0000-0000-000000000001',
-                                         current_setting('test.payload')::jsonb) as r) x),
+                                         current_setting('test.payload')::jsonb) as r) x
+   cross join lateral (select set_config('test.applied', x.r::text, true)) kept),
   '1:3:d5d5d5d5-0000-0000-0000-000000000001/imports/d5200000-0000-4000-8000-000000000001.jpg',
   'a manager adds the reviewed import in one call');
 reset role;
+select is(
+  (select string_agg(i.name_en, ',' order by d.ord)
+   from jsonb_array_elements_text(current_setting('test.applied')::jsonb -> 'dishIds') with ordinality as d(id, ord)
+   join public.menu_items i on i.id = d.id::uuid),
+  'Kacchi Biryani,Morog Polao,Borhani', 'it returns the new dishes'' ids in the payload''s order (for their photos)');
 select is(
   (select string_agg(name_en || '@' || sort, ',' order by sort) from public.menu_categories
    where restaurant_id = 'd5d5d5d5-0000-0000-0000-000000000001'),

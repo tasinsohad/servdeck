@@ -23,6 +23,7 @@ import {
   NO_PHOTOS,
   STALE_MS,
   TOO_MANY_PHOTOS,
+  addedMessage,
   appliedSchema,
   fixLinesMessage,
   importQuotaSchema,
@@ -133,7 +134,10 @@ function parseDraft(value: FormDataEntryValue | null): ReviewDraft | null {
 }
 
 // useActionState passes (prev, formData) after the bound id
-export async function applyMenuImport(importId: string, _prev: FormState, form: FormData): Promise<FormState> {
+/** With photos chosen on the review screen, the new dishes' ids by draft key, so the browser can upload them. */
+export type ApplyState = FormState & { dishIds?: Record<string, string> }
+
+export async function applyMenuImport(importId: string, _prev: ApplyState, form: FormData): Promise<ApplyState> {
   const staff = await requireStaff(['manager'])
   const id = parseId(importId)
   if (!id) return { error: IMPORT_NOT_FOUND }
@@ -158,6 +162,11 @@ export async function applyMenuImport(importId: string, _prev: FormState, form: 
   if (applied.success) await removeImages(supabase, MENU_IMPORTS_BUCKET, applied.data.imagePaths)
   invalidateTag(CUSTOMER_MENU_TAG, STAFF_MENU_TAG)
   revalidatePath(MENU)
+  // Photos are waiting in the browser: hand back each draft dish's new id instead of leaving the page.
+  if (form.get('withPhotos') === '1' && applied.success && applied.data.dishIds.length === built.dishKeys.length) {
+    const dishIds = Object.fromEntries(built.dishKeys.map((key, index) => [key, applied.data.dishIds[index]]))
+    return { message: addedMessage(applied.data.dishes), dishIds }
+  }
   redirect(`${IMPORT}/${id}`)
 }
 

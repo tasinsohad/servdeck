@@ -26,6 +26,8 @@ describe('toApplyPayload', () => {
     expect(toApplyPayload(fixed, [])).toEqual({
       ok: true,
       dishes: 4,
+      // Each dish's draft key, in the payload's order: apply_menu_import returns the new ids the same way.
+      dishKeys: ['c0-d0', 'c0-d1', 'c1-d0', 'c1-d1'],
       payload: {
         categories: [
           {

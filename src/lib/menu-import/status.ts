@@ -111,11 +111,16 @@ export function dishCountText(dishes: number, categories: number): string {
 }
 
 export function readyMessage(dishes: number): string {
-  return `${dishes === 1 ? '1 dish is' : `${dishes} dishes are`} ready to add. Imported dishes go on the menu as available, without photos.`
+  return `${dishes === 1 ? '1 dish is' : `${dishes} dishes are`} ready to add. Imported dishes go on the menu as available. Add a photo to any dish above, or later from its Edit page.`
 }
 
 export function addedMessage(dishes: number): string {
   return `Added ${plural(dishes, 'dish', 'dishes')} to your menu.`
+}
+
+/** After an import, some dish photos chosen on the review screen could not be saved. */
+export function photosMissedMessage(missed: number): string {
+  return `${plural(missed, 'dish photo', 'dish photos')} could not be saved. Add ${missed === 1 ? 'it' : 'them'} from the dish's Edit page.`
 }
 
 const count = z.number().int().min(0)
@@ -130,7 +135,13 @@ export const importQuotaSchema = z.object({
 export type ImportQuota = z.infer<typeof importQuotaSchema>
 
 /** apply_menu_import() */
-export const appliedSchema = z.object({ categories: count, dishes: count, imagePaths: z.array(z.string()) })
+export const appliedSchema = z.object({
+  categories: count,
+  dishes: count,
+  imagePaths: z.array(z.string()),
+  /** The new dishes, in the payload's order (20261201000240_menu_import_dish_ids.sql). */
+  dishIds: z.array(z.string()).default([]),
+})
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 

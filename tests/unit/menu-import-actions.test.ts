@@ -282,6 +282,29 @@ describe('applyMenuImport', () => {
     expect(state.redirected).toBe(`/app/menu/import/${ID}`)
   })
 
+  it('with dish photos waiting, hands back each dish’s new id by draft key instead of leaving the page', async () => {
+    state.tables.menu_categories = []
+    const ids = ['a', 'b', 'c', 'd'].map((n) => `${n}0000000-0000-4000-8000-000000000000`)
+    state.rpcResult.apply_menu_import = { data: { categories: 2, dishes: 4, imagePaths: [PATH_1], dishIds: ids }, error: null }
+    const form = draftForm(JSON.stringify(fixed))
+    form.set('withPhotos', '1')
+    expect(await applyMenuImport(ID, {}, form)).toEqual({
+      message: 'Added 4 dishes to your menu.',
+      dishIds: { 'c0-d0': ids[0], 'c0-d1': ids[1], 'c1-d0': ids[2], 'c1-d1': ids[3] },
+    })
+    expect(state.redirected).toBeNull()
+    expect(state.removed).toEqual([{ bucket: 'menu-imports', paths: [PATH_1] }])
+    expect(state.invalidated).toEqual(['customer-menu', 'staff-menu'])
+  })
+
+  it('still leaves the page when the database gives back no dish ids', async () => {
+    state.tables.menu_categories = []
+    state.rpcResult.apply_menu_import = { data: { categories: 2, dishes: 4, imagePaths: [] }, error: null }
+    const form = draftForm(JSON.stringify(fixed))
+    form.set('withPhotos', '1')
+    await expect(applyMenuImport(ID, {}, form)).rejects.toThrow('NEXT_REDIRECT')
+  })
+
   it('will not send a draft with prices still to check', async () => {
     state.tables.menu_categories = []
     expect(await applyMenuImport(ID, {}, draftForm(JSON.stringify(toReviewDraft(FAKE_MENU))))).toEqual({

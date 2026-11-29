@@ -16,11 +16,14 @@ type Preview = { url: string | null; name: string; size: string }
 type Props = {
   /** The field's label (and the file input's accessible name). */
   label: string
-  name: string
+  /** The form field; leave out when the parent keeps the file itself (onChoose). */
+  name?: string
   /** Shrinking: dish photos and logos never need the menu reader's 2576 px. */
   shrink?: ShrinkOptions
   /** Called once the (shrunk) photo is in the input, or the choice was cleared: e.g. useImageSizeGuard().check. */
   onReady?: (input: HTMLInputElement) => void
+  /** The chosen (shrunk) photo, or null once it is removed. */
+  onChoose?: (file: File | null) => void
   disabled?: boolean
   /** How the preview is cropped: cover for dish photos, contain for logos. */
   fit?: 'cover' | 'contain'
@@ -30,7 +33,7 @@ function sizeText(bytes: number): string {
   return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-export function PhotoPicker({ label, name, shrink, onReady, disabled, fit = 'cover' }: Props) {
+export function PhotoPicker({ label, name, shrink, onReady, onChoose, disabled, fit = 'cover' }: Props) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -61,6 +64,7 @@ export function PhotoPicker({ label, name, shrink, onReady, disabled, fit = 'cov
     if (!file) {
       setPreview(null)
       onReady?.(field)
+      onChoose?.(null)
       return
     }
     setPreparing(true)
@@ -78,6 +82,7 @@ export function PhotoPicker({ label, name, shrink, onReady, disabled, fit = 'cov
       size: sizeText(ready.size),
     })
     onReady?.(field)
+    onChoose?.(ready)
   }
 
   function clear() {
@@ -87,6 +92,7 @@ export function PhotoPicker({ label, name, shrink, onReady, disabled, fit = 'cov
     field.value = ''
     setPreview(null)
     onReady?.(field)
+    onChoose?.(null)
   }
 
   return (

@@ -5,7 +5,7 @@ import { addDish } from './actions'
 import Link from 'next/link'
 import { DishOptionsBuilder } from './dish-options-builder'
 import { Field, Select, TextArea } from '@/components/field'
-import { ChevronDownIcon, PlusIcon } from '@/components/icons'
+import { CameraIcon, ChevronDownIcon, PlusIcon } from '@/components/icons'
 import { FormMessage } from '@/components/form-message'
 import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
 import { PhotoPicker } from '@/components/photo-picker'
@@ -117,6 +117,16 @@ function AddDishForm({ categories, onClose }: { categories: Category[]; onClose:
         <Panel title="Sizes & extras" hint="Regular and Large, Extra egg" open={optionsOpen}>
           <DishOptionsBuilder initial={v?.groups} />
         </Panel>
+        <p className="flex items-start gap-2 rounded-lg bg-paper px-3 py-2.5 text-sm text-neutral-700">
+          <CameraIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+          <span>
+            Have a printed menu?{' '}
+            <Link href="/app/menu/import" className="font-medium text-brand-strong underline underline-offset-2">
+              Import it from a photo
+            </Link>{' '}
+            and add every dish at once.
+          </span>
+        </p>
       </DialogBody>
       <DialogFooter
         message={
