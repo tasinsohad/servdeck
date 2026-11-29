@@ -99,6 +99,16 @@ messages stay English in the actions and are translated where they are shown (`s
 `tests/unit/staff-messages.test.ts` fails when a message has no Bangla, and `tests/unit/staff-no-english.test.ts`
 fails when a staff screen has English written into it. Have a native speaker review the Bangla files before launch.
 
+## The bill
+
+- **Settings → Bill & tax** (managers): VAT on or off with a rate (0.01–30 %), either "Menu prices include VAT" or "VAT added on top"; a service charge with its own rate; and the details printed on every bill (address, phone, BIN, footer message). With VAT off and no service charge a bill is just the sum of the orders.
+- **Settings → Payment methods**: cash is on to begin with, every other method (card, bKash, Nagad, Rocket, Upay, Bangla QR) is off until you add it, and at least one stays on. Phone methods take the account number and type, and an optional QR image shown to the waiter.
+- **Take payment** (Live tables): the bill panel opens once every order is served or rejected. Managers can give a whole-bill discount (% or ৳) with a required reason. Payments can be split across methods; phone methods need a transaction ID (unique per restaurant and method, case-insensitive); cash takes "Amount received" and shows the change. **Pay & close** recomputes the bill on the server, gives it the next bill number (#1, #2, …) and closes the table; a double tap makes one bill. Managers can also **Close without payment** on a served table (a walk-out) with a reason; waiters cannot.
+- **Guests** see Subtotal, Discount, Service charge, VAT and Total on My table (or "Total so far" when none of them applies).
+- **Printing**: **Print bill** opens a 58 mm or 80 mm receipt for the browser's print dialog (`/app/bills/<tab>/print?w=58|80`); before payment it is marked NOT PAID. On Chrome for Android, pair a Bluetooth receipt printer once under **Printer on this device**, then **Print via Bluetooth** prints in one tap (ESC/POS). Testing with a real printer is the owner's step; it has only been checked against the printer bytes in unit tests.
+- The formula, in integer poisha with half-up rounding: subtotal − discount = base; service = base × service rate; VAT on top = (base + service) × VAT rate, or VAT included = total × rate ÷ (1 + rate); total = base + service (+ VAT on top). The same maths runs in TypeScript (`src/lib/bill/compute.ts`) and SQL (`public.bill_figures`).
+- Existing and new databases need `npm run db:push` for migrations `20261203000100`–`20261203000130` before the bill works in production.
+
 ## Installing the staff app (PWA)
 
 - `/manifest.webmanifest` and `public/sw.js` make `/app` installable. Waiters open **Live tables**, follow **Phone setup** to add Servdeck to the home screen, then tap **Enable notifications**. App icons are drawn by `node scripts/make-icons.mjs`.
