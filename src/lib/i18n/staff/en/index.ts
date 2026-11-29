@@ -1,5 +1,6 @@
 import { account } from './account'
 import { auth } from './auth'
+import { bill } from './bill'
 import { common } from './common'
 import { kitchen } from './kitchen'
 import { live } from './live'
@@ -19,6 +20,7 @@ export const staffEn = {
   nav,
   account,
   auth,
+  bill,
   settings,
   staffAdmin,
   push,

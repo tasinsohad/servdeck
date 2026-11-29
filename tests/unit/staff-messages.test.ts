@@ -98,6 +98,7 @@ const SOURCES = [
   'src/lib/images.ts',
   'src/lib/limits.ts',
   'src/lib/validation.ts',
+  'src/lib/bill/schemas.ts',
   'src/lib/menu/schemas.ts',
   'src/lib/menu-import/status.ts',
   'src/lib/orders/schemas.ts',

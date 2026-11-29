@@ -6,6 +6,8 @@ import { publicImageUrl } from '@/lib/images'
 import { PageHeader } from '@/components/page-header'
 import { SettingsForm } from './settings-form'
 import { LogoForm } from './logo-form'
+import { BillSettingsForm } from './bill-settings-form'
+import { bpToPercent } from '@/lib/bill/schemas'
 
 export default async function SettingsPage() {
   const staff = await requireStaff(['manager'])
@@ -35,6 +37,27 @@ export default async function SettingsPage() {
               staffLang: isLang(restaurant.staff_lang) ? restaurant.staff_lang : 'en',
             }}
             orderingLocked={restaurant.ordering_locked}
+          />
+        </div>
+      </section>
+      <section aria-labelledby="bill-heading" className="card">
+        <div className="border-b border-line px-4 py-4 sm:px-6">
+          <h2 id="bill-heading" className="text-base font-semibold text-ink">{t.bill.settingsTitle}</h2>
+          <p className="mt-0.5 text-sm text-muted">{t.bill.settingsHint}</p>
+        </div>
+        <div className="p-4 sm:p-6">
+          <BillSettingsForm
+            initial={{
+              vatEnabled: restaurant.vat_enabled,
+              vatRate: bpToPercent(restaurant.vat_rate_bp),
+              vatInclusive: restaurant.vat_inclusive,
+              serviceEnabled: restaurant.service_enabled,
+              serviceRate: bpToPercent(restaurant.service_rate_bp),
+              address: restaurant.bill_address,
+              phone: restaurant.bill_phone,
+              bin: restaurant.bill_bin,
+              footer: restaurant.bill_footer,
+            }}
           />
         </div>
       </section>

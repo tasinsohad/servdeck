@@ -92,6 +92,12 @@ const BN: Record<string, string> = {
   // Settings
   'Choose English or Bangla': 'English বা বাংলা বেছে নিন',
   'Settings saved': 'সেটিংস সেভ হয়েছে',
+  'Bill settings saved': 'বিলের সেটিংস সেভ হয়েছে',
+  'Enter a rate like 5 or 7.5 (up to 30 %)': 'হার লিখুন, যেমন 5 বা 7.5 (সর্বোচ্চ 30 %)',
+  'Keep the address under 160 characters': 'ঠিকানা 160 অক্ষরের মধ্যে রাখুন',
+  'Keep the phone number under 40 characters': 'ফোন নম্বর 40 অক্ষরের মধ্যে রাখুন',
+  'Keep the BIN under 40 characters': 'BIN 40 অক্ষরের মধ্যে রাখুন',
+  'Keep the footer under 120 characters': 'বিলের শেষের বার্তা 120 অক্ষরের মধ্যে রাখুন',
   'Language changed': 'ভাষা বদলানো হয়েছে',
 
   // Staff accounts

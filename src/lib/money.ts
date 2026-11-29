@@ -3,13 +3,17 @@ export const MAX_PRICE_POISHA = 10_000_000
 
 const BANGLA_DIGITS = '০১২৩৪৫৬৭৮৯'
 
+/** Bangla digits (০–৯) → English digits; everything else is left alone. */
+export function toLatinDigits(input: string): string {
+  return input.replace(/[০-৯]/g, (digit) => String(BANGLA_DIGITS.indexOf(digit)))
+}
+
 /**
  * A taka amount typed by a manager → integer poisha, or null.
  * Accepts "250", "250.5", "৳ 1,250", "Tk 99" and Bangla digits; at most 2 decimals; 0 to ৳ 100,000.
  */
 export function parseTaka(input: string): number | null {
-  const cleaned = input
-    .replace(/[০-৯]/g, (digit) => String(BANGLA_DIGITS.indexOf(digit)))
+  const cleaned = toLatinDigits(input)
     .replace(/[৳,\s]/g, '')
     .replace(/^tk\.?/i, '')
   const match = /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(cleaned)

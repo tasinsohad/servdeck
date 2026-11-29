@@ -99,7 +99,9 @@ export const loadCachedRestaurantSettings = unstable_cache(
     const admin = createAdminClient()
     const { data, error } = await admin
       .from('restaurants')
-      .select('name, logo_path, default_wait_minutes, confirm_first_order, ordering_paused, ordering_locked, staff_lang')
+      .select(
+        'name, logo_path, default_wait_minutes, confirm_first_order, ordering_paused, ordering_locked, staff_lang, vat_enabled, vat_rate_bp, vat_inclusive, service_enabled, service_rate_bp, bill_address, bill_phone, bill_bin, bill_footer',
+      )
       .eq('id', restaurantId)
       .single()
     if (error) throw error

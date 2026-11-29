@@ -5,6 +5,7 @@ import { CUSTOMER_MENU_TAG, STAFF_SETTINGS_TAG, invalidateTag } from '@/lib/cach
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { parseSettingsForm } from '@/lib/validation'
+import { parseBillSettingsForm } from '@/lib/bill/schemas'
 import { firstIssue, formValues, type FormState } from '@/lib/forms'
 import { fail } from '@/lib/actions'
 import { limitMessage, uploadRefusal } from '@/lib/limits'
@@ -33,6 +34,34 @@ export async function updateSettings(_prev: FormState, form: FormData): Promise<
   invalidateTag(CUSTOMER_MENU_TAG, STAFF_SETTINGS_TAG)
   revalidatePath('/app', 'layout')
   return { message: 'Settings saved' }
+}
+
+export async function updateBillSettings(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff(['manager'])
+  const parsed = parseBillSettingsForm(form)
+  if (!parsed.success) return { error: firstIssue(parsed.error), values: formValues(form) }
+  const bill = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('restaurants')
+    .update({
+      vat_enabled: bill.vatEnabled,
+      vat_rate_bp: bill.vatRateBp,
+      vat_inclusive: bill.vatInclusive,
+      service_enabled: bill.serviceEnabled,
+      service_rate_bp: bill.serviceRateBp,
+      bill_address: bill.address,
+      bill_phone: bill.phone,
+      bill_bin: bill.bin,
+      bill_footer: bill.footer,
+    })
+    .eq('id', staff.restaurantId)
+  if (error) return { error: limitMessage(error) ?? fail('update bill settings', error), values: formValues(form) }
+
+  invalidateTag(STAFF_SETTINGS_TAG)
+  revalidatePath('/app', 'layout')
+  return { message: 'Bill settings saved' }
 }
 
 export async function uploadLogo(_prev: FormState, form: FormData): Promise<FormState> {
