@@ -100,7 +100,6 @@ describe('payBill', () => {
     [{ message: 'tab_has_active_orders' }, 'Serve or reject every order before closing the table.'],
     [{ message: 'payments_dont_match', details: '37000' }, 'Payments must add up to ৳ 370'],
     [{ message: 'payments_dont_match', details: '37050' }, 'Payments must add up to ৳ 370.50'],
-    [{ message: 'already_paid', details: '12' }, 'Already paid as bill #12'],
     [{ message: 'trx_used', details: '3' }, 'This transaction ID was used on bill #3'],
     [{ message: 'payment_method_off' }, 'That payment method is turned off'],
     [{ message: 'discount_too_large' }, 'The discount is larger than the bill'],
@@ -116,6 +115,15 @@ describe('payBill', () => {
     expect(await payBill(TAB, { requestId: REQUEST, payments: [{ method: 'cash', amount: 37000 }] })).toEqual({
       ok: false,
       error: message,
+    })
+  })
+
+  it('flags already_paid (someone else closed the tab first) so the panel does not reload the bill', async () => {
+    state.rpcResult.pay_bill = { data: null, error: { message: 'already_paid', details: '12' } }
+    expect(await payBill(TAB, { requestId: REQUEST, payments: [{ method: 'cash', amount: 37000 }] })).toEqual({
+      ok: false,
+      error: 'Already paid as bill #12',
+      alreadyPaid: true,
     })
   })
 

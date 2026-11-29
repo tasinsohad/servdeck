@@ -73,7 +73,7 @@ export async function setDiscount(
 export async function payBill(
   sessionId: string,
   input: PayInput,
-): Promise<{ ok: true; billNo: number; total: number } | { ok: false; error: string }> {
+): Promise<{ ok: true; billNo: number; total: number } | { ok: false; error: string; alreadyPaid?: true }> {
   await requireStaff(['waiter', 'manager'])
   const id = parseId(sessionId)
   if (!id) return { ok: false, error: TAB_NOT_FOUND }
@@ -89,7 +89,12 @@ export async function payBill(
   revalidatePath('/app/kitchen')
   revalidatePath('/app/live')
   revalidatePath('/app')
-  if (error) return { ok: false, error: errorText('pay bill', error) }
+  if (error) {
+    // already_paid: someone else closed it first. Any other refusal means the panel may be out of date (a discount
+    // given elsewhere, a payment method turned off), so it reloads the bill.
+    const alreadyPaid = error.message === 'already_paid'
+    return { ok: false, error: errorText('pay bill', error), ...(alreadyPaid ? { alreadyPaid: true as const } : {}) }
+  }
   const paid = paidBillSchema.safeParse(data)
   if (!paid.success) return { ok: false, error: fail('read paid bill', { message: paid.error.message }) }
   return { ok: true, billNo: paid.data.billNo, total: paid.data.total }

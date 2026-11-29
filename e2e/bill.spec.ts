@@ -133,3 +133,39 @@ test('the bill end to end: settings, guest breakdown, discount, split payment, r
   await waiterPanel.getByRole('button', { name: 'Pay & close' }).click()
   await expect(waiterPanel.getByRole('alert')).toHaveText('This transaction ID was used on bill #1')
 })
+
+test('a discount given elsewhere: the open panel is refused once, then shows the new total and pays', async () => {
+  // T2 is still open (served, unpaid). The waiter opens Take payment on a fresh screen.
+  await openLiveScreen(waiter, '/app/live')
+  await waiter.getByRole('region', { name: 'Table T2', exact: true }).getByRole('button', { name: 'Take payment' }).click()
+  const waiterPanel = waiter.getByRole('dialog', { name: 'Take payment · Table T2' })
+  const row = waiterPanel.getByRole('group', { name: 'Payment 1' })
+  await expect(row.getByLabel('Amount (৳)')).not.toHaveValue('', { timeout: 15_000 })
+  const before = await row.getByLabel('Amount (৳)').inputValue()
+
+  // Meanwhile a manager gives T2 a 10 % discount from their own phone.
+  await openLiveScreen(manager, '/app/live')
+  await manager.getByRole('region', { name: 'Table T2', exact: true }).getByRole('button', { name: 'Take payment' }).click()
+  const managerPanel = manager.getByRole('dialog', { name: 'Take payment · Table T2' })
+  await managerPanel.getByRole('button', { name: 'Add discount' }).click()
+  const discount = managerPanel.getByRole('form', { name: 'Discount' })
+  await discount.getByLabel('Discount (%)').fill('10')
+  await discount.getByLabel('Reason', { exact: true }).fill('Birthday treat')
+  await discount.getByRole('button', { name: 'Apply discount' }).click()
+  await expect(managerPanel).toContainText('Reason: Birthday treat')
+  const managerRow = managerPanel.getByRole('group', { name: 'Payment 1' })
+  await expect(managerRow.getByLabel('Amount (৳)')).not.toHaveValue(before)
+  const after = await managerRow.getByLabel('Amount (৳)').inputValue()
+  await manager.keyboard.press('Escape')
+
+  // The waiter's panel still asks for the old total: Pay & close is refused, and the panel reloads the bill.
+  await expect(row.getByLabel('Amount (৳)')).toHaveValue(before)
+  await waiterPanel.getByRole('button', { name: 'Pay & close' }).click()
+  await expect(waiterPanel.getByRole('alert')).toHaveText(`Payments must add up to ৳ ${after}`)
+  await expect(waiterPanel).toContainText('Reason: Birthday treat')
+  // The untouched prefilled payment follows the new total, so the table can now be paid.
+  await expect(row.getByLabel('Amount (৳)')).toHaveValue(after)
+  await waiterPanel.getByRole('button', { name: 'Pay & close' }).click()
+  await expect(waiterPanel.getByText('Paid · Bill #2', { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(waiterPanel).toContainText(`৳ ${after}`)
+})

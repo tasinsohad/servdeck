@@ -61,12 +61,13 @@ export function BillPanelHost({ tabs, isManager, children }: { tabs: OpenTab[]; 
   )
 }
 
-type Row = { key: number; method: PaymentMethod; amount: string; trxId: string; received: string }
+/** fresh: the prefilled first row, untouched so far (it follows the total until staff change it). */
+type Row = { key: number; method: PaymentMethod; amount: string; trxId: string; received: string; fresh: boolean }
 type DiscountKind = 'percent' | 'amount'
 type Paid = { billNo: number; total: number }
 
-function newRow(key: number, method: PaymentMethod, amount: number): Row {
-  return { key, method, amount: amount > 0 ? takaAmount(amount) : '', trxId: '', received: '' }
+function newRow(key: number, method: PaymentMethod, amount: number, fresh = false): Row {
+  return { key, method, amount: amount > 0 ? takaAmount(amount) : '', trxId: '', received: '', fresh }
 }
 
 /** Take payment: the bill breakdown, a manager's discount, the payments, and Pay & close. Mount only while open. */
@@ -91,7 +92,7 @@ function BillPanel({
   const [payError, setPayError] = useState<string | null>(null)
   const [paying, startPaying] = useTransition()
 
-  // Reload when a round arrives or changes status (and not once the tab is paid).
+  // Reload when a round arrives or changes status, or Pay & close was refused (and not once the tab is paid).
   const ordersKey = tab.orders.map((order) => `${order.id}:${order.status}:${order.total}`).join('|')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -142,15 +143,18 @@ function BillPanel({
       : preview
     : null
 
-  // Payments: rebuilt (one row for the whole total) whenever the total changes.
+  // Payments: a fresh first row is prefilled with the whole total and follows it while untouched. Payments staff have
+  // entered stay when the total changes (a new round, a discount): "Remaining" (or "Over by") shows the difference.
   const enabled = preview?.methods.filter((method) => method.enabled).map((method) => method.method) ?? []
   const [rows, setRows] = useState<Row[]>([])
   const [rowsTotal, setRowsTotal] = useState<number | null>(null)
   const [nextKey, setNextKey] = useState(1)
   if (preview && rowsTotal !== preview.total) {
     setRowsTotal(preview.total)
-    setRows(preview.total > 0 && enabled.length > 0 ? [newRow(nextKey, enabled[0], preview.total)] : [])
-    setNextKey(nextKey + 1)
+    if (rows.length === 0 || (rows.length === 1 && rows[0].fresh)) {
+      setRows(preview.total > 0 && enabled.length > 0 ? [newRow(nextKey, enabled[0], preview.total, true)] : [])
+      setNextKey(nextKey + 1)
+    }
   }
 
   const total = preview?.total ?? 0
@@ -169,7 +173,7 @@ function BillPanel({
     !!preview && preview.payable && !discountOpen && !paying && rowsValid && sum === total && left === 0
 
   function update(key: number, change: Partial<Row>) {
-    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)))
+    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change, fresh: false } : row)))
   }
 
   function addRow() {
@@ -195,8 +199,14 @@ function BillPanel({
     startPaying(async () => {
       try {
         const result = await payBill(tab.id, { requestId, payments })
-        if (result.ok) setPaid({ billNo: result.billNo, total: result.total })
-        else setPayError(result.error)
+        if (result.ok) {
+          setPaid({ billNo: result.billNo, total: result.total })
+        } else {
+          setPayError(result.error)
+          // Refused: the bill may have changed elsewhere (a discount, a method turned off), so show today's figures.
+          // The request id stays: nothing was paid.
+          if (!result.alreadyPaid) setAttempt((current) => current + 1)
+        }
       } catch {
         // The bill may or may not have been made: a retry sends the same request id, so it can't be paid twice.
         setPayError(GENERIC_ERROR)
@@ -358,7 +368,7 @@ function BillPanel({
                     amount={amounts[index]}
                     methods={enabled}
                     preview={preview}
-                    removable={rows.length > 1}
+                    removable={rows.length > 1 || total === 0}
                     onChange={(change) => update(row.key, change)}
                     onRemove={() => setRows((current) => current.filter((other) => other.key !== row.key))}
                   />
