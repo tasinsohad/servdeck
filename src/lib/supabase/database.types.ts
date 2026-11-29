@@ -852,6 +852,7 @@ export type Database = {
           ordering_paused: boolean;
           plan: Database["public"]["Enums"]["restaurant_plan"];
           slug: string;
+          staff_lang: string;
           status: Database["public"]["Enums"]["restaurant_status"];
           status_changed_at: string | null;
           status_reason: string | null;
@@ -875,6 +876,7 @@ export type Database = {
           ordering_paused?: boolean;
           plan?: Database["public"]["Enums"]["restaurant_plan"];
           slug: string;
+          staff_lang?: string;
           status?: Database["public"]["Enums"]["restaurant_status"];
           status_changed_at?: string | null;
           status_reason?: string | null;
@@ -897,6 +899,7 @@ export type Database = {
           ordering_paused?: boolean;
           plan?: Database["public"]["Enums"]["restaurant_plan"];
           slug?: string;
+          staff_lang?: string;
           status?: Database["public"]["Enums"]["restaurant_status"];
           status_changed_at?: string | null;
           status_reason?: string | null;
@@ -910,6 +913,7 @@ export type Database = {
           created_at: string;
           id: string;
           is_owner: boolean;
+          lang: string | null;
           must_change_password: boolean;
           name: string;
           on_shift: boolean;
@@ -924,6 +928,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           is_owner?: boolean;
+          lang?: string | null;
           must_change_password?: boolean;
           name: string;
           on_shift?: boolean;
@@ -937,6 +942,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           is_owner?: boolean;
+          lang?: string | null;
           must_change_password?: boolean;
           name?: string;
           on_shift?: boolean;
@@ -1522,6 +1528,7 @@ export type Database = {
         Args: { p_available: boolean; p_item_id: string };
         Returns: undefined;
       };
+      set_my_language: { Args: { p_lang: string }; Returns: undefined };
       set_my_on_shift: { Args: { p_on_shift: boolean }; Returns: undefined };
       storage_used_bytes: {
         Args: { p_restaurant_id: string };

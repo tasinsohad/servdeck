@@ -39,13 +39,13 @@ other staff RPCs); the restaurant default is part of the manager's existing sett
   English ones (`satisfies`), so a missing or extra key fails `tsc`. Texts with values are functions
   (`waitMinutes: (n) => ...`).
 - **Server components** get the dictionary from `getStaffText()` (effective language from §1).
-- **Client components** get it from a `StaffTextProvider` in the `/app` layout and a `useT()` hook. The layout passes
-  only the plain-text dictionary for the language in use.
+- **Client components** get the texts from a `StaffTextProvider` in the `/app` layout and a `useT()` hook. The
+  layout passes only the language; the provider picks the dictionary (both are bundled, because dictionaries
+  contain functions that can't be passed from the server).
 - **Server action messages:** most come from shared English constants (`IMAGE_ERRORS`, menu and order schema
-  messages, `importRpcError`, limit messages). Rather than rewriting every schema, a message table
-  (`src/lib/i18n/staff/messages.ts`) maps each English message to its Bangla text, with patterns for messages that
-  carry values ("Option group 1, option 2: …", "Only 50 dishes on your plan"). Actions pass their result through
-  `translateMessage(lang, text)`; an unknown message falls back to English.
+  messages, `importRpcError`, limit messages). Actions keep returning English; the message is translated where it is
+  shown (`FormMessage` and `useMessage()`), through one table (`src/lib/i18n/staff/messages.ts`) of English →
+  Bangla messages, with patterns for messages that carry values. An unknown message stays English.
 - **Numbers and dates:** English digits everywhere (prices `৳ 350`, `15 মিনিট`, `অর্ডার #12`). Dates and times use
   Bangla month and day names with Latin digits (`Intl` locale `bn-BD-u-nu-latn`).
 - **Wording:** plain everyday Bangla as staff say it, using the common loanwords (অর্ডার, টেবিল, বিল, মেনু).
