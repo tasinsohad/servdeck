@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useActionState, useId, useMemo, useRef, useState } from 'react'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
+import { useMessage } from '@/components/staff-text'
 import { PhotoPicker } from '@/components/photo-picker'
 import { AlertIcon, CheckIcon, PlusIcon, SparklesIcon, XIcon } from '@/components/icons'
 import type { FormState } from '@/lib/forms'
@@ -74,6 +75,7 @@ export function ReviewEditor({
     [draft, categories],
   )
   const issues = useMemo(() => byKey(built.ok ? [] : built.issues), [built])
+  const translate = useMessage()
   const flags = countFlags(draft)
   const router = useRouter()
   const [photos, setPhotos] = useState<Record<string, File>>({})
@@ -133,15 +135,15 @@ export function ReviewEditor({
             {flags > 0 ? (
               <p className="chip border border-amber-200 bg-amber-50 text-amber-800">
                 <AlertIcon className="h-3.5 w-3.5" />
-                {flagsMessage(flags)}
+                {translate(flagsMessage(flags))}
               </p>
             ) : built.ok ? (
               <p className="flex items-start gap-2 text-sm text-neutral-700">
                 <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                <span>{readyMessage(built.dishes)}</span>
+                <span>{translate(readyMessage(built.dishes))}</span>
               </p>
             ) : (
-              <p className="text-sm font-medium text-red-700">{fixLinesMessage(built.issues.length)}</p>
+              <p className="text-sm font-medium text-red-700">{translate(fixLinesMessage(built.issues.length))}</p>
             )}
             <Problems messages={issues.get('draft')} />
           </div>
@@ -583,11 +585,12 @@ function PriceInput({
 }
 
 function Problems({ messages }: { messages?: string[] }) {
+  const translate = useMessage()
   if (!messages || messages.length === 0) return null
   return (
     <ul className="space-y-1 text-sm font-medium text-red-700">
       {messages.map((message) => (
-        <li key={message}>{message}</li>
+        <li key={message}>{translate(message)}</li>
       ))}
     </ul>
   )

@@ -7,6 +7,7 @@ import { DishOptionsBuilder } from './dish-options-builder'
 import { Field, Select, TextArea } from '@/components/field'
 import { CameraIcon, ChevronDownIcon, PlusIcon } from '@/components/icons'
 import { FormMessage } from '@/components/form-message'
+import { useMessage } from '@/components/staff-text'
 import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
 import { PhotoPicker } from '@/components/photo-picker'
 import { useImageSizeGuard } from '@/components/use-image-size-guard'
@@ -61,6 +62,7 @@ export function AddDishAction({ categories, describedBy }: { categories: Categor
 function AddDishForm({ categories, onClose }: { categories: Category[]; onClose: () => void }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(addDish, {})
   const guard = useImageSizeGuard()
+  const translate = useMessage()
   const formRef = useRef<HTMLFormElement>(null)
   const v = state.values
   const error = guard.error ?? state.error
@@ -134,7 +136,7 @@ function AddDishForm({ categories, onClose }: { categories: Category[]; onClose:
             <FormMessage state={error ? { error } : state} />
             {state.next && !error && (
               <Link href={state.next.href} className="mt-1 inline-block text-sm font-medium text-brand-strong underline">
-                {state.next.label}
+                {translate(state.next.label)}
               </Link>
             )}
           </>

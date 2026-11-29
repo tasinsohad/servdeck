@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { InfoIcon } from "@/components/icons";
+import { useMessage } from "@/components/staff-text";
 import { notifyDesktop } from "@/lib/push/desktop-alerts";
 import { urlBase64ToUint8Array } from "@/lib/push/keys";
 import {
@@ -44,6 +45,7 @@ export function PushSetup() {
   const device = useSyncExternalStore(nothingToWatch, readDevice, () => null);
   const support = useSyncExternalStore(nothingToWatch, readSupport, () => null);
   const [status, setStatus] = useState<Status>("checking");
+  const translate = useMessage();
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -227,7 +229,7 @@ export function PushSetup() {
         )}
         {problem && (
           <p role="alert" className="text-red-700">
-            {problem}
+            {translate(problem)}
           </p>
         )}
       </div>
