@@ -1,6 +1,7 @@
 'use client'
 
-import { STAFF_HELP_LABEL, type StaffCall } from '@/lib/help/schemas'
+import { useT } from '@/components/staff-text'
+import type { StaffCall } from '@/lib/help/schemas'
 import { callChimeKeys } from '@/lib/help/status'
 import { notifyDesktop } from '@/lib/push/desktop-alerts'
 import { useArrivalChime } from '../use-chime'
@@ -10,6 +11,7 @@ import { useArrivalChime } from '../use-chime'
  * for incoming calls while a manager is watching the Home overview.
  */
 export function OverviewAlerts({ calls }: { calls: StaffCall[] }) {
+  const t = useT()
   useArrivalChime(callChimeKeys(calls), (freshKeys) => {
     for (const key of freshKeys) {
       const [callId] = key.split(':')
@@ -18,8 +20,10 @@ export function OverviewAlerts({ calls }: { calls: StaffCall[] }) {
       const escalated = call.escalationCount > 0
       void notifyDesktop(
         {
-          title: escalated ? `Still waiting: Table ${call.tableLabel}` : `Table ${call.tableLabel}: ${STAFF_HELP_LABEL[call.type]}`,
-          body: 'Open Live tables to respond.',
+          title: escalated
+            ? t.live.stillWaitingTitle(call.tableLabel)
+            : t.live.callLabel(call.tableLabel, t.common.helpTypes[call.type]),
+          body: t.live.openLiveToRespond,
           tag: `help-${call.id}`,
           url: '/app/live',
         },

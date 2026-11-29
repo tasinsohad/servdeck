@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CheckIcon } from '@/components/icons'
 import { requireStaff } from '@/lib/auth/staff'
+import { staffText } from '@/lib/i18n/staff'
 import { createClient } from '@/lib/supabase/server'
 import { OverviewDashboard, loadDashboard } from './overview/overview-dashboard'
 
@@ -8,14 +9,15 @@ export default async function StaffHome() {
   // Layouts and pages render in parallel, so /app must not redirect a gated user (the layout shows the gate).
   const staff = await requireStaff(undefined, { allowMustChangePassword: true })
   if (staff.mustChangePassword) return null // the layout shows the gate; run no queries
+  const t = staffText(staff.lang)
 
   if (staff.role === 'kitchen') {
     return (
       <section className="card max-w-lg space-y-3 p-4 sm:p-6">
-        <h1 className="page-title">Welcome, {staff.name}</h1>
-        <p className="text-neutral-600">New orders appear on the kitchen board the moment customers place them.</p>
+        <h1 className="page-title">{t.overview.homeWelcome(staff.name)}</h1>
+        <p className="text-neutral-600">{t.overview.homeKitchenText}</p>
         <Link href="/app/kitchen" prefetch={true} className="btn">
-          Open the kitchen board
+          {t.overview.homeOpenKitchen}
         </Link>
       </section>
     )
@@ -23,13 +25,12 @@ export default async function StaffHome() {
   if (staff.role === 'waiter') {
     return (
       <section className="card max-w-lg space-y-3 p-4 sm:p-6">
-        <h1 className="page-title">Welcome, {staff.name}</h1>
+        <h1 className="page-title">{t.overview.homeWelcome(staff.name)}</h1>
         <p className="text-neutral-600">
-          Answer help calls, confirm new tables, serve ready orders and close paid tables from live tables. Switch
-          <strong> On shift</strong> on at the top to get call alerts on your phone.
+          {t.overview.homeWaiterBefore} <strong>{t.overview.homeOnShift}</strong> {t.overview.homeWaiterAfter}
         </p>
         <Link href="/app/live" prefetch={true} className="btn">
-          Open live tables
+          {t.overview.homeOpenLive}
         </Link>
       </section>
     )
@@ -43,11 +44,11 @@ export default async function StaffHome() {
     loadDashboard(supabase, staff.restaurantId),
   ])
   const steps = [
-    { label: 'Check your settings (default wait time)', href: '/app/settings', done: false },
-    { label: 'Add your tables', href: '/app/tables', done: (tables.count ?? 0) > 0 },
-    { label: 'Add your menu', href: '/app/menu', done: (dishes.count ?? 0) > 0 },
-    { label: 'Print QR codes', href: '/app/tables/print', done: false },
-    { label: 'Add kitchen and waiter accounts', href: '/app/staff', done: (team.count ?? 0) > 1 },
+    { label: t.overview.stepSettings, href: '/app/settings', done: false },
+    { label: t.overview.stepTables, href: '/app/tables', done: (tables.count ?? 0) > 0 },
+    { label: t.overview.stepMenu, href: '/app/menu', done: (dishes.count ?? 0) > 0 },
+    { label: t.overview.stepQr, href: '/app/tables/print', done: false },
+    { label: t.overview.stepStaff, href: '/app/staff', done: (team.count ?? 0) > 1 },
   ]
 
   // Setup guidance stays on top only while something is left to set up (settings and QR printing can't be
@@ -58,7 +59,7 @@ export default async function StaffHome() {
     <div className="space-y-6">
       {!setUp && (
         <section className="max-w-lg space-y-4">
-          <h2 className="page-title">Getting started</h2>
+          <h2 className="page-title">{t.overview.gettingStarted}</h2>
           <ol className="card divide-y divide-line">
             {steps.map((step) => (
               <li key={step.href} className="flex items-center gap-3 px-4 py-3">
@@ -70,14 +71,14 @@ export default async function StaffHome() {
                 >
                   {step.done && <CheckIcon className="h-3.5 w-3.5" />}
                 </span>
-                <span className="sr-only">{step.done ? 'Done:' : 'To do:'}</span>
+                <span className="sr-only">{step.done ? t.overview.done : t.overview.toDo}</span>
                 <Link href={step.href} className="text-sm font-medium text-ink underline-offset-2 hover:underline">{step.label}</Link>
               </li>
             ))}
           </ol>
         </section>
       )}
-      <OverviewDashboard data={dashboard} restaurantId={staff.restaurantId} tableCount={tables.error ? null : (tables.count ?? null)} />
+      <OverviewDashboard lang={staff.lang} data={dashboard} restaurantId={staff.restaurantId} tableCount={tables.error ? null : (tables.count ?? null)} />
     </div>
   )
 }

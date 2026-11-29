@@ -1,14 +1,14 @@
 import Link from 'next/link'
 import { AlertIcon, CheckIcon, HandIcon, PrinterIcon, ReceiptIcon, ChartIcon, TableIcon, TimerIcon } from '@/components/icons'
 import { serverTimestamp } from '@/lib/cache'
-import { STAFF_HELP_LABEL } from '@/lib/help/schemas'
+import type { Lang } from '@/lib/i18n'
+import { staffDateFormat, staffText } from '@/lib/i18n/staff'
 import { sortStaffCalls } from '@/lib/help/status'
 import { formatTaka } from '@/lib/money'
 import { loadOpenTabs } from '@/lib/orders/load'
 import { formatOrderNo, kitchenColumns, type Ticket } from '@/lib/orders/status'
 import { loadTodayOverview } from '@/lib/overview/load'
 import type { Overview } from '@/lib/overview/schemas'
-import { pushStatusLabel } from '@/lib/push/status'
 import type { createClient } from '@/lib/supabase/server'
 import { claimHelpCall, completeHelpCall } from '../help/actions'
 import { LiveUpdates } from '../live-updates'
@@ -18,11 +18,14 @@ import { OverviewAlerts } from './overview-alerts'
 
 type Client = Awaited<ReturnType<typeof createClient>>
 
+type KitchenCounts = { new: number; preparing: number; ready: number }
+type KitchenNowTicket = { id: string; tableLabel: string; orderNo: number; items: string; status: 'accepted' | 'ready' }
+
 export type DashboardData = {
   overview: Overview
-  kitchen: { new: number; preparing: number; ready: number }
+  kitchen: KitchenCounts
   /** Up to 3 tickets being cooked or waiting to be served, oldest first. */
-  kitchenNow: { id: string; tableLabel: string; orderNo: number; items: string; status: 'accepted' | 'ready' }[]
+  kitchenNow: KitchenNowTicket[]
 }
 
 const ticketItems = (ticket: Ticket) => ticket.items.map((line) => `${line.qty}x ${line.nameEn}`).join(', ')
@@ -57,21 +60,23 @@ const initials = (name: string) =>
     .map((word) => word[0]!.toUpperCase())
     .join('')
 
-const dateLabel = () =>
-  new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' })
-    .format(new Date())
-    .replace(',', '')
+const dateLabel = (lang: Lang) =>
+  staffDateFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date()).replace(',', '')
 
 /** The manager's overview: today's numbers, live calls, kitchen counts, staff on the floor. */
 export function OverviewDashboard({
+  lang,
   data,
   restaurantId,
   tableCount,
 }: {
+  lang: Lang
   data: DashboardData
   restaurantId: string
   tableCount: number | null
 }) {
+  const t = staffText(lang)
+  const o = t.overview
   const { overview, kitchen, kitchenNow } = data
   const calls = sortStaffCalls(overview.calls)
   const escalated = calls.filter((call) => call.status === 'open' && call.escalationCount > 0).length
@@ -88,9 +93,9 @@ export function OverviewDashboard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            Today · {dateLabel()} · <span className="text-brand">Dhaka time</span>
+            {o.todayDate(dateLabel(lang))}<span className="text-brand">{o.dhakaTime}</span>
           </p>
-          <h1 className="page-title">Overview</h1>
+          <h1 className="page-title">{o.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <OverviewAlerts calls={calls} />
@@ -101,49 +106,49 @@ export function OverviewDashboard({
           />
           <Link href="/app/settings" className="btn-secondary min-h-10 px-4">
             <TimerIcon aria-hidden className="h-4 w-4 text-amber-700" />
-            Pause ordering
+            {o.pauseOrdering}
           </Link>
           <Link href="/app/tables/print" className="btn">
             <PrinterIcon aria-hidden className="h-4 w-4" />
-            Print QR codes
+            {o.printQr}
           </Link>
         </div>
       </div>
 
       <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
-          label="Orders today"
+          label={o.ordersToday}
           value={String(overview.ordersToday)}
           Icon={ReceiptIcon}
           tone="bg-brand-tint text-brand-strong"
           note={
             change === null
-              ? 'No orders yesterday to compare'
-              : `${change > 0 ? '+' : ''}${change}% vs yesterday`
+              ? o.noOrdersYesterday
+              : o.vsYesterday(change > 0 ? '+' : '', change)
           }
           noteClass={change !== null && change > 0 ? 'font-medium text-brand-strong' : undefined}
         />
         <Kpi
-          label="Revenue today"
+          label={o.revenueToday}
           value={formatTaka(overview.revenueToday)}
           Icon={ChartIcon}
           tone="bg-brand-tint text-brand-strong"
-          note={overview.paidTabsToday > 0 ? `Avg ticket ${formatTaka(overview.avgTicketToday)}` : 'Tables marked paid'}
+          note={overview.paidTabsToday > 0 ? o.avgTicket(formatTaka(overview.avgTicketToday)) : o.tablesMarkedPaid}
         />
         <Kpi
-          label="Open tables"
+          label={o.openTables}
           value={String(overview.openTabs)}
           Icon={TableIcon}
           tone="bg-blue-50 text-blue-700"
-          note={freeTables === null ? 'Tables with a running tab' : `${freeTables} ${freeTables === 1 ? 'table' : 'tables'} free`}
+          note={freeTables === null ? o.runningTab : o.tablesFree(freeTables)}
         />
         <Kpi
-          label="Open calls"
+          label={o.openCalls}
           value={String(calls.length)}
           Icon={HandIcon}
           tone="bg-red-50 text-red-700"
           valueClass={calls.length > 0 ? 'text-red-700' : undefined}
-          note={escalated > 0 ? `${escalated} escalated` : 'None escalated'}
+          note={escalated > 0 ? o.escalatedCount(escalated) : o.noneEscalated}
           noteClass={escalated > 0 ? 'font-semibold text-red-700' : undefined}
         />
       </dl>
@@ -152,26 +157,26 @@ export function OverviewDashboard({
         <div className="space-y-6">
           <section aria-labelledby="calls-heading" className="card overflow-hidden">
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
-              <h2 id="calls-heading" className="text-base font-semibold text-ink">Live calls</h2>
-              {calls.length > 0 && <span className="chip bg-red-50 text-red-700">{calls.length} active</span>}
+              <h2 id="calls-heading" className="text-base font-semibold text-ink">{o.liveCalls}</h2>
+              {calls.length > 0 && <span className="chip bg-red-50 text-red-700">{o.activeCount(calls.length)}</span>}
               <Link href="/app/live" className="ml-auto text-sm font-semibold text-brand hover:underline">
-                Go to live tables
+                {o.goToLive}
               </Link>
             </div>
             {calls.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-neutral-500">No one is calling right now.</p>
+              <p className="px-5 py-4 text-sm text-neutral-500">{o.noCalls}</p>
             ) : (
               <>
                 <div aria-hidden className={`${CALL_COLS} hidden border-b border-line bg-mist py-3 text-xs font-semibold uppercase tracking-wide text-neutral-600 md:grid`}>
-                  <span>Table</span>
-                  <span>Request</span>
-                  <span>Time waited</span>
-                  <span>Status</span>
-                  <span className="text-right">Action</span>
+                  <span>{o.colTable}</span>
+                  <span>{o.colRequest}</span>
+                  <span>{o.colTimeWaited}</span>
+                  <span>{o.colStatus}</span>
+                  <span className="text-right">{o.colAction}</span>
                 </div>
                 <ul className="divide-y divide-line">
                   {calls.map((call) => {
-                    const label = `Table ${call.tableLabel}: ${STAFF_HELP_LABEL[call.type]}`
+                    const label = t.live.callLabel(call.tableLabel, t.common.helpTypes[call.type])
                     const isEscalated = call.status === 'open' && call.escalationCount > 0
                     return (
                       <li
@@ -181,10 +186,10 @@ export function OverviewDashboard({
                       >
                         <span className="flex items-center gap-2 font-semibold text-ink">
                           {isEscalated && <span aria-hidden className="h-2 w-2 rounded-full bg-red-700" />}
-                          Table {call.tableLabel}
+                          {t.common.table(call.tableLabel)}
                         </span>
                         <span className={`basis-full md:basis-auto ${isEscalated ? 'font-medium text-red-700' : 'text-ink'}`}>
-                          {STAFF_HELP_LABEL[call.type]}
+                          {t.common.helpTypes[call.type]}
                         </span>
                         <span className={`tabular-nums ${isEscalated ? 'font-semibold text-red-700' : 'text-neutral-600'}`}>
                           <CallAge since={call.createdAt} />
@@ -193,11 +198,11 @@ export function OverviewDashboard({
                           {isEscalated ? (
                             <span className="chip bg-red-700 text-white">
                               <AlertIcon aria-hidden className="h-3 w-3" />
-                              Escalated
+                              {o.escalated}
                             </span>
                           ) : (
                             <span className={`chip ${call.status === 'claimed' ? 'bg-brand-tint text-brand-strong' : 'bg-amber-50 text-amber-800'}`}>
-                              {call.status === 'claimed' ? `${call.claimedByName ?? 'Someone'} is on it` : 'Waiting'}
+                              {call.status === 'claimed' ? o.someoneIsOnIt(call.claimedByName ?? o.someone) : o.waiting}
                             </span>
                           )}
                         </span>
@@ -205,12 +210,12 @@ export function OverviewDashboard({
                           {call.status === 'open' ? (
                             <OrderActionButton
                               action={claimHelpCall.bind(null, call.id)}
-                              label="I'm on it"
+                              label={o.imOnIt}
                               className={isEscalated ? 'btn-action min-h-9 !bg-red-700 px-3 text-xs hover:!bg-red-800' : 'btn-secondary'}
                               icon={<CheckIcon aria-hidden className="h-4 w-4" />}
                             />
                           ) : (
-                            <OrderActionButton action={completeHelpCall.bind(null, call.id)} label="Done" className="btn-action min-h-9 px-3 text-xs" />
+                            <OrderActionButton action={completeHelpCall.bind(null, call.id)} label={o.callDone} className="btn-action min-h-9 px-3 text-xs" />
                           )}
                         </span>
                       </li>
@@ -223,38 +228,38 @@ export function OverviewDashboard({
 
           <section aria-labelledby="closed-heading" className="card overflow-hidden">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-4">
-              <h2 id="closed-heading" className="text-base font-semibold text-ink">Recent tabs closed today</h2>
+              <h2 id="closed-heading" className="text-base font-semibold text-ink">{o.recentClosed}</h2>
               <dl className="ml-auto flex flex-wrap items-center gap-4">
-                <ClosedChip label="Paid tables today" text="Paid" value={overview.paidTabsToday} tone="bg-brand-tint text-brand-strong" />
-                <ClosedChip label="Closed without payment" text="Closed without payment" value={overview.unpaidTabsToday} tone="bg-mist text-neutral-700" />
+                <ClosedChip label={o.paidTablesToday} text={o.paid} value={overview.paidTabsToday} tone="bg-brand-tint text-brand-strong" />
+                <ClosedChip label={o.closedWithoutPayment} text={o.closedWithoutPayment} value={overview.unpaidTabsToday} tone="bg-mist text-neutral-700" />
               </dl>
             </div>
             {overview.closedTabs.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-neutral-500">No tabs closed yet today.</p>
+              <p className="px-5 py-4 text-sm text-neutral-500">{o.noClosedTabs}</p>
             ) : (
               <div className="overflow-x-auto">
-                <table aria-label="Tabs closed today" className="w-full text-left text-sm">
+                <table aria-label={o.tabsClosedToday} className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-line bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                      <th scope="col" className="px-5 py-3">Table</th>
-                      <th scope="col" className="px-5 py-3">Order</th>
-                      <th scope="col" className="px-5 py-3">Items</th>
-                      <th scope="col" className="px-5 py-3">Total</th>
-                      <th scope="col" className="px-5 py-3">Status</th>
+                      <th scope="col" className="px-5 py-3">{o.colTable}</th>
+                      <th scope="col" className="px-5 py-3">{o.colOrder}</th>
+                      <th scope="col" className="px-5 py-3">{o.colItems}</th>
+                      <th scope="col" className="px-5 py-3">{o.colTotal}</th>
+                      <th scope="col" className="px-5 py-3">{o.colStatus}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {overview.closedTabs.map((tab) => (
                       <tr key={tab.id}>
-                        <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-ink">Table {tab.tableLabel}</td>
+                        <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-ink">{t.common.table(tab.tableLabel)}</td>
                         <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-neutral-600">
                           {tab.orderNos.length > 0 ? tab.orderNos.map(formatOrderNo).join(', ') : '—'}
                         </td>
-                        <td className="px-5 py-3.5 text-ink">{tab.items || 'No orders'}</td>
+                        <td className="px-5 py-3.5 text-ink">{tab.items || o.noOrders}</td>
                         <td className="whitespace-nowrap px-5 py-3.5 font-semibold tabular-nums text-ink">{formatTaka(tab.total)}</td>
                         <td className="px-5 py-3.5">
                           <span className={`chip ${tab.paid ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-700'}`}>
-                            {tab.paid ? 'Paid' : 'Closed without payment'}
+                            {tab.paid ? o.paid : o.closedWithoutPayment}
                           </span>
                         </td>
                       </tr>
@@ -264,7 +269,7 @@ export function OverviewDashboard({
               </div>
             )}
             <p className="border-t border-line px-5 py-3 text-xs text-neutral-500">
-              Last {overview.closedTabs.length} since midnight, Bangladesh time. Revenue counts paid tables only.
+              {o.closedFootnote(overview.closedTabs.length)}
             </p>
           </section>
         </div>
@@ -272,50 +277,50 @@ export function OverviewDashboard({
         <div className="space-y-6">
           <section aria-labelledby="kitchen-heading" className="card p-4 sm:p-6">
             <div className="flex items-center gap-3">
-              <h2 id="kitchen-heading" className="text-base font-semibold text-ink">Kitchen now</h2>
-              <span className="ml-auto text-xs font-semibold text-brand">Live board</span>
+              <h2 id="kitchen-heading" className="text-base font-semibold text-ink">{o.kitchenNow}</h2>
+              <span className="ml-auto text-xs font-semibold text-brand">{o.liveBoard}</span>
             </div>
             <ul className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <KitchenCount label="New" value={kitchen.new} tone="bg-mist text-neutral-700" />
-              <KitchenCount label="Preparing" value={kitchen.preparing} tone="bg-blue-50 text-blue-700" />
-              <KitchenCount label="Ready" value={kitchen.ready} tone="bg-brand-tint text-brand-strong" />
+              <KitchenCount label={o.kitchenNew} value={kitchen.new} tone="bg-mist text-neutral-700" />
+              <KitchenCount label={o.kitchenPreparing} value={kitchen.preparing} tone="bg-blue-50 text-blue-700" />
+              <KitchenCount label={o.kitchenReady} value={kitchen.ready} tone="bg-brand-tint text-brand-strong" />
             </ul>
             {kitchenNow.length > 0 && (
-              <ul aria-label="Recent kitchen tickets" className="mt-4 space-y-3">
+              <ul aria-label={o.recentTickets} className="mt-4 space-y-3">
                 {kitchenNow.map((ticket) => (
                   <li key={ticket.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-mist/50 p-3 text-sm">
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">
-                        Table {ticket.tableLabel} · {formatOrderNo(ticket.orderNo)}
+                        {t.common.table(ticket.tableLabel)} · {formatOrderNo(ticket.orderNo)}
                       </p>
                       <p className="truncate text-xs text-neutral-600">{ticket.items}</p>
                     </div>
                     <span className={`chip shrink-0 ${ticket.status === 'ready' ? 'bg-brand-tint text-brand-strong' : 'bg-blue-50 text-blue-700'}`}>
-                      {ticket.status === 'ready' ? 'Ready' : 'Preparing'}
+                      {ticket.status === 'ready' ? t.orders.status.ready : t.orders.status.accepted}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
             <Link href="/app/kitchen" className="btn-secondary mt-4 w-full">
-              Open full kitchen display
+              {o.openKitchen}
             </Link>
           </section>
 
           <section aria-labelledby="team-heading" className="card">
             <div className="flex items-center gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
-              <h2 id="team-heading" className="text-base font-semibold text-ink">Staff on the floor</h2>
+              <h2 id="team-heading" className="text-base font-semibold text-ink">{o.staffOnFloor}</h2>
               <span className="ml-auto text-sm text-neutral-500">
-                {overview.staff.filter((member) => member.onShift).length} on shift
+                {o.onShiftCount(overview.staff.filter((member) => member.onShift).length)}
               </span>
             </div>
             <div className="overflow-x-auto p-2 sm:p-4">
-              <table aria-label="Waiters and managers" className="w-full text-left text-sm">
+              <table aria-label={o.waitersAndManagers} className="w-full text-left text-sm">
                 <thead className="sr-only">
                   <tr>
-                    <th>Name</th>
-                    <th>Shift</th>
-                    <th>Push</th>
+                    <th>{o.colName}</th>
+                    <th>{o.colShift}</th>
+                    <th>{o.colPush}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -333,16 +338,16 @@ export function OverviewDashboard({
                           </span>
                           <span>
                             <span className="block font-semibold text-ink">{member.name}</span>
-                            <span className="block text-xs capitalize text-neutral-600">{member.role}</span>
+                            <span className="block text-xs capitalize text-neutral-600">{t.common.roles[member.role]}</span>
                           </span>
                         </span>
                       </td>
                       <td className="px-2 py-3 text-xs text-neutral-600">
-                        {member.role === 'waiter' ? (member.onShift ? 'On shift' : 'Off shift') : '—'}
+                        {member.role === 'waiter' ? (member.onShift ? t.overview.homeOnShift : o.offShift) : '—'}
                       </td>
                       <td className="px-2 py-3 text-right">
                         <span className={`chip ${member.pushDevices > 0 ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
-                          {pushStatusLabel(member.pushDevices)}
+                          {member.pushDevices > 0 ? o.pushOn(member.pushDevices) : o.pushNotEnabled}
                         </span>
                       </td>
                     </tr>
@@ -351,7 +356,7 @@ export function OverviewDashboard({
               </table>
             </div>
             <p className="px-4 pb-4 text-xs text-neutral-500 sm:px-6 sm:pb-6">
-              Without push, waiters still see calls and hear the sound while live tables is open on their phone.
+              {o.pushFootnote}
             </p>
           </section>
         </div>
