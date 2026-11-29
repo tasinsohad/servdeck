@@ -93,7 +93,7 @@ from the phone (part 5), sales reports (part 6).
 
 ## 9. Testing
 - Unit: `compute` for VAT off/on, included/on top, service charge, % and ৳ discounts, rounding, against hand-checked
-  examples; ESC/POS byte output for a sample bill (Latin text, Bangla as image) with a fake Bluetooth device; receipt
+  examples; ESC/POS byte output for a sample bill (the whole receipt as one raster image) with a fake Bluetooth device; receipt
   layout at 58 and 80 mm.
 - Database (pgTAP): `pay_bill` refuses short or excess payments, duplicate transaction IDs and second payment of a
   tab; assigns running bill numbers; stores rates and amounts; discounts are managers-only; settings saves are
