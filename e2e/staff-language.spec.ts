@@ -58,7 +58,7 @@ test("the manager's default applies to staff who haven't chosen", async ({ brows
   await page.getByLabel('Staff screens default to').selectOption('bn')
   await page.getByRole('button', { name: 'Save settings' }).click()
   // The manager has no personal choice either, so their own screens switch too.
-  await expect(page.getByRole('button', { name: 'সেটিংস সেভ করুন' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'সেটিংস সেভ করুন', exact: true })).toBeVisible()
 
   // The waiter has not chosen, so the restaurant default applies.
   await waiter.reload()
