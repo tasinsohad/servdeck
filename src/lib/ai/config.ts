@@ -1,7 +1,13 @@
 import 'server-only'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { AI_PROVIDER_INFO, AI_PROVIDERS, type AiProviderId, resolveProviderSettings } from './providers/registry'
+import {
+  AI_PROVIDER_INFO,
+  AI_PROVIDERS,
+  type AiProviderId,
+  resolveBaseUrl,
+  resolveProviderSettings,
+} from './providers/registry'
 
 // The only module that reads ANTHROPIC_API_KEY and SERVDECK_FAKE_AI, and the only caller of ai_runtime_config()
 // (service role; returns the decrypted Vault key) and ai_import_ready() (the same without the key). Precedence:
@@ -48,6 +54,11 @@ type ConfigRpc = (fn: 'ai_runtime_config' | 'ai_import_ready') => PromiseLike<{ 
 
 function fakeRequested(): boolean {
   return process.env.SERVDECK_FAKE_AI === '1' && process.env.NODE_ENV !== 'production'
+}
+
+/** SERVDECK_FAKE_AI=1 outside production: nothing may call a real provider (the admin's model list is canned too). */
+export function aiFaked(): boolean {
+  return fakeRequested()
 }
 
 /** One of the two settings reads, checked; null when there are none or they cannot be read. */
@@ -110,6 +121,21 @@ function connectionFrom(settings: RuntimeSettings): AiConnection | null {
 export async function aiConnection(): Promise<AiConnection | null> {
   const settings = await readRuntimeSettings()
   return settings ? connectionFrom(settings) : null
+}
+
+/**
+ * The key to use with provider settings the admin is still editing (the model list and Test connection): the saved
+ * key only when it was saved for this same provider and host, else ANTHROPIC_API_KEY for Anthropic's own host. A key
+ * saved for another provider or host is never handed out, exactly as for imports.
+ */
+export async function savedKeyFor(provider: AiProviderId, baseUrl: string): Promise<string | null> {
+  const settings = await readRuntimeSettings()
+  if (settings && settings.provider === provider) {
+    const saved = resolveBaseUrl(settings.provider, settings.baseUrl)
+    const key = panelKeyOf(settings)
+    if (key && saved.ok && new URL(saved.baseUrl).host === new URL(baseUrl).host) return key
+  }
+  return envKeyFor(provider, baseUrl)
 }
 
 /** How menus are read right now, or null when AI import is not set up or switched off. Server only. */

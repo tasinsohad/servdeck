@@ -115,6 +115,20 @@ export function isValidModel(model: string): boolean {
   return model.length >= 1 && model.length <= MAX_MODEL_LENGTH && MODEL_PATTERN.test(model)
 }
 
+export type BaseUrlResolveProblem = 'unknown_provider' | 'base_url_required' | BaseUrlProblem
+
+/** The base URL a provider is reached at: the admin's (normalized) or the provider's default. */
+export function resolveBaseUrl(
+  provider: string,
+  baseUrl?: string | null,
+): { ok: true; provider: AiProviderId; baseUrl: string } | { ok: false; problem: BaseUrlResolveProblem } {
+  if (!isAiProvider(provider)) return { ok: false, problem: 'unknown_provider' }
+  const raw = baseUrl?.trim() || AI_PROVIDER_INFO[provider].defaultBaseUrl
+  if (!raw) return { ok: false, problem: 'base_url_required' }
+  const normalized = normalizeBaseUrl(raw)
+  return normalized.ok ? { ok: true, provider, baseUrl: normalized.url } : { ok: false, problem: normalized.problem }
+}
+
 export type ProviderSettingsInput = { provider: string; model?: string | null; baseUrl?: string | null }
 export type ProviderSettings = { provider: AiProviderId; model: string; baseUrl: string }
 export type ProviderSettingsProblem = 'unknown_provider' | 'model_required' | 'model_invalid' | 'base_url_required' | BaseUrlProblem
@@ -131,9 +145,7 @@ export function resolveProviderSettings(
   const model = input.model?.trim() || info.defaultModel
   if (!model) return { ok: false, problem: 'model_required' }
   if (!isValidModel(model)) return { ok: false, problem: 'model_invalid' }
-  const rawBaseUrl = input.baseUrl?.trim() || info.defaultBaseUrl
-  if (!rawBaseUrl) return { ok: false, problem: 'base_url_required' }
-  const baseUrl = normalizeBaseUrl(rawBaseUrl)
-  if (!baseUrl.ok) return { ok: false, problem: baseUrl.problem }
-  return { ok: true, settings: { provider: input.provider, model, baseUrl: baseUrl.url } }
+  const endpoint = resolveBaseUrl(input.provider, input.baseUrl)
+  if (!endpoint.ok) return { ok: false, problem: endpoint.problem }
+  return { ok: true, settings: { provider: input.provider, model, baseUrl: endpoint.baseUrl } }
 }

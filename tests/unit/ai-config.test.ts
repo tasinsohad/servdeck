@@ -5,7 +5,7 @@ vi.mock('server-only', () => ({}))
 const rpc = vi.fn()
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }))
 
-import { aiConfig, aiConnection, aiMode } from '@/lib/ai/config'
+import { aiConfig, aiConnection, aiFaked, aiMode, savedKeyFor } from '@/lib/ai/config'
 import { createMenuReader, menuReader } from '@/lib/ai/reader'
 
 const PANEL_KEY = 'panel-test-key-not-real'
@@ -222,5 +222,39 @@ describe('menuReader', () => {
     expect(await reader.read([{ data: 'aGk=', mediaType: 'image/png' }])).toEqual({ ok: false, error: 'unavailable', usage: null })
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(String((fetch.mock.calls[0] as unknown[])[0])).toMatch(/^https:\/\/api\.anthropic\.com\/v1\/messages/)
+  })
+})
+
+describe('savedKeyFor (the model list and Test connection, with settings still being edited)', () => {
+  it('hands out the saved key for the same provider and host only', async () => {
+    answer(settings({ provider: 'openrouter', model: 'vendor/m', keyProvider: 'openrouter' }))
+    expect(await savedKeyFor('openrouter', 'https://openrouter.ai/api/v1')).toBe(PANEL_KEY)
+    expect(await savedKeyFor('openai', 'https://api.openai.com/v1')).toBeNull()
+    expect(await savedKeyFor('openrouter', 'https://proxy.example.com/v1')).toBeNull()
+  })
+
+  it('never hands out a key the database marks as saved for another provider or host', async () => {
+    answer(settings({ provider: 'openai', model: 'm', key: null, keyProvider: 'anthropic', keyMismatch: true }))
+    expect(await savedKeyFor('openai', 'https://api.openai.com/v1')).toBeNull()
+    answer(settings({ provider: 'openai', model: 'm', keyProvider: 'anthropic' }))
+    expect(await savedKeyFor('openai', 'https://api.openai.com/v1')).toBeNull()
+  })
+
+  it('falls back to ANTHROPIC_API_KEY for Anthropic on its own host only', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', ENV_KEY)
+    answer(settings({ provider: 'openai', model: 'm', keyProvider: 'openai' }))
+    expect(await savedKeyFor('anthropic', 'https://api.anthropic.com')).toBe(ENV_KEY)
+    expect(await savedKeyFor('anthropic', 'https://llm-proxy.example.com')).toBeNull()
+    expect(await savedKeyFor('openai', 'https://api.openai.com/v1')).toBe(PANEL_KEY)
+  })
+})
+
+describe('aiFaked', () => {
+  it('is on only with SERVDECK_FAKE_AI=1 outside production', () => {
+    expect(aiFaked()).toBe(false)
+    vi.stubEnv('SERVDECK_FAKE_AI', '1')
+    expect(aiFaked()).toBe(true)
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(aiFaked()).toBe(false)
   })
 })

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ListModelsReason } from '@/lib/ai/providers/list-models'
 import {
   AI_PROVIDER_INFO,
   AI_PROVIDERS,
@@ -24,6 +25,11 @@ const PROBLEM_MESSAGE: Record<ProviderSettingsProblem, string> = {
   invalid: 'Enter a base URL like https://api.example.com/v1, without a query string or a user name.',
   not_https: 'The base URL must start with https://.',
   too_long: 'Keep the base URL under 300 characters.',
+}
+
+/** The words for a provider/model/base URL problem. */
+export function providerProblemMessage(problem: ProviderSettingsProblem): string {
+  return PROBLEM_MESSAGE[problem]
 }
 
 /** Why baseUrlProblem() (src/lib/ai/providers/ssrf.ts) refused a base URL at save time. */
@@ -90,8 +96,19 @@ export const TEST_CONNECTION_MESSAGE: Record<TestConnectionReason, string> = {
   failed: "Didn't work.",
 }
 export const CONNECTED_MESSAGE = 'Connected.'
-export const NOT_SET_UP_MESSAGE = 'Save a provider, a model and an API key first.'
+export const FAKE_CONNECTED_MESSAGE = 'Test mode (SERVDECK_FAKE_AI): no request was sent to the provider.'
+export const KEY_NEEDED_MESSAGE = 'Enter the API key for this provider.'
 export const TEST_COOLDOWN_MESSAGE = 'Wait a few seconds before testing again.'
+
+/** The model list's failures, in words (never the provider's own text). */
+export const LIST_MODELS_MESSAGE: Record<ListModelsReason | 'cooldown' | 'empty', string> = {
+  wrong_key: 'Wrong key: the provider refused it.',
+  unreachable: "Can't reach the provider.",
+  busy: 'The provider is busy. Try again in a moment.',
+  failed: "Couldn't load the models. Type the model name instead.",
+  cooldown: 'Wait a moment, then try again.',
+  empty: 'The provider listed no models for this key. Type the model name instead.',
+}
 
 /** What the settings page shows. Support admins see only whether a key is saved, never its last 4. */
 export function aiSettingsForRole(ai: AiSettings, role: AdminRole): AiSettings {
