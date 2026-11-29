@@ -1,10 +1,10 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 import { TINY_PNG, addCategory, signUpManager } from './helpers'
-import { setPlatformAiImport, setRestaurantAiImport } from './admin-helpers'
+import { readAiSettings, setPlatformAiImport, setRestaurantAiImport } from './admin-helpers'
 
 // AI menu import with the canned reader (SERVDECK_FAKE_AI=1, set by playwright.config.ts for the dev server it
 // starts). No real AI provider is ever called from tests. One restaurant for the whole file. Servdeck's platform
-// switch is global on the shared dev database (default off): this spec turns it on and puts it back off.
+// switch is global on the shared dev database (default off): this spec turns it on and puts back what it found.
 test.describe.configure({ mode: 'serial' })
 test.setTimeout(120_000)
 
@@ -12,9 +12,12 @@ const NAME = `Import Cafe ${Date.now()}`
 const DISABLED = 'AI menu import is turned off for now. Add dishes by hand, or contact Servdeck support to turn it on.'
 let managerContext: BrowserContext
 let manager: Page
+/** The platform switch as this spec found it (restored in afterAll). */
+let platformWasOn: boolean | null = null
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000)
+  platformWasOn = (await readAiSettings()).enabled
   await setPlatformAiImport(true)
   managerContext = await browser.newContext()
   manager = await managerContext.newPage()
@@ -25,7 +28,7 @@ test.beforeAll(async ({ browser }) => {
 })
 
 test.afterAll(async () => {
-  await setPlatformAiImport(false)
+  if (platformWasOn !== null) await setPlatformAiImport(platformWasOn)
   await managerContext?.close()
 })
 
