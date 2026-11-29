@@ -161,6 +161,8 @@ const AI_SETTINGS = {
   baseUrl: null,
   keySaved: true,
   keyLast4: "1a2b",
+  keyProvider: "anthropic",
+  keyMismatch: false,
   updatedAt: "2026-11-30T00:00:00+00:00",
 };
 

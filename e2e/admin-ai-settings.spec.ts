@@ -11,7 +11,7 @@ import {
 } from './admin-helpers'
 
 // The AI settings are one global row on the shared dev database: the spec starts with the switch off, and afterAll
-// puts the provider, model and base URL back with the switch OFF. It never replaces a key someone saved for real
+// puts the switch, provider, model and base URL back as it found them. It never replaces a key someone saved for real
 // (the key steps are skipped then), and it never presses "Test connection" (that would call a real provider).
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -34,7 +34,7 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
   if (owner && original) {
-    await setAiSettings(owner, { ...original, enabled: false })
+    await setAiSettings(owner, original)
     if (savedKey && !original.keySaved && (await readAiSettings()).keySaved) await clearAiKey(owner)
   }
   await adminContext?.close()
@@ -79,7 +79,22 @@ test('an owner saves a provider, a model and a dummy key, then removes the key',
   await expect(row).toContainText('Saved the AI API key')
   await expect(row).not.toContainText(dummy)
 
+  // The key belongs to OpenRouter: switching provider never sends it elsewhere, and the page says so.
   await admin.goto('/admin/settings')
+  async function pickProvider(label: string, model: string, reason: string) {
+    const form = aiSection().getByRole('form', { name: 'Save AI settings' })
+    await form.getByLabel('Provider').selectOption({ label })
+    await form.getByLabel('Model').fill(model)
+    await form.getByLabel('Reason').fill(reason)
+    await form.getByRole('button', { name: 'Save AI settings' }).click()
+    await expect(form.getByRole('status')).toHaveText('AI settings saved.')
+  }
+  await pickProvider('OpenAI', 'example-vision-model', 'Trying OpenAI (e2e)')
+  await expect(aiSection().getByText('The saved key is for OpenRouter — save a key for OpenAI')).toBeVisible()
+  await expect(aiSection().getByRole('form', { name: 'Save key' })).toBeVisible()
+  await pickProvider('OpenRouter', 'example-vendor/example-vision-model', 'Back to OpenRouter (e2e)')
+  await expect(aiSection().getByText(`Key saved · ends in ${last4}`)).toBeVisible()
+
   await aiSection().getByRole('button', { name: 'Remove', exact: true }).click()
   const removeForm = aiSection().getByRole('form', { name: 'Remove key' })
   await removeForm.getByLabel('Reason').fill('Done testing (e2e)')

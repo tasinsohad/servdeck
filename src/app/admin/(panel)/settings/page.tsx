@@ -123,7 +123,9 @@ export default async function SettingsPage() {
                 </div>
                 <div>
                   <dt className="text-neutral-600">API key</dt>
-                  <dd className="font-medium">{ai.keySaved ? 'Saved' : 'Not saved'}</dd>
+                  <dd className="font-medium">
+                    {ai.keySaved ? (ai.keyMismatch ? 'Saved for another provider (not used)' : 'Saved') : 'Not saved'}
+                  </dd>
                 </div>
               </dl>
             </>

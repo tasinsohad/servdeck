@@ -15,9 +15,20 @@ function settings(overrides: Record<string, unknown> = {}) {
   return { enabled: true, provider: 'anthropic', model: null, baseUrl: null, key: PANEL_KEY, ...overrides }
 }
 
-function answer(data: unknown, error: { code: string } | null = null) {
-  rpc.mockResolvedValue({ data, error })
+/** ai_import_ready() as the database derives it from the same row: no key, only whether a usable one is saved. */
+function readyFrom(data: unknown) {
+  if (!data || typeof data !== 'object' || !('enabled' in data)) return data
+  const { key, keyMismatch, keyProvider, ...rest } = data as Record<string, unknown>
+  void keyProvider
+  return { ...rest, keyReady: Boolean(key) && !keyMismatch }
 }
+
+/** Both settings reads answer from one row: ai_runtime_config() with the key, ai_import_ready() without. */
+function answer(data: unknown, error: { code: string } | null = null) {
+  rpc.mockImplementation(async (fn: string) => ({ data: fn === 'ai_import_ready' ? readyFrom(data) : data, error }))
+}
+
+const calledFns = () => rpc.mock.calls.map((call) => call[0])
 
 beforeEach(() => {
   rpc.mockReset()
@@ -124,10 +135,54 @@ describe('aiConfig', () => {
     expect(await aiMode()).toBe('fake')
   })
 
+  it('aiMode never decrypts the key: it reads ai_import_ready only', async () => {
+    answer(settings())
+    await aiMode()
+    answer(settings({ key: null }))
+    expect(await aiMode()).toBeNull()
+    vi.stubEnv('ANTHROPIC_API_KEY', ENV_KEY)
+    expect(await aiMode()).toBe('live')
+    answer(settings({ provider: 'openai', model: 'vision-model', key: null }))
+    expect(await aiMode()).toBeNull()
+    expect(new Set(calledFns())).toEqual(new Set(['ai_import_ready']))
+  })
   it('aiConnection returns the saved connection even while the switch is off (for Test connection)', async () => {
     answer(settings({ enabled: false, provider: 'xai', model: 'grok-vision' }))
     expect(await aiConnection()).toMatchObject({ provider: 'xai', model: 'grok-vision', baseUrl: 'https://api.x.ai/v1' })
   })
+})
+
+describe('a key saved for another provider or host', () => {
+  it('is never used: the database withholds it, and AI import is not set up', async () => {
+    answer(settings({ provider: 'openai', model: 'vision-model', key: null, keyProvider: 'anthropic', keyMismatch: true }))
+    expect(await aiConfig()).toBeNull()
+    expect(await aiConnection()).toBeNull()
+    expect(await aiMode()).toBeNull()
+  })
+
+  it('is never used even if a key came back with it', async () => {
+    answer(settings({ provider: 'openai', model: 'vision-model', keyProvider: 'anthropic' }))
+    expect(await aiConfig()).toBeNull()
+    answer(settings({ keyMismatch: true }))
+    expect(await aiConfig()).toBeNull()
+  })
+
+  it('ANTHROPIC_API_KEY still works for Anthropic on its own host', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', ENV_KEY)
+    answer(settings({ key: null, keyProvider: 'openai', keyMismatch: true }))
+    expect(await aiConfig()).toMatchObject({ provider: 'anthropic', apiKey: ENV_KEY, keySource: 'env' })
+    answer(settings({ key: null, baseUrl: 'https://api.anthropic.com/' }))
+    expect(await aiConfig()).toMatchObject({ apiKey: ENV_KEY, keySource: 'env' })
+  })
+
+  it('never sends ANTHROPIC_API_KEY to another host, even for provider anthropic', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', ENV_KEY)
+    answer(settings({ key: null, baseUrl: 'https://llm-proxy.example.com' }))
+    expect(await aiConfig()).toBeNull()
+    expect(await aiConnection()).toBeNull()
+    expect(await aiMode()).toBeNull()
+  })
+
 })
 
 describe('menuReader', () => {

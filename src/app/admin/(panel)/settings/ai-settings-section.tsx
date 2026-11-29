@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import { Checkbox, Field, Select } from '@/components/field'
 import { FormMessage } from '@/components/form-message'
+import { keyStatusText } from '@/lib/admin/ai-key'
 import type { AiProviderOption } from '@/lib/admin/ai-settings'
 import type { AiSettings } from '@/lib/admin/schemas'
 import { AdminActionForm, type AdminFormState } from '../admin-action-form'
@@ -92,34 +93,42 @@ function ProviderFields({ ai, providers }: Props) {
   )
 }
 
-function KeyPanel({ ai }: { ai: AiSettings }) {
+function KeyPanel({ ai, providers }: Props) {
   const [open, setOpen] = useState<'replace' | 'remove' | null>(null)
-  const showSave = !ai.keySaved || open === 'replace'
+  // A key saved for another provider is not used, so the form to save the right one stays open.
+  const showSave = !ai.keySaved || ai.keyMismatch || open === 'replace'
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-ink">API key</h3>
           <p aria-live="polite" className="mt-0.5 text-sm">
-            {ai.keySaved ? (
-              <span className="chip bg-brand-tint text-brand-strong">
-                {ai.keyLast4 ? `Key saved · ends in ${ai.keyLast4}` : 'Key saved'}
-              </span>
-            ) : (
-              <span className="chip bg-mist text-neutral-700">No key saved</span>
-            )}
+            <span
+              className={`chip ${
+                !ai.keySaved
+                  ? 'bg-mist text-neutral-700'
+                  : ai.keyMismatch
+                    ? 'border border-amber-200 bg-amber-50 text-amber-800'
+                    : 'bg-brand-tint text-brand-strong'
+              }`}
+            >
+              {keyStatusText(ai, providers)}
+            </span>
           </p>
         </div>
         {ai.keySaved && (
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn-secondary"
-              aria-expanded={open === 'replace'}
-              onClick={() => setOpen(open === 'replace' ? null : 'replace')}
-            >
-              Replace
-            </button>
+            {/* With a key for another provider the Save key form is already open. */}
+            {!ai.keyMismatch && (
+              <button
+                type="button"
+                className="btn-secondary"
+                aria-expanded={open === 'replace'}
+                onClick={() => setOpen(open === 'replace' ? null : 'replace')}
+              >
+                Replace
+              </button>
+            )}
             <button
               type="button"
               className="btn-danger"
@@ -207,7 +216,11 @@ export function AiSettingsControls({ ai, providers }: Props) {
         />
       </AdminActionForm>
       <div className="border-t border-line pt-5">
-        <KeyPanel key={`${ai.keySaved}-${ai.keyLast4 ?? ''}`} ai={ai} />
+        <KeyPanel
+          key={`${ai.keySaved}-${ai.keyLast4 ?? ''}-${ai.keyProvider ?? ''}-${ai.keyMismatch}`}
+          ai={ai}
+          providers={providers}
+        />
       </div>
       <div className="border-t border-line pt-5">
         <TestConnection />

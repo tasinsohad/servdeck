@@ -51,7 +51,8 @@ vi.mock('@/lib/ai/providers/test-connection', () => ({
 vi.mock('@/lib/ai/providers/ssrf', () => ({ baseUrlProblem: async () => state.baseUrlProblem }))
 
 import { removeAiKey, saveAiKey, saveAiSettings, testAiConnection } from '@/app/admin/(panel)/settings/actions'
-import { aiSettingsForRole } from '@/lib/admin/ai-settings'
+import { keyStatusText } from '@/lib/admin/ai-key'
+import { aiProviderOptions, aiSettingsForRole } from '@/lib/admin/ai-settings'
 import { createCooldown } from '@/lib/admin/cooldown'
 import { OWNER_ONLY_MESSAGE } from '@/lib/admin/permissions'
 
@@ -255,10 +256,48 @@ describe('testAiConnection', () => {
 })
 
 describe('aiSettingsForRole', () => {
-  const AI = { enabled: true, provider: 'anthropic', model: null, baseUrl: null, keySaved: true, keyLast4: '1a2b', updatedAt: '' }
+  const AI = {
+    enabled: true,
+    provider: 'anthropic',
+    model: null,
+    baseUrl: null,
+    keySaved: true,
+    keyLast4: '1a2b',
+    keyProvider: 'anthropic',
+    keyMismatch: false,
+    updatedAt: '',
+  }
   it('shows the last 4 only to owner admins', () => {
     expect(aiSettingsForRole(AI, 'owner').keyLast4).toBe('1a2b')
     expect(aiSettingsForRole(AI, 'support')).toEqual({ ...AI, keyLast4: null })
+  })
+})
+
+describe('keyStatusText', () => {
+  const AI = {
+    enabled: true,
+    provider: 'openai',
+    model: 'vision-model',
+    baseUrl: null,
+    keySaved: true,
+    keyLast4: '1a2b',
+    keyProvider: 'openai',
+    keyMismatch: false,
+    updatedAt: '',
+  }
+  const providers = aiProviderOptions()
+  it('says a usable key is saved, with its last 4 for owners', () => {
+    expect(keyStatusText(AI, providers)).toBe('Key saved · ends in 1a2b')
+    expect(keyStatusText({ ...AI, keyLast4: null }, providers)).toBe('Key saved')
+    expect(keyStatusText({ ...AI, keySaved: false, keyLast4: null, keyProvider: null }, providers)).toBe('No key saved')
+  })
+  it('never says "Key saved" for a key saved for another provider or host', () => {
+    expect(keyStatusText({ ...AI, keyProvider: 'anthropic', keyMismatch: true }, providers)).toBe(
+      'The saved key is for Anthropic — save a key for OpenAI',
+    )
+    expect(keyStatusText({ ...AI, keyMismatch: true }, providers)).toBe(
+      'The saved key is for another base URL — save a key for this one',
+    )
   })
 })
 

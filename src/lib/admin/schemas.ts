@@ -223,6 +223,10 @@ const aiSettingsSchema = z.object({
   baseUrl: z.string().nullable(),
   keySaved: z.boolean(),
   keyLast4: z.string().nullable(),
+  /** The provider the saved key was saved for (null: none saved). */
+  keyProvider: z.string().nullable(),
+  /** A key is saved, but for another provider or base-URL host than the settings now name: it is not used. */
+  keyMismatch: z.boolean(),
   updatedAt: timestamp,
 });
 export type AiSettings = z.infer<typeof aiSettingsSchema>;
