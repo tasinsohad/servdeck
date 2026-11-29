@@ -4,7 +4,7 @@ import { DownloadIcon, ScrollTextIcon, SearchIcon } from '@/components/icons'
 import { EmptyState, PageHeader } from '@/components/page-header'
 import { Field, Select } from '@/components/field'
 import { requireAdmin } from '@/lib/admin/auth'
-import { AUDIT_ACTION_LABEL, auditActionLabel, describeChange, formatDhaka } from '@/lib/admin/format'
+import { AUDIT_ACTION_LABEL, auditActionLabel, auditValueForRole, describeChange, formatDhaka } from '@/lib/admin/format'
 import { loadAdmins, loadAuditEntries } from '@/lib/admin/load'
 import { ADMIN_ROLE_LABEL } from '@/lib/admin/permissions'
 import { AUDIT_PAGE_SIZE, auditQueryString, pageCount, parseAuditQuery, type SearchParams } from '@/lib/admin/query'
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Audit log' }
 const COLUMNS = ['When', 'Admin', 'Action', 'Restaurant', 'Target', 'Reason', 'Change', 'IP']
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  await requireAdmin()
+  const admin = await requireAdmin()
   const query = parseAuditQuery(await searchParams)
   const [log, admins] = await Promise.all([loadAuditEntries(query), loadAdmins()])
   const pages = pageCount(log.total, AUDIT_PAGE_SIZE)
@@ -112,7 +112,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                   </td>
                   <td className="px-4 py-3">{entry.targetLabel ?? '—'}</td>
                   <td className="px-4 py-3">{entry.reason ?? '—'}</td>
-                  <td className="px-4 py-3 text-xs text-neutral-600">{describeChange(entry.before, entry.after) || '—'}</td>
+                  <td className="px-4 py-3 text-xs text-neutral-600">
+                    {describeChange(auditValueForRole(entry.before, admin.role), auditValueForRole(entry.after, admin.role)) ||
+                      '—'}
+                  </td>
                   <td className="px-4 py-3 font-mono text-xs tabular-nums text-neutral-600">{entry.ip ?? '—'}</td>
                 </tr>
               ))

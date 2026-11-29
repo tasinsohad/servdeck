@@ -3,6 +3,7 @@ import {
   attentionText,
   auditActionLabel,
   averageOrder,
+  auditValueForRole,
   describeChange,
   formatBytes,
   maskPhoneForAudit,
@@ -55,6 +56,19 @@ describe('admin formatting', () => {
     )
     expect(describeChange(null, { stage: 'password' })).toBe('stage: password')
     expect(describeChange({ maxTables: 30 }, { maxTables: 50 })).toBe('maxTables: 30 → 50')
+  })
+
+  it("hides the AI key's last 4 from support admins, keeping that a key was saved", () => {
+    const before = { keySet: false, keyLast4: null, provider: 'anthropic' }
+    const after = { keySet: true, keyLast4: 'abcd', provider: 'anthropic' }
+    expect(describeChange(auditValueForRole(before, 'owner'), auditValueForRole(after, 'owner'))).toBe(
+      'keySet: false → true; keyLast4: null → abcd',
+    )
+    const shown = describeChange(auditValueForRole(before, 'support'), auditValueForRole(after, 'support'))
+    expect(shown).toBe('keySet: false → true; keyLast4: null → hidden')
+    expect(JSON.stringify(auditValueForRole(after, 'support'))).not.toContain('abcd')
+    expect(auditValueForRole(null, 'support')).toBeNull()
+    expect(auditValueForRole({ status: 'active' }, 'support')).toEqual({ status: 'active' })
   })
 })
 

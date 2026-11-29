@@ -1,3 +1,4 @@
+import type { AdminRole } from './permissions'
 import type { AttentionItem, LimitKind, Plan, RestaurantStatus } from './schemas'
 
 // How admin screens show things. Pure functions; safe in server and client components.
@@ -133,6 +134,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function show(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+/** Audit fields only owner admins may read (the AI key's last 4 characters, ai_settings_audit()). */
+const OWNER_ONLY_AUDIT_FIELDS = ['keyLast4'] as const
+export const REDACTED = 'hidden'
+
+/**
+ * An audit row's before/after as this admin may see it: for support admins, owner-only fields that hold a value
+ * become "hidden" (so a change still shows, but never the value). Used by the audit page and its CSV export.
+ */
+export function auditValueForRole(value: unknown, role: AdminRole): unknown {
+  if (role === 'owner' || !isRecord(value)) return value
+  const copy: Record<string, unknown> = { ...value }
+  for (const field of OWNER_ONLY_AUDIT_FIELDS) {
+    if (copy[field] !== undefined && copy[field] !== null) copy[field] = REDACTED
+  }
+  return copy
 }
 
 /** "status: active → suspended; plan: free → pro" — only the keys that changed; one-sided values are listed. */

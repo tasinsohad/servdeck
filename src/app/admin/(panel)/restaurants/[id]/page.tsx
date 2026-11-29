@@ -7,7 +7,7 @@ import { EmptyState, PageHeader } from '@/components/page-header'
 import { TextArea } from '@/components/field'
 import { requireAdmin } from '@/lib/admin/auth'
 import { auditActionLabel, describeChange, formatDhaka, STATUS_LABEL } from '@/lib/admin/format'
-import { loadRestaurantDetail } from '@/lib/admin/load'
+import { loadPlatformSettings, loadRestaurantDetail } from '@/lib/admin/load'
 import type { RestaurantDetail } from '@/lib/admin/schemas'
 import { usageRows, usageTone } from '@/lib/admin/usage'
 import { parseId } from '@/lib/actions'
@@ -35,6 +35,12 @@ function Item({ label, value }: { label: string; value: string }) {
   )
 }
 
+/** Why this restaurant cannot import menus right now, if it can't: Servdeck's switch first, then its own. */
+function aiImportNote(platformOn: boolean, restaurantOn: boolean): string {
+  if (!platformOn) return ' (AI menu import is off for all restaurants)'
+  return restaurantOn ? '' : ' (AI menu import is off)'
+}
+
 function orderingText(d: RestaurantDetail): string {
   if (d.settings.orderingLocked) return 'Paused by Servdeck'
   return d.settings.orderingPaused ? 'Paused by the restaurant' : 'Taking orders'
@@ -45,7 +51,8 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
   const { id } = await params
   const restaurantId = parseId(id)
   if (!restaurantId) notFound()
-  const d = await loadRestaurantDetail(restaurantId)
+  // The platform settings too: AI menu import needs Servdeck's switch as well as the restaurant's own.
+  const [d, platform] = await Promise.all([loadRestaurantDetail(restaurantId), loadPlatformSettings()])
   if (!d) notFound()
 
   return (
@@ -133,7 +140,7 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
               <span className="tabular-nums">
                 {d.aiImportsThisMonth} of {d.limits.aiImportsPerMonth}
               </span>
-              {d.settings.aiImportEnabled ? '' : ' (AI menu import is off)'}.
+              {aiImportNote(platform.ai.enabled, d.settings.aiImportEnabled)}.
             </p>
           </section>
 
