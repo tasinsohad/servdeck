@@ -1217,6 +1217,7 @@ export type Database = {
           restaurant_id: string;
           status: Database["public"]["Enums"]["session_status"];
           table_id: string;
+          unpaid_reason: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1233,6 +1234,7 @@ export type Database = {
           restaurant_id: string;
           status?: Database["public"]["Enums"]["session_status"];
           table_id: string;
+          unpaid_reason?: string | null;
         };
         Update: {
           closed_at?: string | null;
@@ -1248,6 +1250,7 @@ export type Database = {
           restaurant_id?: string;
           status?: Database["public"]["Enums"]["session_status"];
           table_id?: string;
+          unpaid_reason?: string | null;
         };
         Relationships: [
           {
@@ -1664,6 +1667,10 @@ export type Database = {
       close_session: { Args: { p_session_id: string }; Returns: undefined };
       close_session_unpaid: {
         Args: { p_session_id: string };
+        Returns: undefined;
+      };
+      close_session_walkout: {
+        Args: { p_reason: string; p_session_id: string };
         Returns: undefined;
       };
       complete_help_call: { Args: { p_call_id: string }; Returns: undefined };

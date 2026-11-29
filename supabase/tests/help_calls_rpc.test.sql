@@ -428,13 +428,11 @@ where request_id = '5a000000-0000-0000-0000-000000000001';
 insert into public.help_calls (restaurant_id, session_id, table_id, type)
 select '5a5a5a5a-0000-0000-0000-000000000001', s.id, s.table_id, 'waiter'
 from public.table_sessions s where s.table_id = '5d000000-0000-0000-0000-000000000001' and s.status = 'open';
-set local role authenticated;
 reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select lives_ok(
   $$ select public.close_session((select id from public.table_sessions
      where table_id = '5d000000-0000-0000-0000-000000000001' and status = 'open')) $$,
   'a paid close works as before');
-set local role authenticated;
 reset role;
 select is(
   (select s.paid || ':' || (select count(*) from public.help_calls c where c.session_id = s.id and c.status in ('open', 'claimed'))

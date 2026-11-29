@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(61);
+select plan(70);
 
 -- Runs a statement and returns 'sqlstate:message:detail' (or 'ok'), so one assertion can check an error's detail.
 create function pg_temp.err_of(p_sql text) returns text
@@ -481,6 +481,56 @@ select ok(
   pg_get_functiondef('public.save_payment_method(uuid, text, boolean, text, text, text)'::regprocedure) ~ 'for no key update'
     and pg_get_functiondef('public.save_payment_method(uuid, text, boolean, text, text, text)'::regprocedure) !~ 'for update',
   'saving a payment method locks the restaurant FOR NO KEY UPDATE, so orders are not blocked');
+
+-- 11. Walk-outs (20261203000130): a manager closes a served tab unpaid, with a reason, and no bill
+insert into public.tables (id, restaurant_id, label, qr_code) values
+  ('e2400000-0000-0000-0000-000000000013', 'e2e2e2e2-0000-0000-0000-000000000001', 'A12', 'e2e2e2e2e2e2e2e2e2e2e2e2e2e20013');
+insert into public.table_sessions (id, restaurant_id, table_id) values
+  ('e2500000-0000-0000-0000-000000000013', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2400000-0000-0000-0000-000000000013');
+insert into public.orders (id, restaurant_id, session_id, round_no, request_id, status, total) values
+  ('e2600000-0000-0000-0000-000000000131', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2500000-0000-0000-0000-000000000013', 1,
+   'e2900000-0000-0000-0000-000000000131', 'served', 25000),
+  ('e2600000-0000-0000-0000-000000000132', 'e2e2e2e2-0000-0000-0000-000000000001', 'e2500000-0000-0000-0000-000000000013', 2,
+   'e2900000-0000-0000-0000-000000000132', 'ready', 12000);
+insert into public.help_calls (restaurant_id, session_id, table_id, type) values
+  ('e2e2e2e2-0000-0000-0000-000000000001', 'e2500000-0000-0000-0000-000000000013', 'e2400000-0000-0000-0000-000000000013', 'bill');
+select ok(
+  has_function_privilege('authenticated', 'public.close_session_walkout(uuid, text)', 'execute')
+    and not has_function_privilege('anon', 'public.close_session_walkout(uuid, text)', 'execute')
+    and not has_function_privilege('service_role', 'public.close_session(uuid)', 'execute'),
+  'staff may call the walk-out close; nothing calls the old paid close');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select throws_ok(
+  $$ select public.close_session_walkout('e2500000-0000-0000-0000-000000000013', 'Left without paying') $$,
+  '42501', 'not_allowed', 'a waiter cannot close a walk-out');
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+select throws_ok(
+  $$ select public.close_session_walkout('e2500000-0000-0000-0000-000000000013', 'Left without paying') $$,
+  'P0001', 'tab_has_active_orders', 'not while an order is still on its way');
+reset role;
+update public.orders set status = 'served' where id = 'e2600000-0000-0000-0000-000000000132';
+set local role authenticated;
+select throws_ok(
+  $$ select public.close_session_walkout('e2500000-0000-0000-0000-000000000013', '  no ') $$,
+  'P0001', 'invalid_walkout_reason', 'a walk-out needs a reason of 3 to 140 characters');
+select lives_ok(
+  $$ select public.close_session_walkout('e2500000-0000-0000-0000-000000000013', '  Left without paying  ') $$,
+  'a manager closes a served tab as a walk-out');
+select throws_ok(
+  $$ select public.close_session_walkout('e2500000-0000-0000-0000-000000000013', 'Left without paying') $$,
+  'P0001', 'tab_not_open', 'a closed tab cannot be closed again');
+reset role;
+select is(
+  (select status::text || ':' || paid || ':' || closed_by || ':' || unpaid_reason || ':' || (closed_at is not null)
+   from public.table_sessions where id = 'e2500000-0000-0000-0000-000000000013'),
+  'closed:false:e2100000-0000-0000-0000-0000000000a1:Left without paying:true',
+  'closed, unpaid, by the manager, with the trimmed reason');
+select is((select count(*)::int from public.bills where session_id = 'e2500000-0000-0000-0000-000000000013'), 0,
+  'a walk-out makes no bill');
+select is(
+  (select string_agg(status::text, ',') from public.help_calls where session_id = 'e2500000-0000-0000-0000-000000000013'),
+  'cancelled', 'its open help call is cancelled');
 
 select * from finish();
 rollback;

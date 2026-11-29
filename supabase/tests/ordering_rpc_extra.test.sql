@@ -129,7 +129,6 @@ reset role; -- close_session is internal since 20261203000120: run it as the own
 select lives_ok(
   $$ select public.close_session((select session_id from public.orders where id = current_setting('test.round1')::uuid)) $$,
   'and marks the table paid');
-set local role authenticated;
 reset role;
 
 -- A closed tab is gone for the customer

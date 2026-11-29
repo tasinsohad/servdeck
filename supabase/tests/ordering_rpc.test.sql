@@ -378,13 +378,11 @@ reset role; -- close_session is internal since 20261203000120: run it as the own
 select lives_ok(
   $$ select public.close_session((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000001' and status = 'open')) $$,
   'a waiter marks the tab paid and closes it');
-set local role authenticated;
 reset role;
 select is(
   (select status::text || ':' || paid || ':' || (closed_at is not null) || ':' || closed_by
    from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000001'),
   'closed:true:true:2c000000-0000-0000-0000-0000000000a3', 'closing records paid, when and by whom');
-set local role authenticated;
 reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select throws_ok(
   $$ select public.close_session((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000001')) $$,
