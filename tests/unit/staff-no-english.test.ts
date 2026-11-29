@@ -8,6 +8,12 @@ import { findEnglish } from './helpers/staff-text-scanner'
 // Each area task adds its files here once they are converted.
 const GUARDED: string[] = [
   // filled in by Tasks 3–14
+  'src/app/app/layout.tsx',
+  'src/app/app/staff-nav.tsx',
+  'src/app/app/error.tsx',
+  'src/app/app/loading.tsx',
+  'src/app/app/gate-redirect.tsx',
+  'src/app/app/announcement-banner.tsx',
 ]
 
 function findings(file: string): string[] {

@@ -24,4 +24,6 @@ export const common = {
   table: (label: string) => `Table ${label}`,
   orderNo: (no: string) => `Order ${no}`,
   round: (n: number) => `Round ${n}`,
+  logoAlt: (name: string) => `${name} logo`,
+  announcementLabel: 'Announcement from Servdeck',
 }

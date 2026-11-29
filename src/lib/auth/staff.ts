@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { makeRestaurantSlug } from '@/lib/slug'
 import { signUpSchema } from '@/lib/validation'
+import { isLang, type Lang } from '@/lib/i18n'
+import { effectiveStaffLang } from '@/lib/i18n/staff'
 import type { Database } from '@/lib/supabase/database.types'
 
 export type StaffRole = Database['public']['Enums']['staff_role']
@@ -23,6 +25,12 @@ export type CurrentStaff = {
   restaurantStatus: RestaurantStatus
   mustChangePassword: boolean
   onShift: boolean
+  /** The language for this person's screens: their own choice, else the restaurant default. */
+  lang: Lang
+  /** Their own choice; null = the restaurant default. */
+  personalLang: Lang | null
+  /** The restaurant default for staff screens. */
+  restaurantLang: Lang
 }
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -31,7 +39,7 @@ async function loadStaffRow(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('staff')
     .select(
-      'id, name, role, active, must_change_password, on_shift, restaurant_id, restaurants(name, logo_path, status, default_wait_minutes)',
+      'id, name, role, active, must_change_password, on_shift, lang, restaurant_id, restaurants(name, logo_path, status, default_wait_minutes, staff_lang)',
     )
     .eq('user_id', userId)
     .maybeSingle()
@@ -90,6 +98,10 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
 
   if (!row.active) return { staff: null, hasLiveSession: true }
 
+  const personalLang: Lang | null = isLang(row.lang) ? row.lang : null
+  const restaurantStaffLang = row.restaurants?.staff_lang
+  const restaurantLang: Lang = isLang(restaurantStaffLang) ? restaurantStaffLang : 'en'
+
   return {
     hasLiveSession: true,
     staff: {
@@ -107,6 +119,9 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
       restaurantStatus: row.restaurants?.status ?? 'suspended',
       mustChangePassword: row.must_change_password,
       onShift: row.on_shift,
+      personalLang,
+      restaurantLang,
+      lang: effectiveStaffLang(personalLang, restaurantLang),
     },
   }
 })

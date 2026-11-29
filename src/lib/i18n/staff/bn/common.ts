@@ -26,4 +26,6 @@ export const common: StaffText['common'] = {
   table: (label) => `টেবিল ${label}`,
   orderNo: (no) => `অর্ডার ${no}`,
   round: (n) => `রাউন্ড ${n}`,
+  logoAlt: (name) => `${name} লোগো`,
+  announcementLabel: 'Servdeck-এর বার্তা',
 }

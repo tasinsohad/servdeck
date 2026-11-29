@@ -3,18 +3,19 @@
 import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
+import { useT } from '@/components/staff-text'
 import { BellIcon, BookIcon, FlameIcon, HomeIcon, MoreIcon, QrIcon, SlidersIcon, UsersIcon } from '@/components/icons'
 
 export type NavKey = 'home' | 'kitchen' | 'live' | 'tables' | 'menu' | 'staff' | 'settings'
 
-const ITEMS: Record<NavKey, { href: string; label: string; Icon: (p: { className?: string }) => React.ReactNode }> = {
-  home: { href: '/app', label: 'Home', Icon: HomeIcon },
-  kitchen: { href: '/app/kitchen', label: 'Kitchen', Icon: FlameIcon },
-  live: { href: '/app/live', label: 'Live tables', Icon: BellIcon },
-  tables: { href: '/app/tables', label: 'Tables', Icon: QrIcon },
-  menu: { href: '/app/menu', label: 'Menu', Icon: BookIcon },
-  staff: { href: '/app/staff', label: 'Staff', Icon: UsersIcon },
-  settings: { href: '/app/settings', label: 'Settings', Icon: SlidersIcon },
+const ITEMS: Record<NavKey, { href: string; Icon: (p: { className?: string }) => React.ReactNode }> = {
+  home: { href: '/app', Icon: HomeIcon },
+  kitchen: { href: '/app/kitchen', Icon: FlameIcon },
+  live: { href: '/app/live', Icon: BellIcon },
+  tables: { href: '/app/tables', Icon: QrIcon },
+  menu: { href: '/app/menu', Icon: BookIcon },
+  staff: { href: '/app/staff', Icon: UsersIcon },
+  settings: { href: '/app/settings', Icon: SlidersIcon },
 }
 
 function isActive(pathname: string, href: string) {
@@ -39,6 +40,7 @@ function PendingNavHint() {
  * optimistic active styling + useLinkStatus respond on the exact click frame.
  */
 export function StaffNav({ items }: { items: NavKey[] }) {
+  const t = useT()
   const pathname = usePathname()
   const [moreOpen, setMoreOpen] = useState(false)
   const [clicked, setClicked] = useState<{ href: string; from: string } | null>(null)
@@ -52,7 +54,7 @@ export function StaffNav({ items }: { items: NavKey[] }) {
   })
 
   const link = (key: NavKey, bar: boolean) => {
-    const { href, label, Icon } = ITEMS[key]
+    const { href, Icon } = ITEMS[key]
     const active = isActive(pathname, href)
     const highlighted = pendingHref ? href === pendingHref : active
     return (
@@ -74,7 +76,7 @@ export function StaffNav({ items }: { items: NavKey[] }) {
           }`}
         >
           <Icon className="h-[18px] w-[18px]" />
-          {label}
+          {t.nav[key]}
           <PendingNavHint />
         </Link>
       </li>
@@ -83,7 +85,7 @@ export function StaffNav({ items }: { items: NavKey[] }) {
 
   return (
     <nav
-      aria-label="Main"
+      aria-label={t.nav.main}
       className="print:hidden max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-line max-lg:bg-white max-lg:pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex gap-1 px-3 py-2 max-lg:items-stretch lg:flex-col lg:px-3 lg:py-4 lg:pb-0">
@@ -99,7 +101,7 @@ export function StaffNav({ items }: { items: NavKey[] }) {
               }`}
             >
               <MoreIcon className="h-[18px] w-[18px]" />
-              More
+              {t.common.more}
             </button>
           </li>
         )}

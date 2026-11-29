@@ -5,6 +5,8 @@ import { LogOutIcon } from '@/components/icons'
 import { requireStaff } from '@/lib/auth/staff'
 import { loadPublicSettings } from '@/lib/settings-server'
 import { publicImageUrl } from '@/lib/images'
+import { StaffTextProvider } from '@/components/staff-text'
+import { staffText } from '@/lib/i18n/staff'
 import { AnnouncementBanner } from './announcement-banner'
 import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
@@ -23,20 +25,23 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     requireStaff(undefined, { allowMustChangePassword: true }),
     loadPublicSettings(),
   ])
+  const t = staffText(staff.lang)
   if (staff.mustChangePassword) {
     return (
+      <StaffTextProvider lang={staff.lang}>
       <main className="mx-auto max-w-sm px-4 py-12">
         <GateRedirect />
         <div className="mb-8"><Logo /></div>
-        <h1 className="page-title">Set your password</h1>
+        <h1 className="page-title">{t.account.setPasswordTitle}</h1>
         <p className="mb-6 mt-1 text-neutral-600">
-          Hi {staff.name}, choose your own password to replace the temporary one from your manager.
+          {t.account.setPasswordIntro(staff.name)}
         </p>
         <ChangePasswordForm />
         <form action={signOut} className="mt-4 text-center">
-          <button className="text-sm underline">Log out</button>
+          <button className="text-sm underline">{t.nav.logOut}</button>
         </form>
       </main>
+      </StaffTextProvider>
     )
   }
   const isManager = staff.role === 'manager'
@@ -49,6 +54,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     ...(isManager ? (['tables', 'menu', 'staff', 'settings'] as const) : []),
   ]
   return (
+    <StaffTextProvider lang={staff.lang}>
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
       <aside className="print:hidden lg:sticky lg:border-b-0 lg:bg-ink lg:top-0 lg:row-span-2 lg:flex lg:h-screen lg:flex-col">
         <div className="hidden px-6 pb-2 pt-5 lg:block">
@@ -56,7 +62,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </div>
         <StaffNav items={navItems} />
         <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
-          <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Restaurant</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">{t.nav.restaurant}</p>
           <p className="mt-1 truncate text-sm font-semibold text-white">{staff.restaurantName}</p>
         </div>
       </aside>
@@ -68,7 +74,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           {staff.restaurantLogoPath && (
             <Image
               src={publicImageUrl(staff.restaurantLogoPath)}
-              alt={`${staff.restaurantName} logo`}
+              alt={t.common.logoAlt(staff.restaurantName)}
               width={32}
               height={32}
               sizes="32px"
@@ -82,13 +88,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <span className="grid h-8 w-8 place-items-center rounded-full bg-mist text-xs font-semibold text-ink" aria-hidden>
             {initials(staff.name)}
           </span>
-          <span>{staff.name} · {staff.role}</span>
+          <span>{staff.name} · {t.common.roles[staff.role]}</span>
         </span>
         {staff.role === 'waiter' && <OnShiftToggle onShift={staff.onShift} />}
         <form action={signOut}>
           <button className="btn-secondary">
             <LogOutIcon />
-            Log out
+            {t.nav.logOut}
           </button>
         </form>
       </header>
@@ -97,6 +103,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         {children}
       </main>
     </div>
+    </StaffTextProvider>
   )
 }
 
