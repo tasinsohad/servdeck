@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 import { updateDish } from './actions'
 import { Field, Select, TextArea } from '@/components/field'
+import { useT } from '@/components/staff-text'
 import { FormMessage } from '@/components/form-message'
 import { formKey, type FormState } from '@/lib/forms'
 import { takaAmount } from '@/lib/money'
@@ -18,6 +19,7 @@ export type DishFormData = {
 }
 
 export function DishForm({ dish, categories }: { dish: DishFormData; categories: { id: string; name_en: string }[] }) {
+  const t = useT()
   const [state, formAction, pending] = useActionState<FormState, FormData>(updateDish.bind(null, dish.id), {})
   const v = state.values
   // Only the editable fields feed the key, so a photo change doesn't remount the form and drop unsaved edits.
@@ -30,37 +32,37 @@ export function DishForm({ dish, categories }: { dish: DishFormData; categories:
     price: dish.price,
   }
   return (
-    <form key={formKey(state, initial)} action={formAction} aria-label="Dish details" className="space-y-4">
+    <form key={formKey(state, initial)} action={formAction} aria-label={t.menu.dishDetails} className="space-y-4">
       <Select
-        label="Category"
+        label={t.menu.category}
         name="categoryId"
         defaultValue={v?.categoryId ?? dish.category_id}
         options={categories.map((category) => ({ value: category.id, label: category.name_en }))}
       />
-      <Field label="Name in English" name="nameEn" defaultValue={v?.nameEn ?? dish.name_en} required />
-      <Field label="Name in Bangla (optional)" name="nameBn" lang="bn" defaultValue={v?.nameBn ?? dish.name_bn} />
+      <Field label={t.menu.nameInEnglish} name="nameEn" defaultValue={v?.nameEn ?? dish.name_en} required />
+      <Field label={t.menu.nameInBangla} name="nameBn" lang="bn" defaultValue={v?.nameBn ?? dish.name_bn} />
       <TextArea
-        label="Description in English (optional)"
+        label={t.menu.descriptionInEnglish}
         name="descriptionEn"
         maxLength={300}
         defaultValue={v?.descriptionEn ?? dish.description_en}
       />
       <TextArea
-        label="Description in Bangla (optional)"
+        label={t.menu.descriptionInBangla}
         name="descriptionBn"
         lang="bn"
         maxLength={300}
         defaultValue={v?.descriptionBn ?? dish.description_bn}
       />
       <Field
-        label="Price (৳)"
+        label={t.menu.priceTaka}
         name="price"
         inputMode="decimal"
         defaultValue={v?.price ?? takaAmount(dish.price)}
         required
       />
       <FormMessage state={state} />
-      <button disabled={pending} className="btn-action">Save dish</button>
+      <button disabled={pending} className="btn-action">{t.menu.saveDish}</button>
     </form>
   )
 }

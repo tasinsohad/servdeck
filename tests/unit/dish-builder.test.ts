@@ -1,3 +1,4 @@
+import { staffText } from '@/lib/i18n/staff'
 import { describe, it, expect } from 'vitest'
 import {
   addGroup,
@@ -112,10 +113,10 @@ describe('groupSummary', () => {
   it('reuses the manager words for the rule and the options', () => {
     let groups = addPreset([], 'sizes')
     groups = updateOption(groups, groups[0].id, groups[0].options[1].id, { price: '80' })
-    expect(groupSummary(groups[0])).toBe('Required · choose 1 · Regular, Large +৳ 80')
+    expect(groupSummary(staffText('en'), groups[0])).toBe('Required · choose 1 · Regular, Large +৳ 80')
   })
 
   it('says so when an optional group has no options yet', () => {
-    expect(groupSummary(addPreset([], 'extras')[0])).toMatch(/^Optional · up to \d+ · /)
+    expect(groupSummary(staffText('en'), addPreset([], 'extras')[0])).toMatch(/^Optional · up to \d+ · /)
   })
 })

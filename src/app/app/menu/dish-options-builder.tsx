@@ -15,6 +15,7 @@ import {
   type GroupDraft,
 } from '@/lib/menu/builder'
 import { PlusIcon } from '@/components/icons'
+import { useT } from '@/components/staff-text'
 import { MAX_CHOICES, MAX_GROUPS, MAX_OPTIONS } from '@/lib/menu/schemas'
 
 const SMALL = 'input !py-1.5'
@@ -24,23 +25,22 @@ const SMALL = 'input !py-1.5'
  * field (JSON, checked again on the server). `initial` is the failed save's field, so nothing typed is lost.
  */
 export function DishOptionsBuilder({ initial }: { initial?: string }) {
+  const t = useT()
   const [groups, setGroups] = useState<GroupDraft[]>(() => fromPayload(initial))
   const full = groups.length >= MAX_GROUPS
   return (
     <div className="space-y-3">
       <input type="hidden" name="groups" value={toPayload(groups)} />
-      <p className="text-sm text-muted">
-        Sizes like Regular and Large, or extras like Extra egg. Customers pick them when they order.
-      </p>
+      <p className="text-sm text-muted">{t.menu.builderIntro}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-secondary" disabled={full} onClick={() => setGroups(addPreset(groups, 'sizes'))}>
-          Add sizes
+          {t.menu.addSizes}
         </button>
         <button type="button" className="btn-secondary" disabled={full} onClick={() => setGroups(addPreset(groups, 'extras'))}>
-          Add extras
+          {t.menu.addExtras}
         </button>
         <button type="button" className="btn-secondary" disabled={full} onClick={() => setGroups(addGroup(groups))}>
-          Add option group
+          {t.menu.addOptionGroup}
         </button>
       </div>
       {groups.map((group, index) => (
@@ -53,24 +53,25 @@ export function DishOptionsBuilder({ initial }: { initial?: string }) {
 type CardProps = { group: GroupDraft; n: number; groups: GroupDraft[]; onChange: (groups: GroupDraft[]) => void }
 
 function GroupCard({ group, n, groups, onChange }: CardProps) {
+  const t = useT()
   return (
-    <section aria-label={`Option group ${n}`} className="space-y-3 rounded-lg border border-line bg-white p-3 shadow-sm sm:p-4">
+    <section aria-label={t.menu.optionGroupN(n)} className="space-y-3 rounded-lg border border-line bg-white p-3 shadow-sm sm:p-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-600">Group {n}</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-600">{t.menu.groupN(n)}</h3>
         <button
           type="button"
           className="btn-danger"
-          aria-label={`Remove option group ${n}`}
+          aria-label={t.menu.removeOptionGroupN(n)}
           onClick={() => onChange(removeGroup(groups, group.id))}
         >
-          Remove group
+          {t.menu.removeGroup}
         </button>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <input
           className={SMALL}
-          aria-label={`Option group ${n} name in English`}
-          placeholder="Group name, e.g. Size"
+          aria-label={t.menu.groupNameEnN(n)}
+          placeholder={t.menu.groupNamePlaceholder}
           maxLength={60}
           value={group.nameEn}
           onChange={(event) => onChange(updateGroup(groups, group.id, { nameEn: event.target.value }))}
@@ -78,8 +79,8 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
         <input
           className={SMALL}
           lang="bn"
-          aria-label={`Option group ${n} name in Bangla (optional)`}
-          placeholder="Group name in Bangla (optional)"
+          aria-label={t.menu.groupNameBnN(n)}
+          placeholder={t.menu.groupNameBnPlaceholder}
           maxLength={60}
           value={group.nameBn}
           onChange={(event) => onChange(updateGroup(groups, group.id, { nameBn: event.target.value }))}
@@ -88,12 +89,12 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
       <div className="flex flex-wrap items-center gap-2">
         <select
           className={`${SMALL} !w-auto`}
-          aria-label={`Option group ${n} rule`}
+          aria-label={t.menu.groupRuleN(n)}
           value={group.required ? 'required' : 'optional'}
           onChange={(event) => onChange(updateGroup(groups, group.id, { required: event.target.value === 'required' }))}
         >
-          <option value="required">Required · choose</option>
-          <option value="optional">Optional · up to</option>
+          <option value="required">{t.menu.requiredChoose}</option>
+          <option value="optional">{t.menu.optionalUpTo}</option>
         </select>
         <input
           className={`${SMALL} !w-20`}
@@ -101,12 +102,12 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
           inputMode="numeric"
           min={1}
           max={MAX_CHOICES}
-          aria-label={`Option group ${n} number of choices`}
+          aria-label={t.menu.groupChoicesN(n)}
           value={group.choices}
           onChange={(event) => onChange(updateGroup(groups, group.id, { choices: event.target.value }))}
         />
       </div>
-      <p className="rounded-md bg-mist px-3 py-2 text-sm text-muted">{groupSummary(group)}</p>
+      <p className="rounded-md bg-mist px-3 py-2 text-sm text-muted">{groupSummary(t, group)}</p>
       <ul className="space-y-2 border-t border-line pt-3">
         {group.options.map((option, optionIndex) => {
           const m = optionIndex + 1
@@ -114,8 +115,8 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
             <li key={option.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_auto] sm:items-center">
               <input
                 className={SMALL}
-                aria-label={`Option ${m} of group ${n} name in English`}
-                placeholder="Option name, e.g. Large"
+                aria-label={t.menu.optionNameEnN(m, n)}
+                placeholder={t.menu.optionNamePlaceholder}
                 maxLength={60}
                 value={option.nameEn}
                 onChange={(event) => onChange(updateOption(groups, group.id, option.id, { nameEn: event.target.value }))}
@@ -123,8 +124,8 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
               <input
                 className={SMALL}
                 lang="bn"
-                aria-label={`Option ${m} of group ${n} name in Bangla (optional)`}
-                placeholder="Bangla name (optional)"
+                aria-label={t.menu.optionNameBnN(m, n)}
+                placeholder={t.menu.optionNameBnPlaceholder}
                 maxLength={60}
                 value={option.nameBn}
                 onChange={(event) => onChange(updateOption(groups, group.id, option.id, { nameBn: event.target.value }))}
@@ -132,18 +133,18 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
               <input
                 className={SMALL}
                 inputMode="decimal"
-                aria-label={`Option ${m} of group ${n} extra cost (৳)`}
-                placeholder="Extra ৳"
+                aria-label={t.menu.optionCostN(m, n)}
+                placeholder={t.menu.extraPlaceholder}
                 value={option.price}
                 onChange={(event) => onChange(updateOption(groups, group.id, option.id, { price: event.target.value }))}
               />
               <button
                 type="button"
                 className="btn-secondary"
-                aria-label={`Remove option ${m} of group ${n}`}
+                aria-label={t.menu.removeOptionN(m, n)}
                 onClick={() => onChange(removeOption(groups, group.id, option.id))}
               >
-                Remove
+                {t.common.remove}
               </button>
             </li>
           )
@@ -152,12 +153,12 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
       <button
         type="button"
         className="btn-secondary"
-        aria-label={`Add option to group ${n}`}
+        aria-label={t.menu.addOptionToGroupN(n)}
         disabled={group.options.length >= MAX_OPTIONS}
         onClick={() => onChange(addOption(groups, group.id))}
       >
         <PlusIcon />
-        Add option
+        {t.menu.addOption}
       </button>
     </section>
   )

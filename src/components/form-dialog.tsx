@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { XIcon } from '@/components/icons'
+import { useT } from '@/components/staff-text'
 import { useModalDialog } from '@/components/use-modal-dialog'
 
 const FIRST_FIELD = 'input:not([type=hidden]):not([type=file]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
@@ -46,6 +47,7 @@ export function FormDialog({
   opener: HTMLElement | null
   children: ReactNode
 }) {
+  const t = useT()
   const titleId = useId()
   const modal = useModalDialog(onClose, opener, { closeOnBackdrop: false })
   const { ref } = modal
@@ -75,7 +77,7 @@ export function FormDialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t.common.close}
             className="-mr-2 -mt-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-mist"
           >
             <XIcon className="h-5 w-5" />

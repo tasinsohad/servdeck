@@ -3,6 +3,7 @@ import { auth } from './auth'
 import { common } from './common'
 import { kitchen } from './kitchen'
 import { live } from './live'
+import { menu } from './menu'
 import { nav } from './nav'
 import { orders } from './orders'
 import { overview } from './overview'
@@ -10,6 +11,6 @@ import { push } from './push'
 import { settings } from './settings'
 
 // The English staff texts. Its type is the shape every language must match (src/lib/i18n/staff/bn).
-export const staffEn = { common, nav, account, auth, settings, push, kitchen, orders, live, overview }
+export const staffEn = { common, nav, account, auth, settings, push, kitchen, orders, live, overview, menu }
 
 export type StaffText = typeof staffEn

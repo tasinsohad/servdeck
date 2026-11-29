@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { requireStaff } from '@/lib/auth/staff'
+import { staffText } from '@/lib/i18n/staff'
 import { loadCachedStaffMenu } from '@/lib/app/cached-setup'
 import { needsOptions } from '@/lib/menu/manager'
 import { BookIcon, CameraIcon } from '@/components/icons'
@@ -10,6 +11,7 @@ import { CategorySection, type DishOptionGroup } from './category-section'
 
 export default async function MenuPage() {
   const staff = await requireStaff(['manager'])
+  const t = staffText(staff.lang)
   const { categories, dishes, groups } = await loadCachedStaffMenu(staff.restaurantId)
   const groupsByDish = new Map<string, DishOptionGroup[]>()
   for (const group of groups) {
@@ -27,19 +29,19 @@ export default async function MenuPage() {
   return (
     <section className="max-w-5xl space-y-6">
       <PageHeader
-        eyebrow="Setup"
-        title="Menu"
-        description="Customers see categories and dishes in this order. Add a Bangla name to show it when a customer switches to বাংলা."
+        eyebrow={t.menu.setup}
+        title={t.menu.title}
+        description={t.menu.pageDescription}
         actions={
           <>
             {/* Always here: the import page says when AI import is off or the monthly limit is used up. */}
             <Link href="/app/menu/import" className="btn-secondary min-h-10">
               <CameraIcon />
-              Import from photo
+              {t.menu.importFromPhoto}
             </Link>
             {categories.length === 0 && (
               <p id="add-dish-hint" className="text-sm text-muted">
-                Add a category first
+                {t.menu.addCategoryFirst}
               </p>
             )}
             <AddCategoryAction variant="secondary" />
@@ -56,12 +58,12 @@ export default async function MenuPage() {
                 <AddCategoryAction variant="primary" />
                 <Link href="/app/menu/import" className="btn-secondary min-h-10">
                   <CameraIcon />
-                  Import a printed menu
+                  {t.menu.importPrinted}
                 </Link>
               </div>
             }
           >
-            No categories yet. Add a category, then add dishes to it, or import your printed menu from a photo.
+            {t.menu.noCategories}
           </EmptyState>
         </div>
       )}

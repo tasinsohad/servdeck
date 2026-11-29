@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { ImageIcon } from '@/components/icons'
+import { useT } from '@/components/staff-text'
 import { shrinkPhoto, type ShrinkOptions } from '@/lib/menu-import/shrink-photo'
 
 // A photo field that shows the chosen photo before it is sent. A big phone photo is first made smaller in the
@@ -34,6 +35,7 @@ function sizeText(bytes: number): string {
 }
 
 export function PhotoPicker({ label, name, shrink, onReady, onChoose, disabled, fit = 'cover' }: Props) {
+  const t = useT()
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -117,7 +119,7 @@ export function PhotoPicker({ label, name, shrink, onReady, onChoose, disabled, 
             // eslint-disable-next-line @next/next/no-img-element -- a local preview (object URL), not a served image
             <img
               src={preview.url}
-              alt={`Chosen photo: ${preview.name}`}
+              alt={t.menu.chosenPhoto(preview.name)}
               // Not a picture this browser can show (the server will say why it refuses it): show the icon instead.
               onError={() => setPreview((current) => (current ? { ...current, url: null } : current))}
               className={`h-24 w-24 shrink-0 rounded-lg border border-line bg-mist ${fit === 'cover' ? 'object-cover' : 'object-contain p-1'}`}
@@ -134,10 +136,10 @@ export function PhotoPicker({ label, name, shrink, onReady, onChoose, disabled, 
             </p>
             <div className="flex flex-wrap gap-2">
               <label htmlFor={id} className="btn-secondary cursor-pointer">
-                Change
+                {t.menu.change}
               </label>
               <button type="button" className="btn-secondary" onClick={clear} disabled={disabled}>
-                Remove
+                {t.common.remove}
               </button>
             </div>
           </div>
@@ -151,8 +153,8 @@ export function PhotoPicker({ label, name, shrink, onReady, onChoose, disabled, 
             <ImageIcon className="h-5 w-5" />
           </span>
           <span className="text-sm">
-            <span className="block font-medium text-ink">{preparing ? 'Preparing photo…' : 'Choose a photo'}</span>
-            <span className="text-muted">Take one or pick from your files. Big photos are made smaller for you.</span>
+            <span className="block font-medium text-ink">{preparing ? t.menu.preparingPhoto : t.menu.choosePhoto}</span>
+            <span className="text-muted">{t.menu.choosePhotoHelp}</span>
           </span>
         </label>
       )}

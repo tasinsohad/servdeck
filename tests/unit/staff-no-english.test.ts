@@ -45,6 +45,22 @@ const GUARDED: string[] = [
   'src/app/auth/recovery/page.tsx',
   'src/app/auth/recovery/recovery-form.tsx',
   'src/app/suspended/page.tsx',
+  'src/app/app/menu/page.tsx',
+  'src/app/app/menu/loading.tsx',
+  'src/app/app/menu/add-category-form.tsx',
+  'src/app/app/menu/add-dish-form.tsx',
+  'src/app/app/menu/category-section.tsx',
+  'src/app/app/menu/dish-options-builder.tsx',
+  'src/app/app/menu/items/[id]/page.tsx',
+  'src/app/app/menu/items/[id]/loading.tsx',
+  'src/app/app/menu/items/[id]/dish-form.tsx',
+  'src/app/app/menu/items/[id]/option-groups.tsx',
+  'src/app/app/menu/items/[id]/photo-form.tsx',
+  'src/components/photo-picker.tsx',
+  'src/components/form-dialog.tsx',
+  'src/components/confirm-submit.tsx',
+  'src/components/overflow-menu.tsx',
+  'src/components/page-header.tsx',
 ]
 
 function findings(file: string): string[] {

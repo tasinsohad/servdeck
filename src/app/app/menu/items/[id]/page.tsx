@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireStaff } from '@/lib/auth/staff'
+import { staffText } from '@/lib/i18n/staff'
 import { createClient } from '@/lib/supabase/server'
 import { parseId } from '@/lib/actions'
 import { publicImageUrl } from '@/lib/images'
@@ -11,6 +12,7 @@ import { AddGroupForm, GroupEditor, type GroupData, type OptionData } from './op
 
 export default async function DishPage({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaff(['manager'])
+  const t = staffText(staff.lang)
   const id = parseId((await params).id)
   if (!id) notFound()
 
@@ -65,16 +67,16 @@ export default async function DishPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        eyebrow="Setup · Menu"
+        eyebrow={t.menu.setupMenu}
         title={item.name_en}
-        description="Edit the details, photo and sizes or extras for this dish."
-        actions={<Link href="/app/menu" prefetch={true} className="btn-secondary">Back to menu</Link>}
+        description={t.menu.dishPageDescription}
+        actions={<Link href="/app/menu" prefetch={true} className="btn-secondary">{t.menu.backToMenu}</Link>}
       />
 
       <section aria-labelledby="details-heading" className="card">
         <div className="border-b border-line px-4 py-4 sm:px-6">
-          <h2 id="details-heading" className="text-base font-semibold text-ink">Details</h2>
-          <p className="mt-0.5 text-sm text-muted">Name, price and description, in English and Bangla.</p>
+          <h2 id="details-heading" className="text-base font-semibold text-ink">{t.menu.details}</h2>
+          <p className="mt-0.5 text-sm text-muted">{t.menu.detailsHelp}</p>
         </div>
         <div className="p-4 sm:p-6">
           <DishForm dish={item} categories={categories.data} />
@@ -83,8 +85,8 @@ export default async function DishPage({ params }: { params: Promise<{ id: strin
 
       <section aria-labelledby="photo-heading" className="card">
         <div className="border-b border-line px-4 py-4 sm:px-6">
-          <h2 id="photo-heading" className="text-base font-semibold text-ink">Photo</h2>
-          <p className="mt-0.5 text-sm text-muted">Shown beside the dish on the customer menu.</p>
+          <h2 id="photo-heading" className="text-base font-semibold text-ink">{t.menu.photo}</h2>
+          <p className="mt-0.5 text-sm text-muted">{t.menu.photoHelp}</p>
         </div>
         <div className="p-4 sm:p-6">
           <PhotoForm
@@ -97,10 +99,8 @@ export default async function DishPage({ params }: { params: Promise<{ id: strin
 
       <section id="options" aria-labelledby="options-heading" className="card scroll-mt-6">
         <div className="border-b border-line px-4 py-4 sm:px-6">
-          <h2 id="options-heading" className="text-base font-semibold text-ink">Options</h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Group choices like Size (choose 1) or Extras (choose up to 3). Extra prices are added to the dish price.
-          </p>
+          <h2 id="options-heading" className="text-base font-semibold text-ink">{t.menu.options}</h2>
+          <p className="mt-0.5 text-sm text-muted">{t.menu.optionsHelp}</p>
         </div>
         <div className="space-y-4 p-4 sm:p-6">
           {groupsWithOptions.map((group) => (

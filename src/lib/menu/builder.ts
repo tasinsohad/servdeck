@@ -1,5 +1,6 @@
 import { parseTaka } from '@/lib/money'
 import { choiceRule, describeOptions } from '@/lib/menu/summary'
+import type { StaffText } from '@/lib/i18n/staff'
 
 /** The Add dish form's sizes-and-extras builder, as plain data so the edits are easy to test. Prices stay as typed text. */
 export type OptionDraft = { id: number; nameEn: string; nameBn: string; price: string }
@@ -144,12 +145,12 @@ export function fromPayload(raw: string | undefined): GroupDraft[] {
 }
 
 /** One line under a group: its choice rule and its options, in the words the menu list uses. */
-export function groupSummary(group: GroupDraft): string {
+export function groupSummary(t: StaffText, group: GroupDraft): string {
   const max = Number(group.choices)
   const choices = Number.isInteger(max) && max > 0 ? max : 1
   const named = group.options
     .filter((option) => option.nameEn.trim() !== '')
     .map((option) => ({ name_en: option.nameEn.trim(), price_delta: parseTaka(option.price) ?? 0 }))
-  const rule = choiceRule(group.required ? choices : 0, choices)
-  return `${rule} · ${describeOptions(named)}`
+  const rule = choiceRule(t, group.required ? choices : 0, choices)
+  return `${rule} · ${describeOptions(t, named)}`
 }

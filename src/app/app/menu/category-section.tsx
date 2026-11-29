@@ -7,6 +7,7 @@ import { deleteCategory, deleteDish, moveCategory, moveDish, setDishAvailable, u
 import { UtensilsIcon } from '@/components/icons'
 import { EmptyState } from '@/components/page-header'
 import { Field } from '@/components/field'
+import { useT } from '@/components/staff-text'
 import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
 import { MenuDivider, OverflowMenu, menuItemClass, menuItemDangerClass } from '@/components/overflow-menu'
 import { ConfirmSubmit } from '@/components/confirm-submit'
@@ -40,6 +41,7 @@ export type DishRowData = {
 type Props = { category: CategoryData; dishes: DishRowData[]; isFirst: boolean; isLast: boolean }
 
 export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
+  const t = useT()
   const [deleteState, deleteAction, deleting] = useActionState<FormState, FormData>(
     deleteCategory.bind(null, category.id),
     {},
@@ -56,7 +58,7 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
   const hasMessage = [upState, downState, deleteState].some((state) => state.error || state.message)
 
   return (
-    <section aria-label={`Category ${category.name_en}`} className="card overflow-hidden">
+    <section aria-label={t.menu.categoryN(category.name_en)} className="card overflow-hidden">
       <div className="flex items-center gap-2 border-b border-line px-4 py-4 sm:px-6">
         <div className="mr-auto min-w-0">
           <h2 className="break-words text-base font-semibold text-ink">{category.name_en}</h2>
@@ -67,25 +69,25 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
           )}
         </div>
         <span className="chip bg-mist text-neutral-600">
-          {dishes.length} dish{dishes.length === 1 ? '' : 'es'}
+          {t.menu.dishCount(dishes.length)}
         </span>
         <CreateTrigger
-          label="Edit"
-          ariaLabel={`Edit category ${category.name_en}`}
+          label={t.common.edit}
+          ariaLabel={t.menu.editCategoryN(category.name_en)}
           variant="secondary"
           onOpen={edit.show}
         />
-        <OverflowMenu label={`More actions for ${category.name_en}`}>
+        <OverflowMenu label={t.menu.moreActionsFor(category.name_en)}>
           <form action={upAction}>
-            <button disabled={isFirst || movingUp} className={menuItemClass}>Move up</button>
+            <button disabled={isFirst || movingUp} className={menuItemClass}>{t.menu.moveUp}</button>
           </form>
           <form action={downAction}>
-            <button disabled={isLast || movingDown} className={menuItemClass}>Move down</button>
+            <button disabled={isLast || movingDown} className={menuItemClass}>{t.menu.moveDown}</button>
           </form>
           <MenuDivider />
           <form action={deleteAction}>
-            <ConfirmSubmit message={`Delete the ${category.name_en} category?`} disabled={deleting} className={menuItemDangerClass}>
-              Delete category
+            <ConfirmSubmit message={t.menu.deleteCategoryConfirm(category.name_en)} disabled={deleting} className={menuItemDangerClass}>
+              {t.menu.deleteCategory}
             </ConfirmSubmit>
           </form>
         </OverflowMenu>
@@ -98,23 +100,23 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
         </div>
       )}
       {edit.open && (
-        <FormDialog title="Edit category" onClose={edit.close} opener={edit.opener}>
+        <FormDialog title={t.menu.editCategory} onClose={edit.close} opener={edit.opener}>
           <EditCategoryForm category={category} onClose={edit.close} />
         </FormDialog>
       )}
 
       {dishes.length === 0 ? (
-        <EmptyState icon={<UtensilsIcon className="h-5 w-5" />}>No dishes in this category yet.</EmptyState>
+        <EmptyState icon={<UtensilsIcon className="h-5 w-5" />}>{t.menu.noDishesInCategory}</EmptyState>
       ) : (
         <div className="md:overflow-x-auto">
           <table className="block w-full text-left text-sm md:table">
             <thead className="hidden md:table-header-group">
               <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
-                <th className="px-4 py-3">Dish</th>
-                <th className="px-4 py-3">Options</th>
-                <th className="px-4 py-3">Price</th>
-                <th className="px-4 py-3">Today</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t.menu.colDish}</th>
+                <th className="px-4 py-3">{t.menu.colOptions}</th>
+                <th className="px-4 py-3">{t.menu.colPrice}</th>
+                <th className="px-4 py-3">{t.menu.colToday}</th>
+                <th className="px-4 py-3 text-right">{t.menu.colActions}</th>
               </tr>
             </thead>
             <tbody className="block divide-y divide-line md:table-row-group">
@@ -130,6 +132,7 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
 }
 
 function EditCategoryForm({ category, onClose }: { category: CategoryData; onClose: () => void }) {
+  const t = useT()
   const [state, action, pending] = useActionState<FormState, FormData>(updateCategory.bind(null, category.id), {})
   const formRef = useRef<HTMLFormElement>(null)
   const v = state.values
@@ -143,24 +146,25 @@ function EditCategoryForm({ category, onClose }: { category: CategoryData; onClo
       ref={formRef}
       key={formKey(state, initial)}
       action={action}
-      aria-label="Edit category"
+      aria-label={t.menu.editCategory}
       className="flex min-h-0 flex-1 flex-col"
     >
       <DialogBody>
-        <Field label="Name in English" name="nameEn" defaultValue={v?.nameEn ?? initial.nameEn} required />
-        <Field label="Name in Bangla (optional)" name="nameBn" lang="bn" defaultValue={v?.nameBn ?? initial.nameBn} />
+        <Field label={t.menu.nameInEnglish} name="nameEn" defaultValue={v?.nameEn ?? initial.nameEn} required />
+        <Field label={t.menu.nameInBangla} name="nameBn" lang="bn" defaultValue={v?.nameBn ?? initial.nameBn} />
       </DialogBody>
       <DialogFooter message={<FormMessage state={state} />}>
         <button type="button" onClick={onClose} className="btn-secondary min-h-10">
-          {state.message ? 'Done' : 'Cancel'}
+          {state.message ? t.menu.done : t.common.cancel}
         </button>
-        <button disabled={pending} className="btn-action">Save category</button>
+        <button disabled={pending} className="btn-action">{t.menu.saveCategory}</button>
       </DialogFooter>
     </form>
   )
 }
 
 function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolean; isLast: boolean }) {
+  const t = useT()
   const [availability, availabilityAction, togglingAvailability] = useActionState<FormState, FormData>(
     setDishAvailable.bind(null, dish.id, !dish.available),
     {},
@@ -169,7 +173,8 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
   const [down, downAction, movingDown] = useActionState<FormState, FormData>(moveDish.bind(null, dish.id, 'down'), {})
   const [removal, removeAction, removing] = useActionState<FormState, FormData>(deleteDish.bind(null, dish.id), {})
   const name = dish.name_en
-  const availabilityLabel = dish.available ? 'Mark unavailable' : 'Mark available'
+  const availabilityLabel = dish.available ? t.menu.markUnavailable : t.menu.markAvailable
+  const availabilityAria = dish.available ? t.menu.markUnavailableDish(name) : t.menu.markAvailableDish(name)
   const cell = 'block px-0 py-1 md:table-cell md:px-4 md:py-3'
   return (
     <tr className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 align-top transition-colors hover:bg-mist/60 md:table-row md:px-0 md:py-0">
@@ -198,44 +203,44 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
         {dish.needsOptions && (
           <span
             className="chip mt-1 border border-amber-200 bg-amber-50 text-amber-800"
-            title="A required option group has fewer options than it asks for, so customers can't order this dish."
+            title={t.menu.needsOptionsTitle}
           >
-            Needs options
+            {t.menu.needsOptions}
           </span>
         )}
       </td>
       <td className={`whitespace-nowrap tabular-nums ${cell}`}>{formatTaka(dish.price)}</td>
       <td className={`justify-self-end ${cell}`}>
         <span className={`chip ${dish.available ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-600'}`}>
-          {dish.available ? 'Available today' : 'Unavailable today'}
+          {dish.available ? t.menu.availableToday : t.menu.unavailableToday}
         </span>
       </td>
       <td className={`col-span-2 ${cell}`}>
         <div className="flex flex-wrap items-center gap-2 md:justify-end">
-          <Link href={`/app/menu/items/${dish.id}`} aria-label={`Edit ${name}`} className="btn-secondary min-h-10">
-            Edit
+          <Link href={`/app/menu/items/${dish.id}`} aria-label={t.menu.editDishN(name)} className="btn-secondary min-h-10">
+            {t.common.edit}
           </Link>
           <form action={availabilityAction}>
-            <button disabled={togglingAvailability} className="btn-secondary min-h-10" aria-label={`${availabilityLabel}: ${name}`}>
+            <button disabled={togglingAvailability} className="btn-secondary min-h-10" aria-label={availabilityAria}>
               {availabilityLabel}
             </button>
           </form>
-          <OverflowMenu label={`More actions for ${name}`}>
+          <OverflowMenu label={t.menu.moreActionsFor(name)}>
             <form action={upAction}>
-              <button disabled={isFirst || movingUp} className={menuItemClass} aria-label={`Move up: ${name}`}>Move up</button>
+              <button disabled={isFirst || movingUp} className={menuItemClass} aria-label={t.menu.moveUpDish(name)}>{t.menu.moveUp}</button>
             </form>
             <form action={downAction}>
-              <button disabled={isLast || movingDown} className={menuItemClass} aria-label={`Move down: ${name}`}>Move down</button>
+              <button disabled={isLast || movingDown} className={menuItemClass} aria-label={t.menu.moveDownDish(name)}>{t.menu.moveDown}</button>
             </form>
             <MenuDivider />
             <form action={removeAction}>
               <ConfirmSubmit
-                message={`Delete ${name}? Its options will be deleted too.`}
+                message={t.menu.deleteDishConfirm(name)}
                 disabled={removing}
                 className={menuItemDangerClass}
-                aria-label={`Delete ${name}`}
+                aria-label={t.menu.deleteDishN(name)}
               >
-                Delete
+                {t.common.delete}
               </ConfirmSubmit>
             </form>
           </OverflowMenu>
@@ -253,13 +258,14 @@ function DishRow({ dish, isFirst, isLast }: { dish: DishRowData; isFirst: boolea
 
 /** The dish's sizes, extras and other choices, so the manager sees the whole configuration at a glance. */
 function DishOptions({ dish }: { dish: DishRowData }) {
+  const t = useT()
   if (dish.groups.length === 0) {
     return (
       <Link
         href={`/app/menu/items/${dish.id}#options`}
-        aria-label={`Add sizes or extras: ${dish.name_en}`}
+        aria-label={t.menu.addSizesOrExtrasDish(dish.name_en)}
         className="text-xs font-medium text-brand hover:underline">
-        Add sizes or extras
+        {t.menu.addSizesOrExtras}
       </Link>
     )
   }
@@ -268,8 +274,8 @@ function DishOptions({ dish }: { dish: DishRowData }) {
       {dish.groups.map((group) => (
         <li key={group.id} className="text-xs leading-relaxed">
           <span className="font-semibold text-neutral-700">{group.name_en}</span>
-          <span className="text-neutral-500"> · {choiceRule(group.min_select, group.max_select)}</span>
-          <span className="block text-neutral-600">{describeOptions(group.options)}</span>
+          <span className="text-neutral-500"> · {choiceRule(t, group.min_select, group.max_select)}</span>
+          <span className="block text-neutral-600">{describeOptions(t, group.options)}</span>
         </li>
       ))}
     </ul>
