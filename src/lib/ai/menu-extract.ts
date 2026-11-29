@@ -3,14 +3,16 @@ import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import type { ImportErrorCode } from '@/lib/menu-import/status'
 import { MENU_SYSTEM_PROMPT, menuInstruction } from './menu-prompt'
-import { extractedMenuSchema } from './menu-schema'
+import { type ExtractedMenu, extractedMenuSchema } from './menu-schema'
 import { AI_PROVIDER_INFO, ANTHROPIC_DEFAULT_MODEL } from './providers/registry'
 import { type FetchLike, isBlockedUrlError } from './providers/ssrf'
 import type { ExtractionUsage, MenuExtractor, MenuImage } from './types'
 
-// Reads menu photos with Claude (see the claude-api skill: structured outputs via messages.parse + Zod, server-side
-// refusal fallback, typed errors). Non-streaming on purpose: the SDK's streamed auto-parse would choke on the
-// declined partial a mid-stream fallback keeps, while a non-streaming reply leaves it out.
+// Reads menu photos with Claude (see the claude-api skill: structured outputs with a Zod schema, server-side refusal
+// fallback, typed errors). Non-streaming on purpose: a mid-stream fallback keeps the declined partial in a stream,
+// while a non-streaming reply leaves it out. messages.create(), not messages.parse(): parse() throws on JSON cut off
+// at max_tokens before the stop reason can be read, which would lose the token usage of a reply that was paid for.
+// Here the stop reason is checked first and the answer is parsed with the same schema afterwards.
 
 export const MENU_MODEL = ANTHROPIC_DEFAULT_MODEL
 /** Thinking counts toward it; 20 000 stays under the SDK's 10-minute estimate for non-streaming requests. */
@@ -52,16 +54,21 @@ export function createAnthropicClient(options: AnthropicClientOptions): Anthropi
   })
 }
 
+/** What messages.parse() would add to the betas for structured outputs. */
+export const STRUCTURED_OUTPUTS_BETA = 'structured-outputs-2025-12-15'
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01'
+
 function request(client: Anthropic, model: string, images: MenuImage[]) {
-  return client.beta.messages.parse({
+  const fallback = FALLBACK_MODELS.includes(model)
+  return client.beta.messages.create({
     model,
     max_tokens: MENU_MAX_TOKENS,
     // Opus 5.5 always thinks adaptively (no `thinking` parameter); effort is the dial and defaults to medium.
+    // The format's own parse() is not used by create() (functions are not sent); the answer is parsed below.
     output_config: { effort: 'high', format: betaZodOutputFormat(extractedMenuSchema) },
     // A safety classifier can decline a benign menu: retry on Anthropic's recommended model within the same call.
-    ...(FALLBACK_MODELS.includes(model)
-      ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
-      : {}),
+    betas: fallback ? [FALLBACK_BETA, STRUCTURED_OUTPUTS_BETA] : [STRUCTURED_OUTPUTS_BETA],
+    ...(fallback ? { fallbacks: 'default' as const } : {}),
     system: [{ type: 'text', text: MENU_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
     messages: [
       {
@@ -112,9 +119,24 @@ function errorCode(error: unknown): ImportErrorCode {
     console.error('menu reader request refused', error.name, error.status, error.requestID)
     return 'failed'
   }
-  // Not an HTTP error: the SDK could not parse the structured output, which happens when the reply was cut off.
-  if (error instanceof Anthropic.AnthropicError) return 'too_long'
+  // Not an HTTP error: something else the SDK refused (the answer itself is parsed below, not by the SDK).
+  if (error instanceof Anthropic.AnthropicError) {
+    console.error('menu reader failed', error.name)
+    return 'failed'
+  }
   throw error
+}
+
+/** The answer's first text block, checked with the menu schema; null when it is missing or does not match. */
+function parseAnswer(answer: Answer): ExtractedMenu | null {
+  const block = answer.content.find((part) => part.type === 'text')
+  if (!block || block.type !== 'text') return null
+  try {
+    const parsed = extractedMenuSchema.safeParse(JSON.parse(block.text))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
 }
 
 export function createClaudeExtractor(client: Anthropic, model: string = MENU_MODEL): MenuExtractor {
@@ -126,10 +148,13 @@ export function createClaudeExtractor(client: Anthropic, model: string = MENU_MO
       return { ok: false, error: errorCode(error), usage: null }
     }
     const usage = usageOf(answer)
-    // Check the stop reason before reading anything: a refusal here means the whole fallback chain declined.
+    // Check the stop reason before reading anything: a refusal here means the whole fallback chain declined. Both
+    // keep the usage, so the import counts toward the monthly limit like any other answered request.
     if (answer.stop_reason === 'refusal') return { ok: false, error: 'refused', usage }
-    if (answer.stop_reason === 'max_tokens') return { ok: false, error: 'too_long', usage }
-    const menu = answer.parsed_output
+    if (answer.stop_reason === 'max_tokens' || answer.stop_reason === 'model_context_window_exceeded') {
+      return { ok: false, error: 'too_long', usage }
+    }
+    const menu = parseAnswer(answer)
     if (!menu) return { ok: false, error: 'failed', usage }
     if (!menu.is_menu) return { ok: false, error: 'not_a_menu', usage }
     return { ok: true, menu, usage }

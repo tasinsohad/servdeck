@@ -16,23 +16,25 @@ const IMAGES: MenuImage[] = [
 const USAGE = { input_tokens: 5200, output_tokens: 1800, cache_read_input_tokens: 0, cache_creation_input_tokens: 900 }
 const RECORDED = { model: 'claude-opus-5-5', inputTokens: 5200, outputTokens: 1800, cacheReadTokens: 0, cacheWriteTokens: 900 }
 
-/** What client.beta.messages.parse() resolves with, trimmed to the fields the reader reads. */
+/** A text block as Claude sends the structured answer. */
+const text = (value: string) => ({ type: 'text', text: value })
+
+/** What client.beta.messages.create() resolves with, trimmed to the fields the reader reads. */
 function reply(overrides: Record<string, unknown> = {}) {
   return {
     id: 'msg_test',
     model: 'claude-opus-5-5',
     stop_reason: 'end_turn',
-    content: [],
-    parsed_output: FAKE_MENU,
+    content: [{ type: 'thinking', thinking: '', signature: 'sig' }, text(JSON.stringify(FAKE_MENU))],
     usage: USAGE,
     ...overrides,
   }
 }
 
-/** A stand-in for the SDK client: only client.beta.messages.parse is used. No request leaves the test. */
+/** A stand-in for the SDK client: only client.beta.messages.create is used. No request leaves the test. */
 function stubClient(answer: () => unknown) {
-  const parse = vi.fn<(params: Record<string, unknown>) => Promise<unknown>>(async () => answer())
-  return { sdk: { beta: { messages: { parse } } } as unknown as Anthropic, parse }
+  const create = vi.fn<(params: Record<string, unknown>) => Promise<unknown>>(async () => answer())
+  return { sdk: { beta: { messages: { create } } } as unknown as Anthropic, parse: create }
 }
 
 beforeEach(() => {
@@ -51,7 +53,7 @@ describe('createClaudeExtractor', () => {
     expect(params).toMatchObject({
       model: 'claude-opus-5-5',
       max_tokens: 20_000,
-      betas: ['server-side-fallback-2026-07-01'],
+      betas: ['server-side-fallback-2026-07-01', 'structured-outputs-2025-12-15'],
       fallbacks: 'default',
       output_config: { effort: 'high', format: { type: 'json_schema' } },
       system: [{ type: 'text', text: MENU_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
@@ -77,7 +79,7 @@ describe('createClaudeExtractor', () => {
     const params = parse.mock.calls[0][0]
     expect(params.model).toBe('claude-haiku-5-5')
     expect(params).not.toHaveProperty('fallbacks')
-    expect(params).not.toHaveProperty('betas')
+    expect(params.betas).toEqual(['structured-outputs-2025-12-15'])
     expect(result.usage?.model).toBe('claude-haiku-5-5')
   })
 
@@ -93,23 +95,35 @@ describe('createClaudeExtractor', () => {
   })
 
   it('treats a refusal (after any fallback) as a failed import and keeps the usage', async () => {
-    const { sdk } = stubClient(() => reply({ stop_reason: 'refusal', parsed_output: null }))
+    const { sdk } = stubClient(() => reply({ stop_reason: 'refusal', content: [] }))
     expect(await createClaudeExtractor(sdk)(IMAGES)).toEqual({ ok: false, error: 'refused', usage: RECORDED })
   })
 
-  it('a reply cut off at max_tokens is too long', async () => {
-    const { sdk } = stubClient(() => reply({ stop_reason: 'max_tokens' }))
-    expect(await createClaudeExtractor(sdk)(IMAGES)).toMatchObject({ ok: false, error: 'too_long' })
+  it('a reply cut off at max_tokens mid-JSON is too long, and keeps the usage so it counts toward the limit', async () => {
+    const cut = JSON.stringify(FAKE_MENU).slice(0, 120)
+    const { sdk } = stubClient(() => reply({ stop_reason: 'max_tokens', content: [text(cut)] }))
+    expect(await createClaudeExtractor(sdk)(IMAGES)).toEqual({ ok: false, error: 'too_long', usage: RECORDED })
+  })
+
+  it('a reply that ran out of context window is too long too', async () => {
+    const { sdk } = stubClient(() => reply({ stop_reason: 'model_context_window_exceeded', content: [] }))
+    expect(await createClaudeExtractor(sdk)(IMAGES)).toEqual({ ok: false, error: 'too_long', usage: RECORDED })
   })
 
   it('photos that are not a menu', async () => {
-    const { sdk } = stubClient(() => reply({ parsed_output: { ...FAKE_MENU, is_menu: false, categories: [] } }))
+    const { sdk } = stubClient(() =>
+      reply({ content: [text(JSON.stringify({ ...FAKE_MENU, is_menu: false, categories: [] }))] }),
+    )
     expect(await createClaudeExtractor(sdk)(IMAGES)).toMatchObject({ ok: false, error: 'not_a_menu' })
   })
 
-  it('an answer without parsed output failed', async () => {
-    const { sdk } = stubClient(() => reply({ parsed_output: null }))
-    expect(await createClaudeExtractor(sdk)(IMAGES)).toMatchObject({ ok: false, error: 'failed' })
+  it.each([
+    ['no text block', []],
+    ['text that is not JSON', [text('Here is the menu you asked for')]],
+    ['JSON that does not match the schema', [text(JSON.stringify({ is_menu: true }))]],
+  ])('an answer with %s failed, with its usage', async (_case, content) => {
+    const { sdk } = stubClient(() => reply({ content }))
+    expect(await createClaudeExtractor(sdk)(IMAGES)).toEqual({ ok: false, error: 'failed', usage: RECORDED })
   })
 
   it.each([
@@ -121,7 +135,7 @@ describe('createClaudeExtractor', () => {
     ['an unknown model', () => new Anthropic.NotFoundError(404, undefined, 'not found', new Headers()), 'unavailable'],
     ['a base URL the SSRF guard refused', () => new Anthropic.APIConnectionError({ cause: new BlockedUrlError('private_host') }), 'unavailable'],
     ['a request the API refused', () => new Anthropic.BadRequestError(400, undefined, 'invalid request', new Headers()), 'failed'],
-    ['an answer cut off mid-JSON', () => new Anthropic.AnthropicError('Failed to parse structured output'), 'too_long'],
+    ['another SDK error', () => new Anthropic.AnthropicError('something else'), 'failed'],
   ])('maps %s to a stored code, never the API text', async (_case, makeError, code) => {
     const { sdk } = stubClient(() => {
       throw makeError()
