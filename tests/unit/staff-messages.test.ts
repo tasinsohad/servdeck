@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { translateMessage } from '@/lib/i18n/staff/messages'
+import { LABELS, translateMessage } from '@/lib/i18n/staff/messages'
 import { IMAGE_ERRORS } from '@/lib/images'
 import { GENERIC_ERROR } from '@/lib/actions'
 import {
@@ -28,6 +28,10 @@ describe('translateMessage', () => {
       'অপশন গ্রুপ 1, অপশন 2: বাড়তি দাম লিখুন, যেমন 0, 20 বা 20.50',
     )
     expect(translateMessage('bn', 'Added 4 dishes to your menu.')).toBe('মেনুতে 4টি খাবার যোগ হয়েছে।')
+  })
+  it('does not mistake object property names for messages', () => {
+    expect(translateMessage('bn', 'constructor')).toBe('constructor')
+    expect(translateMessage('bn', 'toString')).toBe('toString')
   })
   it('covers the shared message constants', () => {
     for (const text of [...Object.values(IMAGE_ERRORS), GENERIC_ERROR]) {
@@ -75,6 +79,7 @@ describe('messages built from templates read right in Bangla', () => {
     ['Enter the price of this dish', 'এই খাবারের দাম লিখুন'],
     ['Check the price of Fries', 'Fries-এর দাম দেখে নিন'],
     ['Burger needs at least 3 options, or a lower minimum', 'Burger-এ কমপক্ষে 3টি অপশন লাগবে, অথবা সর্বনিম্ন সংখ্যা কমান'],
+    ['Added Something Unlisted', 'Something Unlisted যোগ হয়েছে'],
     ['Pick where to add Starters', 'Starters কোথায় যোগ হবে তা বেছে নিন'],
   ]
   it.each(cases)('%s', (english, expected) => {
@@ -147,6 +152,14 @@ describe('every staff-facing server message has Bangla', () => {
   const all = [...new Set(SOURCES.flatMap((source) => files(source)).flatMap(messagesIn))].filter(
     (text) => !NOT_SHOWN.has(text),
   )
+  it('names every field in "<field> is required" and "<field> is too long" in Bangla', () => {
+    // The schemas build these messages from a label: name('Table label', 30), required('Group name', 60), ...
+    const labels = ['src/lib/validation.ts', 'src/lib/menu/schemas.ts'].flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/\b(?:name|required|optional)\('([^']+)', \d+\)/g)].map((match) => match[1]),
+    )
+    expect(labels.length).toBeGreaterThan(10)
+    for (const label of labels) expect(Object.hasOwn(LABELS, label), label).toBe(true)
+  })
   it('found the messages', () => {
     expect(all.length).toBeGreaterThan(50)
   })

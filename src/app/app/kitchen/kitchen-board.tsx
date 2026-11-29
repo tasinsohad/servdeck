@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useActionState, useOptimistic, useState, type ReactNode } from 'react'
+import { useActionState, useMemo, useOptimistic, useState, type ReactNode } from 'react'
 import {
   AlarmIcon,
   AlertIcon,
@@ -99,8 +99,8 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
   const t = useT()
   const lang = useStaffLang()
   const router = useRouter()
-  const dhakaDate = staffDateFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
-  const dhakaTime = staffDateFormat(lang, { hour: '2-digit', minute: '2-digit' })
+  const dhakaDate = useMemo(() => staffDateFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }), [lang])
+  const dhakaTime = useMemo(() => staffDateFormat(lang, { hour: '2-digit', minute: '2-digit' }), [lang])
   const now = useNow(15_000)
   const clock = useNow(1_000)
   const [optimistic, moveTicket] = useOptimistic<OptimisticColumns, KitchenOptimisticAction>(

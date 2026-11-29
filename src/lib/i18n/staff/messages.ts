@@ -177,7 +177,7 @@ type Pattern = { re: RegExp; bn: (...groups: string[]) => string }
 const say = (text: string) => translateMessage('bn', text)
 
 // Names of fields in schema messages ("<label> is required").
-const LABELS: Record<string, string> = {
+export const LABELS: Record<string, string> = {
   'English name': 'ইংরেজি নাম',
   'Bangla name': 'বাংলা নাম',
   'English description': 'ইংরেজি বিবরণ',
@@ -310,8 +310,7 @@ const PATTERNS: Pattern[] = [
 
 export function translateMessage(lang: Lang, text: string): string {
   if (lang === 'en') return text
-  const exact = BN[text]
-  if (exact) return exact
+  if (Object.hasOwn(BN, text)) return BN[text]
   for (const pattern of PATTERNS) {
     const match = text.match(pattern.re)
     if (match) return pattern.bn(...match.slice(1))
