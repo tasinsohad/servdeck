@@ -63,7 +63,7 @@ describe('in Bangla', () => {
   it('writes a help call in Bangla with English digits', () => {
     expect(helpCallMessage('bn', { callId: 'c1', tableLabel: 'T4', type: 'bill' })).toEqual({
       title: 'টেবিল T4: বিল চাইছে',
-      body: 'কলের তালিকা খুলতে ট্যাপ করুন।',
+      body: 'ডাকের তালিকা খুলতে ট্যাপ করুন।',
       tag: 'help-c1',
       url: '/app/live',
     })

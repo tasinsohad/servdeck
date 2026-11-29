@@ -120,7 +120,7 @@ describe("POST /api/push/escalations", () => {
       },
     ];
     await POST(request(`Bearer ${SECRET}`));
-    expect(state.sent[0].message.title).toBe("এখনো অপেক্ষায়: টেবিল T1");
+    expect(state.sent[0].message.title).toBe("এখনও অপেক্ষায়: টেবিল T1");
   });
 
   it("reports a failed take as a server error", async () => {

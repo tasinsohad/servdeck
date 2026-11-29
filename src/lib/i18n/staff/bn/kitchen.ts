@@ -4,7 +4,7 @@ export const kitchen: StaffText['kitchen'] = {
   title: 'কিচেন',
   timeInDhaka: 'ঢাকার সময়',
   dhaka: 'ঢাকা',
-  alerts: 'এলার্ট',
+  alerts: 'অ্যালার্ট',
   soldOutToday: 'আজ শেষ',
   soldOutHelp: 'আবার পাওয়া যাচ্ছে হিসেবে চিহ্নিত না করা পর্যন্ত গ্রাহকরা শেষ হয়ে যাওয়া খাবার অর্ডার করতে পারবেন না।',
   noDishes: 'মেনুতে এখনও কোনো খাবার নেই।',
