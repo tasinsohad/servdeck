@@ -1,6 +1,7 @@
 import 'server-only'
 import { fail } from '@/lib/actions'
 import type { HelpType } from '@/lib/help/schemas'
+import type { Lang } from '@/lib/i18n'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { pushConfig } from './config'
 import {
@@ -12,13 +13,13 @@ import {
   type PushMessage,
 } from './messages'
 import { orderPushContextSchema, recipientsSchema, type OrderPushContext } from './schemas'
-import { sendPush } from './send'
+import { sendLocalized } from './send'
 
 // Who hears about what. Call these from after() so no response waits for a push service.
 
 export type HelpCallPush = { restaurantId: string; callId: string; tableLabel: string; type: HelpType }
 
-async function sendToAudience(restaurantId: string, audience: PushAudience, message: PushMessage): Promise<void> {
+async function sendToAudience(restaurantId: string, audience: PushAudience, build: (lang: Lang) => PushMessage): Promise<void> {
   const { data, error } = await createAdminClient().rpc('push_recipients', {
     p_restaurant_id: restaurantId,
     p_audience: audience,
@@ -32,7 +33,7 @@ async function sendToAudience(restaurantId: string, audience: PushAudience, mess
     fail('parse push recipients', { message: recipients.error.message })
     return
   }
-  await sendPush(recipients.data, message)
+  await sendLocalized(recipients.data, build)
 }
 
 async function orderContext(orderId: string): Promise<OrderPushContext | null> {
@@ -60,14 +61,14 @@ async function quietly(context: string, task: () => Promise<void>): Promise<void
 }
 
 export function notifyHelpCall(call: HelpCallPush): Promise<void> {
-  return quietly('push help call', () => sendToAudience(call.restaurantId, PUSH_AUDIENCE.helpCall, helpCallMessage(call)))
+  return quietly('push help call', () => sendToAudience(call.restaurantId, PUSH_AUDIENCE.helpCall, (lang) => helpCallMessage(lang, call)))
 }
 
 export function notifyOrderReady(orderId: string): Promise<void> {
   return quietly('push order ready', async () => {
     const order = await orderContext(orderId)
     if (order?.status !== 'ready') return
-    await sendToAudience(order.restaurantId, PUSH_AUDIENCE.orderReady, orderReadyMessage(order))
+    await sendToAudience(order.restaurantId, PUSH_AUDIENCE.orderReady, (lang) => orderReadyMessage(lang, order))
   })
 }
 
@@ -75,6 +76,6 @@ export function notifyPendingOrder(orderId: string): Promise<void> {
   return quietly('push new table', async () => {
     const order = await orderContext(orderId)
     if (order?.status !== 'pending_confirm') return
-    await sendToAudience(order.restaurantId, PUSH_AUDIENCE.pendingOrder, pendingOrderMessage(order))
+    await sendToAudience(order.restaurantId, PUSH_AUDIENCE.pendingOrder, (lang) => pendingOrderMessage(lang, order))
   })
 }

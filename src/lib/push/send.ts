@@ -3,6 +3,7 @@ import webpush from 'web-push'
 import { fail } from '@/lib/actions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { pushConfig } from './config'
+import type { Lang } from '@/lib/i18n'
 import type { PushMessage } from './messages'
 import type { PushRecipient } from './schemas'
 
@@ -71,4 +72,20 @@ export async function sendPush(recipients: PushRecipient[], message: PushMessage
     if (error) fail('record push delivery', error)
   }
   return { sent: delivered.length, pruned: gone.length, failed }
+}
+
+/** One message per language: each recipient gets the push in their own language. */
+export async function sendLocalized(
+  recipients: PushRecipient[],
+  build: (lang: Lang) => PushMessage,
+): Promise<SendResult> {
+  const byLang = new Map<Lang, PushRecipient[]>()
+  for (const recipient of recipients) {
+    byLang.set(recipient.lang, [...(byLang.get(recipient.lang) ?? []), recipient])
+  }
+  const results = await Promise.all([...byLang].map(([lang, group]) => sendPush(group, build(lang))))
+  return results.reduce(
+    (sum, result) => ({ sent: sum.sent + result.sent, pruned: sum.pruned + result.pruned, failed: sum.failed + result.failed }),
+    { sent: 0, pruned: 0, failed: 0 },
+  )
 }

@@ -32,11 +32,15 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 vi.mock("@/lib/push/send", () => ({
-  sendPush: async (
-    recipients: unknown[],
-    message: { title: string; tag: string },
+  // Same grouping as the real sendLocalized, with sending replaced by a record.
+  sendLocalized: async (
+    recipients: { lang: "en" | "bn" }[],
+    build: (lang: "en" | "bn") => { title: string; tag: string },
   ) => {
-    state.sent.push({ recipients, message });
+    for (const lang of ["en", "bn"] as const) {
+      const group = recipients.filter((recipient) => recipient.lang === lang);
+      if (group.length > 0) state.sent.push({ recipients: group, message: build(lang) });
+    }
     return { sent: recipients.length, pruned: 0, failed: 0 };
   },
 }));
@@ -56,6 +60,7 @@ const ESCALATION = {
       endpoint: "https://push.example.com/s1",
       p256dh: "p",
       auth: "a",
+      lang: "en",
     },
   ],
 };
@@ -105,6 +110,17 @@ describe("POST /api/push/escalations", () => {
       title: "Still waiting: Table T1",
       tag: "help-c1",
     });
+  });
+
+  it("pushes a Bangla recipient the Bangla message", async () => {
+    state.data = [
+      {
+        ...ESCALATION,
+        recipients: [{ ...ESCALATION.recipients[0], id: "s2", lang: "bn" }],
+      },
+    ];
+    await POST(request(`Bearer ${SECRET}`));
+    expect(state.sent[0].message.title).toBe("এখনো অপেক্ষায়: টেবিল T1");
   });
 
   it("reports a failed take as a server error", async () => {

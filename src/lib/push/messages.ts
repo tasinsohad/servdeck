@@ -1,4 +1,6 @@
-import { STAFF_HELP_LABEL, type HelpType } from '@/lib/help/schemas'
+import type { HelpType } from '@/lib/help/schemas'
+import type { Lang } from '@/lib/i18n'
+import { staffText } from '@/lib/i18n/staff'
 import { formatOrderNo } from '@/lib/orders/status'
 
 /** What public/sw.js shows. A later message with the same tag replaces the earlier notification. */
@@ -22,42 +24,50 @@ const LIVE = '/app/live'
 /** Escalations happen every 2 minutes, so the n-th one means the call has waited about 2n minutes. */
 const ESCALATION_MINUTES = 2
 
-export function helpCallMessage(call: { callId: string; tableLabel: string; type: HelpType }): PushMessage {
+export function helpCallMessage(lang: Lang, call: { callId: string; tableLabel: string; type: HelpType }): PushMessage {
+  const t = staffText(lang)
   return {
-    title: `Table ${call.tableLabel}: ${STAFF_HELP_LABEL[call.type]}`,
-    body: 'Tap to open the calls list.',
+    title: t.push.helpTitle(call.tableLabel, t.common.helpTypes[call.type]),
+    body: t.push.helpBody,
     tag: `help-${call.callId}`,
     url: LIVE,
   }
 }
 
-export function escalationMessage(call: {
-  callId: string
-  tableLabel: string
-  type: HelpType
-  escalationCount: number
-}): PushMessage {
+export function escalationMessage(
+  lang: Lang,
+  call: { callId: string; tableLabel: string; type: HelpType; escalationCount: number },
+): PushMessage {
+  const t = staffText(lang)
   return {
-    title: `Still waiting: Table ${call.tableLabel}`,
-    body: `${STAFF_HELP_LABEL[call.type]} · nobody has taken it for ${call.escalationCount * ESCALATION_MINUTES} min`,
+    title: t.push.escalationTitle(call.tableLabel),
+    body: t.push.escalationBody(t.common.helpTypes[call.type], call.escalationCount * ESCALATION_MINUTES),
     tag: `help-${call.callId}`,
     url: LIVE,
   }
 }
 
-export function orderReadyMessage(order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number }): PushMessage {
+export function orderReadyMessage(
+  lang: Lang,
+  order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number },
+): PushMessage {
+  const t = staffText(lang)
   return {
-    title: `Ready: Table ${order.tableLabel}`,
-    body: `Order ${formatOrderNo(order.orderNo)} · Round ${order.roundNo} is ready to serve.`,
+    title: t.push.readyTitle(order.tableLabel),
+    body: t.push.readyBody(formatOrderNo(order.orderNo), order.roundNo),
     tag: `order-${order.orderId}`,
     url: LIVE,
   }
 }
 
-export function pendingOrderMessage(order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number }): PushMessage {
+export function pendingOrderMessage(
+  lang: Lang,
+  order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number },
+): PushMessage {
+  const t = staffText(lang)
   return {
-    title: `New table: ${order.tableLabel}`,
-    body: `Order ${formatOrderNo(order.orderNo)} · Round ${order.roundNo} is waiting for your confirmation.`,
+    title: t.push.pendingTitle(order.tableLabel),
+    body: t.push.pendingBody(formatOrderNo(order.orderNo), order.roundNo),
     tag: `order-${order.orderId}`,
     url: LIVE,
   }

@@ -6,7 +6,7 @@ import {
   recipientsSchema,
 } from '@/lib/push/schemas'
 
-const recipient = { id: 's1', endpoint: 'https://push.example.com/s1', p256dh: 'p', auth: 'a' }
+const recipient = { id: 's1', endpoint: 'https://push.example.com/s1', p256dh: 'p', auth: 'a', lang: 'en' as const }
 
 describe('browserSubscriptionSchema', () => {
   it('keeps the endpoint and keys of PushSubscription.toJSON()', () => {
@@ -33,6 +33,16 @@ describe('browserSubscriptionSchema', () => {
 describe('recipientsSchema', () => {
   it('reads push_recipients()', () => {
     expect(recipientsSchema.parse([recipient])).toEqual([recipient])
+  })
+
+  it('reads a Bangla recipient', () => {
+    expect(recipientsSchema.parse([{ ...recipient, lang: 'bn' }])[0].lang).toBe('bn')
+  })
+
+  it.each([['missing', undefined], ['unknown', 'xx']])('falls back to English when lang is %s', (_label, lang) => {
+    const bare: Record<string, unknown> = { ...recipient, lang }
+    if (lang === undefined) delete bare.lang
+    expect(recipientsSchema.parse([bare])[0].lang).toBe('en')
   })
 
   it('refuses a recipient without keys', () => {

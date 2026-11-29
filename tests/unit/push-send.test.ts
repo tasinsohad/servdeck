@@ -42,11 +42,11 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-import { sendPush } from '@/lib/push/send'
+import { sendLocalized, sendPush } from '@/lib/push/send'
 
 const CONFIG = { publicKey: 'public-key', privateKey: 'private-key', subject: 'mailto:push@servdeck.app' }
 const message = { title: 'Table T1: Needs a waiter', body: 'Tap to open the calls list.', tag: 'help-c1', url: '/app/live' }
-const recipient = (id: string) => ({ id, endpoint: `https://push.example.com/${id}`, p256dh: `p-${id}`, auth: `a-${id}` })
+const recipient = (id: string) => ({ id, endpoint: `https://push.example.com/${id}`, p256dh: `p-${id}`, auth: `a-${id}`, lang: 'en' as const })
 
 beforeEach(() => {
   state.config = CONFIG
@@ -103,5 +103,24 @@ describe('sendPush', () => {
     expect(await sendPush([], message)).toEqual({ sent: 0, pruned: 0, failed: 0 })
     expect(state.sendCalls).toEqual([])
     expect(state.updated).toEqual([])
+  })
+})
+
+describe('sendLocalized', () => {
+  it('sends each language group its own message and sums the results', async () => {
+    const bn = { ...recipient('s2'), lang: 'bn' as const }
+    const result = await sendLocalized([recipient('s1'), bn, recipient('s3')], (lang) => ({
+      ...message,
+      title: lang === 'bn' ? 'bn title' : 'en title',
+    }))
+    expect(result).toEqual({ sent: 3, pruned: 0, failed: 0 })
+    const titles = Object.fromEntries(
+      state.sendCalls.map((call) => [call.subscription.endpoint, JSON.parse(call.payload).title]),
+    )
+    expect(titles).toEqual({
+      'https://push.example.com/s1': 'en title',
+      'https://push.example.com/s2': 'bn title',
+      'https://push.example.com/s3': 'en title',
+    })
   })
 })

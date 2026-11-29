@@ -9,6 +9,8 @@ export const pushRecipientSchema = z.object({
   endpoint: z.string(),
   p256dh: z.string(),
   auth: z.string(),
+  // The recipient's screen language (push_recipients, 20261202000100_staff_language.sql).
+  lang: z.enum(['en', 'bn']).catch('en').default('en'),
 })
 export const recipientsSchema = z.array(pushRecipientSchema)
 

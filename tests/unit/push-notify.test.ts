@@ -14,12 +14,24 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/push/config', () => ({
   pushConfig: () => (state.configured ? { publicKey: 'p', privateKey: 'k', subject: 'mailto:push@servdeck.app' } : null),
 }))
-vi.mock('@/lib/push/send', () => ({
-  sendPush: async (recipients: unknown, message: { title: string }) => {
+vi.mock('@/lib/push/send', () => {
+  const sendPush = async (recipients: unknown, message: { title: string }) => {
     state.sent.push({ recipients, message })
     return { sent: 1, pruned: 0, failed: 0 }
-  },
-}))
+  }
+  // Same grouping as the real sendLocalized, over the mocked sendPush.
+  const sendLocalized = async (
+    recipients: { lang: 'en' | 'bn' }[],
+    build: (lang: 'en' | 'bn') => { title: string },
+  ) => {
+    for (const lang of ['en', 'bn'] as const) {
+      const group = recipients.filter((recipient) => recipient.lang === lang)
+      if (group.length > 0) await sendPush(group, build(lang))
+    }
+    return { sent: recipients.length, pruned: 0, failed: 0 }
+  }
+  return { sendPush, sendLocalized }
+})
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     rpc: async (fn: string, args: Record<string, unknown>) => {
@@ -32,7 +44,8 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 import { notifyHelpCall, notifyOrderReady, notifyPendingOrder } from '@/lib/push/notify'
 
-const WES = { id: 's1', endpoint: 'https://push.example.com/s1', p256dh: 'p', auth: 'a' }
+const WES = { id: 's1', endpoint: 'https://push.example.com/s1', p256dh: 'p', auth: 'a', lang: 'en' as const }
+const BANGLA = { id: 's2', endpoint: 'https://push.example.com/s2', p256dh: 'p', auth: 'a', lang: 'bn' as const }
 const ORDER = { orderId: 'o1', restaurantId: 'r1', roundNo: 2, orderNo: 9, status: 'ready', tableLabel: 'T3' }
 
 beforeEach(() => {
@@ -50,8 +63,19 @@ describe('notify', () => {
     await notifyHelpCall({ restaurantId: 'r1', callId: 'c1', tableLabel: 'T1', type: 'waiter' })
     expect(state.rpc).toEqual([{ fn: 'push_recipients', args: { p_restaurant_id: 'r1', p_audience: 'floor' } }])
     expect(state.sent).toEqual([
-      { recipients: [WES], message: helpCallMessage({ callId: 'c1', tableLabel: 'T1', type: 'waiter' }) },
+      { recipients: [WES], message: helpCallMessage('en', { callId: 'c1', tableLabel: 'T1', type: 'waiter' }) },
     ])
+  })
+
+  it('sends each recipient the push in their own language', async () => {
+    state.recipients = [WES, BANGLA]
+    await notifyHelpCall({ restaurantId: 'r1', callId: 'c1', tableLabel: 'T1', type: 'bill' })
+    expect(state.sent).toEqual([
+      { recipients: [WES], message: helpCallMessage('en', { callId: 'c1', tableLabel: 'T1', type: 'bill' }) },
+      { recipients: [BANGLA], message: helpCallMessage('bn', { callId: 'c1', tableLabel: 'T1', type: 'bill' }) },
+    ])
+    expect(state.sent[0].message.title).toBe('Table T1: Wants the bill')
+    expect(state.sent[1].message.title).toBe('টেবিল T1: বিল চাইছে')
   })
 
   it('sends a ready order to the waiters on shift', async () => {

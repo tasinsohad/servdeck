@@ -2,7 +2,7 @@ import { fail } from "@/lib/actions";
 import { bearerMatches, cronSecret, pushConfig } from "@/lib/push/config";
 import { escalationMessage } from "@/lib/push/messages";
 import { escalationsSchema } from "@/lib/push/schemas";
-import { sendPush } from "@/lib/push/send";
+import { sendLocalized } from "@/lib/push/send";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -33,7 +33,9 @@ export async function POST(request: Request): Promise<Response> {
   // repeat alert than the same alert twice.
   const results = await Promise.all(
     escalations.data.map((escalation) =>
-      sendPush(escalation.recipients, escalationMessage(escalation)),
+      sendLocalized(escalation.recipients, (lang) =>
+        escalationMessage(lang, escalation),
+      ),
     ),
   );
   const sent = results.reduce((total, result) => total + result.sent, 0);

@@ -1,0 +1,12 @@
+import type { StaffText } from '../en'
+
+export const push: StaffText['push'] = {
+  helpTitle: (table, what) => `টেবিল ${table}: ${what}`,
+  helpBody: 'কলের তালিকা খুলতে ট্যাপ করুন।',
+  escalationTitle: (table) => `এখনো অপেক্ষায়: টেবিল ${table}`,
+  escalationBody: (what, minutes) => `${what} · ${minutes} মিনিট ধরে কেউ নেয়নি`,
+  readyTitle: (table) => `রেডি: টেবিল ${table}`,
+  readyBody: (orderNo, round) => `অর্ডার ${orderNo} · রাউন্ড ${round} সার্ভ করার জন্য রেডি।`,
+  pendingTitle: (table) => `নতুন টেবিল: ${table}`,
+  pendingBody: (orderNo, round) => `অর্ডার ${orderNo} · রাউন্ড ${round} আপনার নিশ্চিতকরণের অপেক্ষায়।`,
+}
