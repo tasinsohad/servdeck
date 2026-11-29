@@ -63,4 +63,8 @@ describe('staffDateFormat', () => {
     const text = staffDateFormat('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
     expect(text).toBe('14:05')
   })
+  it('defaults to a 24-hour clock with Latin digits in Bangla too', () => {
+    expect(staffDateFormat('bn', { hour: '2-digit', minute: '2-digit' }).format(at)).toBe('14:05')
+    expect(staffDateFormat('en', { hour: '2-digit', minute: '2-digit' }).format(at)).toBe('14:05')
+  })
 })
