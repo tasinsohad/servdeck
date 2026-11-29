@@ -214,10 +214,14 @@ function BillPanel({
             </div>
           </DialogBody>
           <DialogFooter>
-            {/* Task 7 links this to the print page. */}
-            <button type="button" disabled className="btn-secondary min-h-11">
+            <a
+              href={`/app/bills/${tab.id}/print?autoprint=1`}
+              target="_blank"
+              rel="noopener"
+              className="btn-secondary min-h-11"
+            >
               {t.bill.printBill}
-            </button>
+            </a>
             <button type="button" onClick={onClose} className="btn min-h-11">
               {t.bill.done}
             </button>

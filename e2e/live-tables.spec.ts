@@ -67,6 +67,17 @@ test('full loop: order, cook, serve, take payment; the next order opens a new ta
   const customerRound = page.getByRole('region', { name: 'Round 1', exact: true })
   await expect(customerRound.locator('[aria-current="step"]')).toHaveText('Served', { timeout: 15_000 })
 
+  // Print bill before payment: a pro-forma receipt, marked NOT PAID, with no bill number.
+  const proFormaHref = await card.getByRole('link', { name: 'Print bill' }).getAttribute('href')
+  const proForma = await waiterContext.newPage()
+  await proForma.goto(`${proFormaHref}?w=58`)
+  const proFormaReceipt = proForma.getByTestId('receipt')
+  await expect(proFormaReceipt).toContainText('NOT PAID')
+  await expect(proFormaReceipt).toContainText('1 × Chicken Biryani')
+  await expect(proFormaReceipt).toContainText('৳ 370')
+  await expect(proFormaReceipt).not.toContainText('Bill #')
+  await proForma.close()
+
   // Take payment: the bill panel shows the lines and the total, prefilled as one cash payment.
   await card.getByRole('button', { name: 'Take payment' }).click()
   const panel = waiter.getByRole('dialog', { name: 'Take payment · Table T1' })
@@ -82,6 +93,18 @@ test('full loop: order, cook, serve, take payment; the next order opens a new ta
   await panel.getByRole('button', { name: 'Pay & close' }).click()
   await expect(panel.getByText('Paid · Bill #1', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(waiter.getByRole('region', { name: 'Table T1', exact: true })).toHaveCount(0)
+  // Print bill after payment: the receipt carries the bill number, the total and the payment with its change.
+  const printHref = await panel.getByRole('link', { name: 'Print bill' }).getAttribute('href')
+  expect(printHref).toContain('autoprint=1')
+  const printed = await waiterContext.newPage()
+  await printed.goto((printHref ?? '').replace('?autoprint=1', ''))
+  const receipt = printed.getByTestId('receipt')
+  await expect(receipt).toContainText('Bill #1')
+  await expect(receipt).toContainText('Total')
+  await expect(receipt).toContainText('৳ 370')
+  await expect(receipt).toContainText('Cash ৳ 370 · Received ৳ 500 · Change ৳ 130')
+  await expect(receipt).not.toContainText('NOT PAID')
+  await printed.close()
   await panel.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(panel).toHaveCount(0)
   await expect(page.getByText('Your bill is settled. Thank you!')).toBeVisible({ timeout: 30_000 })

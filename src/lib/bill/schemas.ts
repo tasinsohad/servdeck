@@ -198,3 +198,55 @@ export const payInputSchema = z.object({
 })
 
 export type PayInput = z.input<typeof payInputSchema>
+
+/** get_bill_for_print: everything a receipt needs. Paid tabs carry their stored figures; open tabs today's (not paid). */
+export const billForPrintSchema = z.object({
+  restaurant: z.object({
+    name: z.string(),
+    logoPath: z.string().nullable(),
+    address: z.string().nullable(),
+    phone: z.string().nullable(),
+    bin: z.string().nullable(),
+    footer: z.string().nullable(),
+  }),
+  tableLabel: z.string(),
+  staffName: z.string().nullable(),
+  openedAt: z.string(),
+  paid: z
+    .object({
+      billNo: money,
+      paidAt: z.string(),
+      payments: z.array(
+        z.object({
+          method: z.enum(PAYMENT_METHODS),
+          amount: money,
+          trxId: z.string().nullable(),
+          received: money.nullable(),
+          change: money.nullable(),
+        }),
+      ),
+    })
+    .nullable(),
+  figures: z.object({
+    subtotal: money,
+    discount: money,
+    service: money,
+    vat: money,
+    total: money,
+    terms: z.object({ vatBp: money, vatInclusive: z.boolean(), serviceBp: money }),
+    discountTerms: z
+      .object({ kind: z.enum(['percent', 'amount']), value: money, reason: z.string() })
+      .nullable(),
+  }),
+  lines: z.array(
+    z.object({
+      qty: money,
+      nameEn: z.string(),
+      nameBn: z.string().nullable(),
+      options: z.array(z.object({ nameEn: z.string(), nameBn: z.string() })),
+      lineTotal: money,
+    }),
+  ),
+})
+
+export type BillForPrint = z.infer<typeof billForPrintSchema>

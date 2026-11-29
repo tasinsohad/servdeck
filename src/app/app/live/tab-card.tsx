@@ -122,6 +122,16 @@ export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: 
           >
             {t.live.takePayment}
           </button>
+          {orders.some((order) => order.status !== 'rejected') && (
+            <a
+              href={`/app/bills/${tab.id}/print`}
+              target="_blank"
+              rel="noopener"
+              className="btn-secondary min-h-11 w-full sm:w-auto"
+            >
+              {t.bill.printBill}
+            </a>
+          )}
           {/* Walk-outs: only a manager closes a table with served orders without payment. */}
           {isManager && closable && <WalkoutClose tabId={tab.id} tableLabel={tab.tableLabel} disabled={hasOptimistic} />}
         </div>
