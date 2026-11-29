@@ -4,11 +4,12 @@ import Image from 'next/image'
 import { useActionState } from 'react'
 import { removeDishPhoto, uploadDishPhoto } from './actions'
 import { ImageIcon } from '@/components/icons'
-import { Field } from '@/components/field'
+import { PhotoPicker } from '@/components/photo-picker'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
 import { useImageSizeGuard } from '@/components/use-image-size-guard'
 import type { FormState } from '@/lib/forms'
+import { DISH_PHOTO } from '@/lib/images'
 
 type Props = { dishId: string; dishName: string; photoUrl: string | null }
 
@@ -33,11 +34,11 @@ export function PhotoForm({ dishId, dishName, photoUrl }: Props) {
           <p className="text-sm text-neutral-600">No photo yet.</p>
         </div>
       )}
-      <form action={formAction} onSubmit={guard.onSubmit} className="flex flex-wrap items-end gap-3">
-        <Field label="Dish photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" {...guard.inputProps} />
+      <form action={formAction} onSubmit={guard.onSubmit} className="space-y-3">
+        <PhotoPicker label={photoUrl ? 'New dish photo' : 'Dish photo'} name="photo" shrink={DISH_PHOTO} onReady={guard.check} />
         <button disabled={pending} className="btn-action">Upload photo</button>
       </form>
-      <p className="text-sm text-muted">JPEG, PNG or WebP, up to 4 MB. A square photo looks best.</p>
+      <p className="text-sm text-muted">JPEG, PNG or WebP. Big photos are made smaller for you. A square photo looks best.</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
       {photoUrl && <RemovePhotoForm dishId={dishId} />}
     </div>

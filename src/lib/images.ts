@@ -1,5 +1,9 @@
 export const MENU_IMAGES_BUCKET = 'menu-images'
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024
+/** How the browser shrinks a big photo before upload (components/photo-picker.tsx): plenty for a phone screen. */
+export const DISH_PHOTO = { maxEdge: 1600, type: 'image/jpeg' } as const
+/** Logos keep their transparency (WebP). */
+export const LOGO_IMAGE = { maxEdge: 1024, type: 'image/webp' } as const
 
 /** Folders of a restaurant: dish photos and the logo (menu-images), menu photos for AI import (menu-imports). */
 export type ImageKind = 'items' | 'logo' | 'imports'

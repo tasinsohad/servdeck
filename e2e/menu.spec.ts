@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import { test, expect } from '@playwright/test'
 import {
   TINY_PNG,
@@ -194,7 +195,7 @@ test('manager uploads, replaces and removes a dish photo', async ({ page }) => {
   await expect(photo.getByRole('img')).toHaveCount(0)
 })
 
-test('oversized dish photos are refused in the browser', async ({ page }) => {
+test('big dish photos are made smaller in the browser; big files that are not photos are refused', async ({ page }) => {
   await signUpManager(page)
   await addCategory(page, 'Mains')
   await addDish(page, { category: 'Mains', nameEn: 'Chicken Biryani', price: '250' })
@@ -206,13 +207,30 @@ test('oversized dish photos are refused in the browser', async ({ page }) => {
     if (request.method() === 'POST' && request.headers()['next-action']) uploads.push(request.url())
   })
   for (const mb of [4.5, 7]) {
-    const buffer = Buffer.concat([TINY_PNG, Buffer.alloc(Math.round(mb * 1024 * 1024))])
+    // Not a picture the browser can read, so it cannot be made smaller.
+    const buffer = Buffer.alloc(Math.round(mb * 1024 * 1024), 7)
     await photo.getByLabel('Dish photo').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer })
     await photo.getByRole('button', { name: 'Upload photo' }).click()
     await expect(photo.getByRole('alert')).toHaveText('Images must be 4 MB or smaller')
   }
   expect(uploads).toHaveLength(0)
   await expect(photo.getByText('No photo yet.')).toBeVisible()
+
+  // A 12-megapixel phone photo over 4 MB is shown, made smaller and saved.
+  const big = await sharp({ create: { width: 4032, height: 3024, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 60 } } })
+    .jpeg({ quality: 95 })
+    .toBuffer()
+  expect(big.length).toBeGreaterThan(4 * 1024 * 1024)
+  await photo.getByLabel('Dish photo').setInputFiles({ name: 'phone.jpg', mimeType: 'image/jpeg', buffer: big })
+  const chosen = photo.getByRole('img', { name: 'Chosen photo: phone.jpg' })
+  await expect(chosen).toBeVisible()
+  await expect.poll(() => chosen.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1600)
+  await expect(photo.getByRole('alert')).toHaveCount(0)
+  await photo.getByRole('button', { name: 'Upload photo' }).click()
+  await expect(photo.getByRole('status')).toHaveText('Photo saved')
+  await expect(photo.getByRole('img', { name: 'Photo of Chicken Biryani' })).toBeVisible()
+  // The form is ready for another photo.
+  await expect(chosen).toHaveCount(0)
 })
 
 test('Add dish builds a dish with Bangla text, sizes, extras and a photo in one go', async ({ page }) => {
@@ -235,6 +253,8 @@ test('Add dish builds a dish with Bangla text, sizes, extras and a photo in one 
   await form.getByLabel('Description in Bangla (optional)').fill('সুগন্ধি চালে রান্না')
   await form.getByText('Photo (optional)', { exact: true }).click()
   await form.getByLabel('Dish photo').setInputFiles({ name: 'dish.png', mimeType: 'image/png', buffer: TINY_PNG })
+  // The chosen photo shows before anything is sent.
+  await expect(form.getByRole('img', { name: 'Chosen photo: dish.png' })).toBeVisible()
   await form.getByText('Sizes & extras', { exact: true }).click()
 
   await form.getByRole('button', { name: 'Add sizes', exact: true }).click()

@@ -8,7 +8,9 @@ import { Field, Select, TextArea } from '@/components/field'
 import { ChevronDownIcon, PlusIcon } from '@/components/icons'
 import { FormMessage } from '@/components/form-message'
 import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
+import { PhotoPicker } from '@/components/photo-picker'
 import { useImageSizeGuard } from '@/components/use-image-size-guard'
+import { DISH_PHOTO } from '@/lib/images'
 import { formKey, type FormState } from '@/lib/forms'
 import { fromPayload } from '@/lib/menu/builder'
 
@@ -108,15 +110,8 @@ function AddDishForm({ categories, onClose }: { categories: Category[]; onClose:
             defaultValue={v?.descriptionBn ?? ''}
           />
         </Panel>
-        <Panel title="Photo (optional)" hint="JPEG, PNG or WebP, up to 4 MB" open={photoOpen}>
-          <Field
-            label="Dish photo"
-            name="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="text-sm"
-            {...guard.inputProps}
-          />
+        <Panel title="Photo (optional)" hint="JPEG, PNG or WebP" open={photoOpen}>
+          <PhotoPicker label="Dish photo" name="photo" shrink={DISH_PHOTO} onReady={guard.check} />
           <p className="text-sm text-muted">A square photo looks best.</p>
         </Panel>
         <Panel title="Sizes & extras" hint="Regular and Large, Extra egg" open={optionsOpen}>

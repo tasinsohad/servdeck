@@ -20,11 +20,25 @@ export function jpegName(name: string): string {
   return `${base}.jpg`
 }
 
+export type ShrinkOptions = {
+  /** Longest side in pixels (default PHOTO_LONG_EDGE, the menu reader's). */
+  maxEdge?: number
+  /** JPEG (default) or WebP, which keeps transparency (logos). */
+  type?: 'image/jpeg' | 'image/webp'
+}
+
+/** "IMG_1234.HEIC" → "IMG_1234.webp" */
+function renamed(name: string, type: 'image/jpeg' | 'image/webp'): string {
+  return type === 'image/webp' ? jpegName(name).replace(/\.jpg$/, '.webp') : jpegName(name)
+}
+
 /**
- * The photo to upload: the file itself when it is already small enough, otherwise a JPEG within PHOTO_LONG_EDGE.
+ * The photo to upload: the file itself when it is already small enough, otherwise a JPEG (or WebP) within maxEdge.
  * A photo the browser cannot decode (e.g. HEIC outside Safari) is returned unchanged; the server says why it refuses.
  */
-export async function shrinkPhoto(file: File): Promise<File> {
+export async function shrinkPhoto(file: File, options: ShrinkOptions = {}): Promise<File> {
+  const maxEdge = options.maxEdge ?? PHOTO_LONG_EDGE
+  const type = options.type ?? 'image/jpeg'
   let bitmap: ImageBitmap
   try {
     // from-image: a phone photo taken upright stays upright.
@@ -33,7 +47,7 @@ export async function shrinkPhoto(file: File): Promise<File> {
     return file
   }
   try {
-    const size = fitWithin(bitmap.width, bitmap.height)
+    const size = fitWithin(bitmap.width, bitmap.height, maxEdge)
     const resized = size.width !== bitmap.width || size.height !== bitmap.height
     if (!resized && file.size <= SHRINK_OVER_BYTES && file.type !== 'image/heic' && file.type !== 'image/heif') return file
     const canvas = document.createElement('canvas')
@@ -41,13 +55,16 @@ export async function shrinkPhoto(file: File): Promise<File> {
     canvas.height = size.height
     const context = canvas.getContext('2d')
     if (!context) return file
-    // JPEG has no transparency: a white page behind a transparent PNG.
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, size.width, size.height)
+    if (type === 'image/jpeg') {
+      // JPEG has no transparency: a white page behind a transparent PNG.
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, size.width, size.height)
+    }
     context.drawImage(bitmap, 0, 0, size.width, size.height)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY))
-    if (!blob || (!resized && blob.size >= file.size)) return file
-    return new File([blob], jpegName(file.name), { type: 'image/jpeg', lastModified: file.lastModified })
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, JPEG_QUALITY))
+    // A browser without WebP encoding hands back PNG: keep the original then.
+    if (!blob || blob.type !== type || (!resized && blob.size >= file.size)) return file
+    return new File([blob], renamed(file.name, type), { type, lastModified: file.lastModified })
   } finally {
     bitmap.close()
   }

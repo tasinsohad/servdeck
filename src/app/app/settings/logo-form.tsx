@@ -4,11 +4,12 @@ import Image from 'next/image'
 import { useActionState } from 'react'
 import { removeLogo, uploadLogo } from './actions'
 import { ImageIcon } from '@/components/icons'
-import { Field } from '@/components/field'
+import { PhotoPicker } from '@/components/photo-picker'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
 import { useImageSizeGuard } from '@/components/use-image-size-guard'
 import type { FormState } from '@/lib/forms'
+import { LOGO_IMAGE } from '@/lib/images'
 
 export function LogoForm({ restaurantName, logoUrl }: { restaurantName: string; logoUrl: string | null }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(uploadLogo, {})
@@ -32,11 +33,11 @@ export function LogoForm({ restaurantName, logoUrl }: { restaurantName: string; 
           <p className="text-sm text-neutral-600">No logo yet.</p>
         </div>
       )}
-      <form action={formAction} onSubmit={guard.onSubmit} className="flex flex-wrap items-end gap-3">
-        <Field label="Logo image" name="logo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" {...guard.inputProps} />
+      <form action={formAction} onSubmit={guard.onSubmit} className="space-y-3">
+        <PhotoPicker label="Logo image" name="logo" shrink={LOGO_IMAGE} fit="contain" onReady={guard.check} />
         <button disabled={pending} className="btn-action">Upload logo</button>
       </form>
-      <p className="text-sm text-muted">JPEG, PNG or WebP, up to 4 MB. A square logo looks best.</p>
+      <p className="text-sm text-muted">JPEG, PNG or WebP. Big images are made smaller for you. A square logo looks best.</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
       {logoUrl && (
         <form action={removeAction}>
