@@ -259,7 +259,7 @@ export function OverviewDashboard({
                         <td className="whitespace-nowrap px-5 py-3.5 font-semibold tabular-nums text-ink">{formatTaka(tab.total)}</td>
                         <td className="px-5 py-3.5">
                           <span className={`chip ${tab.paid ? 'bg-brand-tint text-brand-strong' : 'bg-mist text-neutral-700'}`}>
-                            {tab.paid ? o.paid : o.closedWithoutPayment}
+                            {tab.paid ? (tab.billNo ? t.bill.paid(tab.billNo) : o.paid) : o.closedWithoutPayment}
                           </span>
                         </td>
                       </tr>

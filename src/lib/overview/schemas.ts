@@ -22,6 +22,8 @@ export const closedTabSchema = z.object({
   rounds: count,
   orderNos: z.array(z.number().int().positive()),
   total: count,
+  /** The bill's number when the tab was paid through a bill (its total is then the bill's total). */
+  billNo: z.number().int().positive().nullish(),
   paid: z.boolean(),
   items: z.string(),
 })

@@ -50,6 +50,13 @@ describe('parseOverview', () => {
     expect(parsed.staff[0]).toMatchObject({ name: 'Wasi', onShift: true, pushDevices: 1 })
   })
 
+  it("reads a closed tab's bill number (null when it had no bill)", () => {
+    const withBill = { ...overview.closedTabs[0], billNo: 7 }
+    const noBill = { ...overview.closedTabs[0], id: 't2', paid: false, billNo: null }
+    const parsed = parseOverview({ ...overview, closedTabs: [withBill, noBill] })
+    expect(parsed.closedTabs.map((tab) => tab.billNo)).toEqual([7, null])
+  })
+
   it('refuses revenue that is not whole poisha', () => {
     expect(() => parseOverview({ ...overview, revenueToday: 1.5 })).toThrow()
   })
