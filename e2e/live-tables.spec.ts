@@ -1,5 +1,5 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { openLiveScreen, openStaffSession, orderDishes, setUpOrderingRestaurant } from './helpers'
+import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import { openLiveScreen, openStaffSession, orderDishes, payTable, setUpOrderingRestaurant } from './helpers'
 
 // One restaurant with a kitchen and a waiter login for the whole file; one table per test.
 test.describe.configure({ mode: 'serial' })
@@ -29,7 +29,7 @@ test.afterAll(async () => {
   await managerContext.close()
 })
 
-test('full loop: order, cook, serve, mark paid; the next order opens a new tab', async ({ page }) => {
+test('full loop: order, cook, serve, take payment; the next order opens a new tab', async ({ page }) => {
   await manager.goto('/app')
   await expect(manager.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Kitchen', exact: true })).toBeVisible()
   await expect(manager.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Live tables', exact: true })).toBeVisible()
@@ -46,7 +46,7 @@ test('full loop: order, cook, serve, mark paid; the next order opens a new tab',
   await expect(card).toBeVisible({ timeout: 15_000 })
   await expect(card.getByRole('article', { name: 'Round 1' })).toContainText('New')
   await expect(card).toContainText('৳ 370')
-  await expect(card.getByRole('button', { name: 'Mark paid & close table' })).toBeDisabled()
+  await expect(card.getByRole('button', { name: 'Take payment' })).toBeDisabled()
 
   const fresh = kitchen.getByRole('region', { name: 'New orders' }).getByRole('article', { name: 'Table T1, round 1' })
   await expect(fresh).toBeVisible({ timeout: 15_000 })
@@ -67,9 +67,23 @@ test('full loop: order, cook, serve, mark paid; the next order opens a new tab',
   const customerRound = page.getByRole('region', { name: 'Round 1', exact: true })
   await expect(customerRound.locator('[aria-current="step"]')).toHaveText('Served', { timeout: 15_000 })
 
-  waiter.once('dialog', (dialog) => dialog.accept())
-  await card.getByRole('button', { name: 'Mark paid & close table' }).click()
+  // Take payment: the bill panel shows the lines and the total, prefilled as one cash payment.
+  await card.getByRole('button', { name: 'Take payment' }).click()
+  const panel = waiter.getByRole('dialog', { name: 'Take payment · Table T1' })
+  await expect(panel).toContainText('1 × Chicken Biryani')
+  await expect(panel).toContainText('Subtotal')
+  await expect(panel.getByRole('group', { name: 'Payment 1' }).getByLabel('Amount (৳)')).toHaveValue('370')
+  await expect(panel).toContainText('Payments match the total')
+  // A waiter cannot give a discount.
+  await expect(panel.getByRole('button', { name: 'Add discount' })).toHaveCount(0)
+  // Cash received shows the change.
+  await panel.getByRole('group', { name: 'Payment 1' }).getByLabel('Amount received (৳)').fill('500')
+  await expect(panel).toContainText('Change: ৳ 130')
+  await panel.getByRole('button', { name: 'Pay & close' }).click()
+  await expect(panel.getByText('Paid · Bill #1', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(waiter.getByRole('region', { name: 'Table T1', exact: true })).toHaveCount(0)
+  await panel.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(panel).toHaveCount(0)
   await expect(page.getByText('Your bill is settled. Thank you!')).toBeVisible({ timeout: 30_000 })
 
   // The next order at T1 starts a new tab: round 1 again, and only the new amount on the bill.
@@ -122,7 +136,7 @@ test('a table cannot be closed while an order is unfinished; an all-rejected tab
 
   const card = waiter.getByRole('region', { name: 'Table T3', exact: true })
   await expect(card).toBeVisible({ timeout: 15_000 })
-  await expect(card.getByRole('button', { name: 'Mark paid & close table' })).toBeDisabled()
+  await expect(card.getByRole('button', { name: 'Take payment' })).toBeDisabled()
   await expect(card).toContainText('Serve or reject every order before closing the table.')
 
   const ticket = kitchen.getByRole('region', { name: 'New orders' }).getByRole('article', { name: 'Table T3, round 1' })
@@ -133,8 +147,39 @@ test('a table cannot be closed while an order is unfinished; an all-rejected tab
 
   await expect(card.getByRole('article', { name: 'Round 1' })).toContainText('Rejected', { timeout: 15_000 })
   await expect(card).toContainText('৳ 0')
-  await expect(card.getByRole('button', { name: 'Mark paid & close table' })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'Take payment' })).toHaveCount(0)
   waiter.once('dialog', (dialog) => dialog.accept())
   await card.getByRole('button', { name: 'Close without payment' }).click()
   await expect(waiter.getByRole('region', { name: 'Table T3', exact: true })).toHaveCount(0)
+})
+
+test('a double tap on Pay & close makes one bill: the next table gets the next number', async () => {
+  // T2 (confirmed in the test above) and T1's new tab (the full loop's last order) are cooking: finish both.
+  await openLiveScreen(kitchen, '/app/kitchen')
+  await openLiveScreen(waiter, '/app/live')
+  for (const table of ['T2', 'T1']) {
+    const ticket = kitchen.getByRole('region', { name: 'New orders' }).getByRole('article', { name: `Table ${table}, round 1` })
+    await expect(ticket).toBeVisible({ timeout: 15_000 })
+    await ticket.getByRole('button', { name: 'Accept', exact: true }).click()
+    await kitchen
+      .getByRole('region', { name: 'Preparing' })
+      .getByRole('article', { name: `Table ${table}, round 1` })
+      .getByRole('button', { name: 'Mark ready' })
+      .click()
+    const round = waiter.getByRole('region', { name: `Table ${table}`, exact: true }).getByRole('article', { name: 'Round 1' })
+    await expect(round).toContainText('Ready', { timeout: 15_000 })
+    await round.getByRole('button', { name: 'Mark served' }).click()
+    await expect(round).toContainText('Served')
+  }
+
+  // Two clicks in the same instant, before the button can turn itself off: both send the panel's one request id.
+  const doubleTap = async (button: Locator) => {
+    await button.evaluate((element: HTMLElement) => {
+      element.click()
+      element.click()
+    })
+  }
+  expect(await payTable(waiter, 'T2', doubleTap)).toBe(2)
+  await expect(waiter.getByRole('region', { name: 'Table T2', exact: true })).toHaveCount(0)
+  expect(await payTable(waiter, 'T1')).toBe(3)
 })

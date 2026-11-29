@@ -9,10 +9,11 @@ import type { FormState } from '@/lib/forms'
 import { formatTaka } from '@/lib/money'
 import type { OpenTab, TabOrder } from '@/lib/orders/schemas'
 import { canCloseTab, formatOrderNo, hasPayableOrders, tabTotal } from '@/lib/orders/status'
-import { closeTab, closeTabUnpaid, confirmOrder, markOrderServed } from '../orders/actions'
+import { closeTabUnpaid, confirmOrder, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
+import { useOpenBill } from './bill-panel'
 
 type OptimisticOrder = TabOrder & { optimistic?: boolean }
 type OrderOptimisticAction = { type: 'confirm' | 'served' | 'reject'; id: string }
@@ -22,10 +23,10 @@ function reduceTabOrders(state: OptimisticOrder[], action: OrderOptimisticAction
   return state.map((order) => (order.id === action.id ? { ...order, status: nextStatus, optimistic: true } : order))
 }
 
-/** One open table: its rounds, what needs doing, the bill and "Mark paid & close table". */
+/** One open table: its rounds, what needs doing, the bill and "Take payment" (the bill panel). */
 export function TabCard({ tab }: { tab: OpenTab }) {
   const t = useT()
-  const [paidState, paidAction, closingPaid] = useActionState<FormState, FormData>(closeTab.bind(null, tab.id), {})
+  const openBill = useOpenBill()
   const [unpaidState, unpaidAction, closingUnpaid] = useActionState<FormState, FormData>(
     closeTabUnpaid.bind(null, tab.id),
     {},
@@ -53,7 +54,7 @@ export function TabCard({ tab }: { tab: OpenTab }) {
   const action = waiting
     ? { text: t.live.confirm, cls: 'border border-amber-500 bg-white text-amber-800' }
     : payable && closable
-      ? { text: t.live.markPaidShort, cls: 'bg-ink text-white' }
+      ? { text: t.live.takePayment, cls: 'bg-ink text-white' }
       : !payable
         ? { text: t.live.closeShort, cls: 'border border-line bg-white text-ink' }
         : null
@@ -109,15 +110,15 @@ export function TabCard({ tab }: { tab: OpenTab }) {
       ))}
       {orders.length === 0 && <p className="text-sm text-neutral-500">{t.live.noOrders}</p>}
       {payable ? (
-        <form action={paidAction}>
-          <ConfirmSubmit
-            message={t.live.markPaidConfirm(tab.tableLabel, formatTaka(total))}
-            disabled={!closable || hasOptimistic || closingPaid}
-            className="btn min-h-11 w-full sm:w-auto"
-          >
-            {t.live.markPaidClose}
-          </ConfirmSubmit>
-        </form>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          disabled={!closable || hasOptimistic || !openBill}
+          onClick={(event) => openBill?.(tab, event.currentTarget)}
+          className="btn min-h-11 w-full sm:w-auto"
+        >
+          {t.live.takePayment}
+        </button>
       ) : (
         <form action={unpaidAction}>
           <ConfirmSubmit
@@ -132,7 +133,7 @@ export function TabCard({ tab }: { tab: OpenTab }) {
       {payable && !closable && (
         <p className="text-sm text-neutral-500">{t.live.serveFirst}</p>
       )}
-      <FormMessage state={payable ? paidState : unpaidState} />
+      {!payable && <FormMessage state={unpaidState} />}
       </div>
     </section>
   )

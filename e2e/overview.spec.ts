@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { callHelp, createStaff, openLiveScreen, orderDishes, setUpOrderingRestaurant } from './helpers'
+import { callHelp, createStaff, openLiveScreen, orderDishes, payTable, setUpOrderingRestaurant } from './helpers'
 
 // One restaurant for the whole file; the manager works the kitchen and the floor herself.
 test.describe.configure({ mode: 'serial' })
@@ -29,7 +29,7 @@ test("home is the overview: today's numbers count a paid table and leave out a t
   await expect(stat('Orders today')).toHaveText('0')
   await expect(stat('Revenue today')).toHaveText('৳ 0')
 
-  // A paid table: order, cook, serve, mark paid.
+  // A paid table: order, cook, serve, take payment.
   await openLiveScreen(manager, '/app/kitchen')
   await orderDishes(page, tables[0], ['Mango Lassi'])
   const fresh = manager.getByRole('region', { name: 'New orders' }).getByRole('article', { name: 'Table T1, round 1' })
@@ -47,8 +47,7 @@ test("home is the overview: today's numbers count a paid table and leave out a t
     .click()
   await expect(manager.getByRole('article', { name: 'Table T1, round 1' })).toHaveCount(0)
   await manager.goto('/app/live')
-  manager.once('dialog', (dialog) => dialog.accept())
-  await manager.getByRole('region', { name: 'Table T1', exact: true }).getByRole('button', { name: 'Mark paid & close table' }).click()
+  expect(await payTable(manager, 'T1')).toBe(1)
   await expect(manager.getByRole('region', { name: 'Table T1', exact: true })).toHaveCount(0)
 
   await openLiveScreen(manager, '/app')
@@ -67,7 +66,7 @@ test("home is the overview: today's numbers count a paid table and leave out a t
   await manager.goto('/app/live')
   const card = manager.getByRole('region', { name: 'Table T2', exact: true })
   await expect(card).toContainText('No orders yet.')
-  await expect(card.getByRole('button', { name: 'Mark paid & close table' })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'Take payment' })).toHaveCount(0)
   manager.once('dialog', (dialog) => dialog.accept())
   await card.getByRole('button', { name: 'Close without payment' }).click()
   await expect(card).toHaveCount(0)

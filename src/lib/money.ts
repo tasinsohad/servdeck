@@ -10,16 +10,16 @@ export function toLatinDigits(input: string): string {
 
 /**
  * A taka amount typed by a manager → integer poisha, or null.
- * Accepts "250", "250.5", "৳ 1,250", "Tk 99" and Bangla digits; at most 2 decimals; 0 to ৳ 100,000.
+ * Accepts "250", "250.5", "৳ 1,250", "Tk 99" and Bangla digits; at most 2 decimals; 0 to `max` (৳ 100,000 by default).
  */
-export function parseTaka(input: string): number | null {
+export function parseTaka(input: string, max: number = MAX_PRICE_POISHA): number | null {
   const cleaned = toLatinDigits(input)
     .replace(/[৳,\s]/g, '')
     .replace(/^tk\.?/i, '')
-  const match = /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(cleaned)
+  const match = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(cleaned)
   if (!match) return null
   const poisha = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
-  return poisha <= MAX_PRICE_POISHA ? poisha : null
+  return poisha <= max ? poisha : null
 }
 
 /** Poisha → "250", "250.50" or "-0.50" (Latin digits; the value a price field shows). Throws on non-integers. */

@@ -10,6 +10,7 @@ import { HelpCallsPanel, type WaiterArrivalAlert } from './help-calls-panel'
 import { ReadyList } from './ready-list'
 import { PushSetup } from './push-setup'
 import { TabCard } from './tab-card'
+import { BillPanelHost } from './bill-panel'
 
 export default async function LiveTablesPage() {
   const staff = await requireStaff(['waiter', 'manager'])
@@ -76,15 +77,17 @@ export default async function LiveTablesPage() {
           </span>
         </h2>
       </div>
-      {sorted.length === 0 ? (
-        <p className="card p-4 text-sm text-neutral-500">{t.live.noOpenTables}</p>
-      ) : (
-        <div className="grid items-start gap-3 md:grid-cols-2">
-          {sorted.map((tab) => (
-            <TabCard key={tab.id} tab={tab} />
-          ))}
-        </div>
-      )}
+      <BillPanelHost tabs={sorted} isManager={staff.role === 'manager'}>
+        {sorted.length === 0 ? (
+          <p className="card p-4 text-sm text-neutral-500">{t.live.noOpenTables}</p>
+        ) : (
+          <div className="grid items-start gap-3 md:grid-cols-2">
+            {sorted.map((tab) => (
+              <TabCard key={tab.id} tab={tab} />
+            ))}
+          </div>
+        )}
+      </BillPanelHost>
     </div>
   )
 }

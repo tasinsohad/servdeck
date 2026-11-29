@@ -292,3 +292,26 @@ export async function callHelp(page: Page, choice: 'Call waiter' | 'Bring the bi
   await dialog.getByRole('button', { name: choice, exact: true }).click()
   await expect(dialog).toHaveCount(0)
 }
+
+/**
+ * On /app/live: Take payment on a table's card and Pay & close with the prefilled payment (cash for the whole total).
+ * `tap` sends the click: the default is one click. Returns the bill number the panel shows; the panel is closed again.
+ */
+export async function payTable(
+  page: Page,
+  label: string,
+  tap: (button: Locator) => Promise<void> = (button) => button.click(),
+): Promise<number> {
+  await page.getByRole('region', { name: `Table ${label}`, exact: true }).getByRole('button', { name: 'Take payment' }).click()
+  const panel = page.getByRole('dialog', { name: `Take payment · Table ${label}` })
+  await expect(panel.getByRole('group', { name: 'Payment 1' }).getByLabel('Method')).toHaveValue('cash', { timeout: 15_000 })
+  const pay = panel.getByRole('button', { name: 'Pay & close' })
+  await expect(pay).toBeEnabled()
+  await tap(pay)
+  const paid = panel.getByText(/^Paid · Bill #\d+$/)
+  await expect(paid).toBeVisible({ timeout: 15_000 })
+  const billNo = Number(/#(\d+)$/.exec((await paid.textContent()) ?? '')?.[1])
+  await panel.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(panel).toHaveCount(0)
+  return billNo
+}

@@ -14,6 +14,7 @@ import {
   fixLinesMessage,
 } from '@/lib/menu-import/status'
 import { tooManyDishesMessage } from '@/lib/menu-import/apply'
+import { alreadyPaidMessage, paymentsDontMatchMessage, trxUsedMessage } from '@/lib/bill/errors'
 
 describe('translateMessage', () => {
   it('translates known messages and leaves English alone', () => {
@@ -81,6 +82,10 @@ describe('messages built from templates read right in Bangla', () => {
     ['Burger needs at least 3 options, or a lower minimum', 'Burger-এ কমপক্ষে 3টি অপশন লাগবে, অথবা সর্বনিম্ন সংখ্যা কমান'],
     ['Added Something Unlisted', 'Something Unlisted যোগ হয়েছে'],
     ['Pick where to add Starters', 'Starters কোথায় যোগ হবে তা বেছে নিন'],
+    [paymentsDontMatchMessage(37000), 'পেমেন্টের যোগফল ৳ 370 হতে হবে'],
+    [paymentsDontMatchMessage(37050), 'পেমেন্টের যোগফল ৳ 370.50 হতে হবে'],
+    [alreadyPaidMessage('12'), 'বিল #12 হিসেবে আগেই পরিশোধ করা হয়েছে'],
+    [trxUsedMessage('3'), 'এই ট্রানজ্যাকশন আইডি বিল #3-এ আগেই ব্যবহার করা হয়েছে'],
   ]
   it.each(cases)('%s', (english, expected) => {
     expect(bn(english)).toBe(expected)
@@ -99,6 +104,7 @@ const SOURCES = [
   'src/lib/limits.ts',
   'src/lib/validation.ts',
   'src/lib/bill/schemas.ts',
+  'src/lib/bill/errors.ts',
   'src/lib/menu/schemas.ts',
   'src/lib/menu-import/status.ts',
   'src/lib/orders/schemas.ts',

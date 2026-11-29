@@ -49,7 +49,7 @@ const STAFF_ERRORS: Record<string, string> = {
   tab_not_open: 'This table is already closed.',
   tab_has_active_orders: 'Serve or reject every order before closing the table.',
   tab_nothing_to_pay: 'Nothing to pay at this table. Use "Close without payment".',
-  tab_has_payable_orders: 'This table has orders to pay. Use "Mark paid & close table".',
+  tab_has_payable_orders: 'This table has orders to pay. Use "Take payment".',
   invalid_eta: 'Wait time must be 1–180 whole minutes',
   invalid_reason: 'Enter a reason of up to 140 characters',
   invalid_availability: 'Choose sold out or back in stock',

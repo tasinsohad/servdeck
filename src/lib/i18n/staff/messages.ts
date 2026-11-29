@@ -71,8 +71,8 @@ const BN: Record<string, string> = {
     'টেবিল বন্ধ করার আগে প্রতিটি অর্ডার সার্ভ করুন বা ফিরিয়ে দিন।',
   'Nothing to pay at this table. Use "Close without payment".':
     'এই টেবিলে পরিশোধের কিছু নেই। "পেমেন্ট ছাড়া বন্ধ করুন" ব্যবহার করুন।',
-  'This table has orders to pay. Use "Mark paid & close table".':
-    'এই টেবিলে পরিশোধের মতো অর্ডার আছে। "পরিশোধ হয়েছে, টেবিল বন্ধ করুন" ব্যবহার করুন।',
+  'This table has orders to pay. Use "Take payment".':
+    'এই টেবিলে পরিশোধের মতো অর্ডার আছে। "পেমেন্ট নিন" ব্যবহার করুন।',
   'Call not found. It may already be finished.': 'ডাক খুঁজে পাওয়া যায়নি। হয়তো এটি আগেই শেষ হয়ে গেছে।',
   'This call was already taken or finished.': 'এই ডাক আগেই নেওয়া হয়েছে বা শেষ হয়ে গেছে।',
   'Tap "I\'m on it" before marking the call done.': 'ডাক শেষ করার আগে "আমি দেখছি" চাপুন।',
@@ -103,6 +103,19 @@ const BN: Record<string, string> = {
   'Check the payment method details': 'পেমেন্ট পদ্ধতির তথ্য দেখে নিন',
   'Enter a phone number with digits only (up to 20 characters)': 'শুধু সংখ্যা দিয়ে ফোন নম্বর লিখুন (সর্বোচ্চ 20 অক্ষর)',
   'Language changed': 'ভাষা বদলানো হয়েছে',
+
+  // Take payment (Live tables)
+  'Only a manager can give a discount': 'শুধু ম্যানেজার ছাড় দিতে পারবেন',
+  'That payment method is turned off': 'এই পেমেন্ট পদ্ধতি বন্ধ আছে',
+  'The discount is larger than the bill': 'ছাড় বিলের চেয়ে বেশি হয়ে গেছে',
+  'Enter a discount and a reason': 'ছাড় ও একটি কারণ লিখুন',
+  'Check the payments and try again': 'পেমেন্টগুলো দেখে আবার চেষ্টা করুন',
+  'Enter the transaction ID: 4 to 40 letters, digits or dashes':
+    'ট্রানজ্যাকশন আইডি লিখুন: 4 থেকে 40টি অক্ষর, সংখ্যা বা ড্যাশ',
+  'The cash received must be at least the amount': 'পাওয়া নগদ টাকা অন্তত পেমেন্টের পরিমাণের সমান হতে হবে',
+  'Enter a discount like 10 or 12.5 (up to 100 %)': 'ছাড় লিখুন, যেমন 10 বা 12.5 (সর্বোচ্চ 100 %)',
+  'Enter a discount amount like 50 or 50.50': 'ছাড়ের পরিমাণ লিখুন, যেমন 50 বা 50.50',
+  'Enter a reason of 3 to 140 characters': '3 থেকে 140 অক্ষরের মধ্যে একটি কারণ লিখুন',
 
   // Staff accounts
   'Staff member not found': 'স্টাফ সদস্যকে খুঁজে পাওয়া যায়নি',
@@ -288,6 +301,14 @@ const PATTERNS: Pattern[] = [
   },
   { re: /^(.+) can log in again\.$/, bn: (name) => `${name} আবার লগ ইন করতে পারবেন।` },
   { re: /^(.+) can no longer log in\.$/, bn: (name) => `${name} আর লগ ইন করতে পারবেন না।` },
+
+  // Take payment
+  { re: /^Payments must add up to ৳ (\d+(?:\.\d{2})?)$/, bn: (total) => `পেমেন্টের যোগফল ৳ ${total} হতে হবে` },
+  { re: /^Already paid as bill #(\d+)$/, bn: (n) => `বিল #${n} হিসেবে আগেই পরিশোধ করা হয়েছে` },
+  {
+    re: /^This transaction ID was used on bill #(\d+)$/,
+    bn: (n) => `এই ট্রানজ্যাকশন আইডি বিল #${n}-এ আগেই ব্যবহার করা হয়েছে`,
+  },
 
   // Plan limits
   ...LIMIT_PATTERNS,

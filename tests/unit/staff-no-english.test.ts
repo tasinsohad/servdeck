@@ -33,6 +33,7 @@ const GUARDED: string[] = [
   'src/app/app/live/push-setup.tsx',
   'src/app/app/live/ready-list.tsx',
   'src/app/app/live/tab-card.tsx',
+  'src/app/app/live/bill-panel.tsx',
   'src/app/app/live/loading.tsx',
   'src/app/app/live-updates.tsx',
   'src/app/app/on-shift-toggle.tsx',
