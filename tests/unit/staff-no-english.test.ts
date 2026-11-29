@@ -20,6 +20,7 @@ const GUARDED: string[] = [
   'src/app/app/language-menu.tsx',
   'src/app/app/settings/settings-form.tsx',
   'src/app/app/settings/bill-settings-form.tsx',
+  'src/app/app/settings/payment-methods.tsx',
   'src/app/app/kitchen/page.tsx',
   'src/app/app/kitchen/kitchen-board.tsx',
   'src/app/app/kitchen/sold-out-list.tsx',

@@ -8,11 +8,23 @@ import { SettingsForm } from './settings-form'
 import { LogoForm } from './logo-form'
 import { BillSettingsForm } from './bill-settings-form'
 import { bpToPercent } from '@/lib/bill/schemas'
+import { withDefaults } from '@/lib/bill/payments'
+import { createClient } from '@/lib/supabase/server'
+import { PaymentMethods } from './payment-methods'
 
 export default async function SettingsPage() {
   const staff = await requireStaff(['manager'])
   const t = staffText(staff.lang)
   const restaurant = await loadCachedRestaurantSettings(staff.restaurantId)
+  const supabase = await createClient()
+  const { data: methodRows } = await supabase
+    .from('restaurant_payment_methods')
+    .select('method, enabled, account_number, account_type, qr_path')
+    .eq('restaurant_id', staff.restaurantId)
+  const methods = withDefaults(methodRows ?? []).map((method) => ({
+    ...method,
+    qrUrl: method.qrPath ? publicImageUrl(method.qrPath) : null,
+  }))
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -59,6 +71,15 @@ export default async function SettingsPage() {
               footer: restaurant.bill_footer,
             }}
           />
+        </div>
+      </section>
+      <section aria-labelledby="payments-heading" className="card">
+        <div className="border-b border-line px-4 py-4 sm:px-6">
+          <h2 id="payments-heading" className="text-base font-semibold text-ink">{t.bill.paymentsTitle}</h2>
+          <p className="mt-0.5 text-sm text-muted">{t.bill.paymentsHint}</p>
+        </div>
+        <div className="p-4 sm:p-6">
+          <PaymentMethods methods={methods} />
         </div>
       </section>
       <section aria-labelledby="logo-heading" className="card">

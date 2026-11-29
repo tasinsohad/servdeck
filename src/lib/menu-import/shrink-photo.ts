@@ -23,13 +23,14 @@ export function jpegName(name: string): string {
 export type ShrinkOptions = {
   /** Longest side in pixels (default PHOTO_LONG_EDGE, the menu reader's). */
   maxEdge?: number
-  /** JPEG (default) or WebP, which keeps transparency (logos). */
-  type?: 'image/jpeg' | 'image/webp'
+  /** JPEG (default), WebP (keeps transparency: logos) or lossless PNG (QR codes, on white). */
+  type?: 'image/jpeg' | 'image/webp' | 'image/png'
 }
 
 /** "IMG_1234.HEIC" → "IMG_1234.webp" */
-function renamed(name: string, type: 'image/jpeg' | 'image/webp'): string {
-  return type === 'image/webp' ? jpegName(name).replace(/\.jpg$/, '.webp') : jpegName(name)
+function renamed(name: string, type: 'image/jpeg' | 'image/webp' | 'image/png'): string {
+  if (type === 'image/jpeg') return jpegName(name)
+  return jpegName(name).replace(/\.jpg$/, type === 'image/webp' ? '.webp' : '.png')
 }
 
 /**
@@ -55,8 +56,8 @@ export async function shrinkPhoto(file: File, options: ShrinkOptions = {}): Prom
     canvas.height = size.height
     const context = canvas.getContext('2d')
     if (!context) return file
-    if (type === 'image/jpeg') {
-      // JPEG has no transparency: a white page behind a transparent PNG.
+    if (type !== 'image/webp') {
+      // JPEG has no transparency, and a QR code needs a light background: a white page behind a transparent PNG.
       context.fillStyle = '#ffffff'
       context.fillRect(0, 0, size.width, size.height)
     }

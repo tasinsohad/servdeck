@@ -5,8 +5,11 @@ export const DISH_PHOTO = { maxEdge: 1600, type: 'image/jpeg' } as const
 /** Logos keep their transparency (WebP). */
 export const LOGO_IMAGE = { maxEdge: 1024, type: 'image/webp' } as const
 
-/** Folders of a restaurant: dish photos and the logo (menu-images), menu photos for AI import (menu-imports). */
-export type ImageKind = 'items' | 'logo' | 'imports'
+/** Payment QR codes stay PNG: lossless, so the squares stay sharp enough to scan. */
+export const QR_IMAGE = { maxEdge: 1024, type: 'image/png' } as const
+
+/** Folders of a restaurant: dish photos, the logo and payment QR codes (menu-images), menu photos for AI import (menu-imports). */
+export type ImageKind = 'items' | 'logo' | 'imports' | 'payments'
 export type ImageContentType = 'image/jpeg' | 'image/png' | 'image/webp'
 export type ImageFile = { bytes: Uint8Array; contentType: ImageContentType; ext: 'jpg' | 'png' | 'webp' }
 export type ImageResult = ({ ok: true } & ImageFile) | { ok: false; error: string }

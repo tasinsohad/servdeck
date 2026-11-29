@@ -5,7 +5,7 @@ import { CUSTOMER_MENU_TAG, STAFF_SETTINGS_TAG, invalidateTag } from '@/lib/cach
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { parseSettingsForm } from '@/lib/validation'
-import { parseBillSettingsForm } from '@/lib/bill/schemas'
+import { parseBillSettingsForm, parsePaymentMethodForm } from '@/lib/bill/schemas'
 import { firstIssue, formValues, type FormState } from '@/lib/forms'
 import { fail } from '@/lib/actions'
 import { limitMessage, uploadRefusal } from '@/lib/limits'
@@ -117,4 +117,54 @@ export async function removeLogo(_prev: FormState, _form: FormData): Promise<For
   invalidateTag(CUSTOMER_MENU_TAG, STAFF_SETTINGS_TAG)
   revalidatePath('/app', 'layout')
   return { message: 'Logo removed' }
+}
+
+/** Saves one payment method (on/off, account number and type, QR path). The database refuses fields that do not fit the method. */
+export async function savePaymentMethod(_prev: FormState, form: FormData): Promise<FormState> {
+  const staff = await requireStaff(['manager'])
+  const parsed = parsePaymentMethodForm(form)
+  if (!parsed.success) return { error: firstIssue(parsed.error), values: formValues(form) }
+  const method = parsed.data
+
+  const supabase = await createClient()
+  const { data: before } = await supabase
+    .from('restaurant_payment_methods')
+    .select('qr_path')
+    .eq('restaurant_id', staff.restaurantId)
+    .eq('method', method.method)
+    .maybeSingle()
+
+  const { error } = await supabase.rpc('save_payment_method', {
+    p_restaurant_id: staff.restaurantId,
+    p_method: method.method,
+    p_enabled: method.enabled,
+    p_account_number: method.accountNumber,
+    // The function takes null for "no type"; the generated type only knows string.
+    p_account_type: method.accountType as string,
+    p_qr_path: method.qrPath as string,
+  })
+  if (error) {
+    if (error.message.includes('last_payment_method')) return { error: 'Keep at least one payment method on', values: formValues(form) }
+    if (error.message.includes('invalid_payment_method')) return { error: 'Check the payment method details', values: formValues(form) }
+    return { error: fail('save payment method', error), values: formValues(form) }
+  }
+  // The QR was replaced or removed: delete the old object (best effort).
+  if (before?.qr_path && before.qr_path !== method.qrPath) await removeImage(supabase, before.qr_path)
+
+  invalidateTag(STAFF_SETTINGS_TAG)
+  revalidatePath('/app', 'layout')
+  return { message: 'Payment method saved' }
+}
+
+/** Uploads one QR image for a payment method to `<restaurant_id>/payments/<uuid>.<ext>`; the row stores the path on Save. */
+export async function uploadPaymentQr(form: FormData): Promise<{ path: string } | { error: string }> {
+  const staff = await requireStaff(['manager'])
+  const image = await readImage(form.get('photo'))
+  if (!image.ok) return { error: image.error }
+  const supabase = await createClient()
+  const uploaded = await uploadImage(supabase, staff.restaurantId, 'payments', image)
+  if (!uploaded.ok) {
+    return { error: uploadRefusal(uploaded) ?? fail('upload payment QR', { message: uploaded.message }) }
+  }
+  return { path: uploaded.path }
 }

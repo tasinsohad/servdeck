@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { toLatinDigits } from '@/lib/money'
+import { ACCOUNT_TYPES, PAYMENT_METHODS, normalizeMethod } from '@/lib/bill/payments'
 
 export const MAX_RATE_BP = 3000
 const RATE_MESSAGE = 'Enter a rate like 5 or 7.5 (up to 30 %)'
@@ -64,4 +65,27 @@ export function parseBillSettingsForm(form: FormData) {
     bin: text(form, 'bin'),
     footer: text(form, 'footer'),
   })
+}
+
+const ACCOUNT_MESSAGE = 'Check the payment method details'
+
+export const paymentMethodSchema = z.object({
+  method: z.enum(PAYMENT_METHODS, ACCOUNT_MESSAGE),
+  enabled: z.boolean(),
+  accountNumber: z.string().regex(/^[0-9+ -]{0,20}$/, 'Enter a phone number with digits only (up to 20 characters)'),
+  accountType: z.enum(ACCOUNT_TYPES, ACCOUNT_MESSAGE).nullable(),
+  qrPath: z.string().max(200, ACCOUNT_MESSAGE).nullable(),
+})
+
+export function parsePaymentMethodForm(form: FormData) {
+  const type = text(form, 'accountType')
+  const qr = text(form, 'qrPath').trim()
+  const parsed = paymentMethodSchema.safeParse({
+    method: text(form, 'method'),
+    enabled: form.get('enabled') === 'on',
+    accountNumber: toLatinDigits(text(form, 'accountNumber')).trim(),
+    accountType: type === '' ? null : type,
+    qrPath: qr === '' ? null : qr,
+  })
+  return parsed.success ? { success: true as const, data: normalizeMethod(parsed.data) } : parsed
 }

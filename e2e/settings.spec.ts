@@ -85,3 +85,41 @@ test('manager sets VAT, service charge and bill details; a missing rate is refus
   await expect(bill.getByLabel('Address')).toHaveValue('House 1, Road 2, Dhaka')
   await expect(bill.getByLabel('Footer message')).toHaveValue('Thank you!')
 })
+
+test('manager adds bKash with a QR code; the last method cannot be switched off', async ({ page }) => {
+  await signUpManager(page, 'Pay Cafe')
+  await page.goto('/app/settings')
+  const cash = page.getByRole('form', { name: 'Payment method: Cash' })
+  await expect(cash.getByRole('checkbox', { name: 'On' })).toBeChecked()
+  await expect(page.getByRole('form', { name: 'Payment method: bKash' }).getByRole('checkbox', { name: 'On' })).not.toBeChecked()
+
+  await cash.getByRole('checkbox', { name: 'On' }).uncheck()
+  await cash.getByRole('button', { name: 'Save' }).click()
+  await expect(cash.getByRole('alert')).toHaveText('Keep at least one payment method on')
+
+  const bkash = page.getByRole('form', { name: 'Payment method: bKash' })
+  await bkash.getByRole('checkbox', { name: 'On' }).check()
+  await bkash.getByLabel('Account number').fill('017 1234 5678')
+  await bkash.getByLabel('Account type').selectOption('merchant')
+  await bkash.getByLabel('QR code image').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: TINY_PNG })
+  await bkash.getByRole('button', { name: 'Save' }).click()
+  await expect(bkash.getByRole('status')).toHaveText('Payment method saved')
+
+  await page.reload()
+  const saved = page.getByRole('form', { name: 'Payment method: bKash' })
+  await expect(saved.getByRole('checkbox', { name: 'On' })).toBeChecked()
+  await expect(saved.getByLabel('Account number')).toHaveValue('017 1234 5678')
+  await expect(saved.getByLabel('Account type')).toHaveValue('merchant')
+  await expect(saved.getByRole('img', { name: 'bKash QR code' })).toBeVisible()
+
+  // With bKash on, cash may go off.
+  const cashAgain = page.getByRole('form', { name: 'Payment method: Cash' })
+  await cashAgain.getByRole('checkbox', { name: 'On' }).uncheck()
+  await cashAgain.getByRole('button', { name: 'Save' }).click()
+  await expect(cashAgain.getByRole('status')).toHaveText('Payment method saved')
+
+  // Letters in the number are refused.
+  await saved.getByLabel('Account number').fill('abc')
+  await saved.getByRole('button', { name: 'Save' }).click()
+  await expect(saved.getByRole('alert')).toHaveText('Enter a phone number with digits only (up to 20 characters)')
+})

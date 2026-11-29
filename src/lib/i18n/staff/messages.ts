@@ -98,6 +98,10 @@ const BN: Record<string, string> = {
   'Keep the phone number under 40 characters': 'ফোন নম্বর 40 অক্ষরের মধ্যে রাখুন',
   'Keep the BIN under 40 characters': 'BIN 40 অক্ষরের মধ্যে রাখুন',
   'Keep the footer under 120 characters': 'বিলের শেষের বার্তা 120 অক্ষরের মধ্যে রাখুন',
+  'Payment method saved': 'পেমেন্ট পদ্ধতি সেভ হয়েছে',
+  'Keep at least one payment method on': 'অন্তত একটি পেমেন্ট পদ্ধতি চালু রাখুন',
+  'Check the payment method details': 'পেমেন্ট পদ্ধতির তথ্য দেখে নিন',
+  'Enter a phone number with digits only (up to 20 characters)': 'শুধু সংখ্যা দিয়ে ফোন নম্বর লিখুন (সর্বোচ্চ 20 অক্ষর)',
   'Language changed': 'ভাষা বদলানো হয়েছে',
 
   // Staff accounts

@@ -29,7 +29,7 @@ describe('staff dictionaries', () => {
     for (const text of strings(staffText('bn'))) {
       expect(text.trim()).not.toBe('')
       // Every Bangla text has Bangla letters, unless it is a symbol or a brand name only.
-      if (/[A-Za-z]{3,}/.test(text) && !/^English$|Servdeck|bKash|Nagad|QR|ETA/.test(text)) {
+      if (/[A-Za-z]{3,}/.test(text) && !/^English$|Servdeck|bKash|Nagad|Rocket|Upay|QR|ETA/.test(text)) {
         expect(text, text).toMatch(/[ঀ-৿]/)
       }
     }
