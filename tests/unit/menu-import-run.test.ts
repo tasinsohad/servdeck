@@ -3,6 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const state = vi.hoisted(() => ({
   claim: null as unknown,
   crash: false,
+  /** Which rpc call (by function name) throws; finishFails: finish_menu_import answers with an error. */
+  crashOn: null as string | null,
+  finishFails: 0,
+  tooLarge: false,
+  removeThrows: false,
   files: {} as Record<string, number[]>,
   rpc: [] as { fn: string; args: Record<string, unknown> }[],
   buckets: [] as string[],
@@ -11,11 +16,22 @@ const state = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/ai/reader', () => ({ menuReader: async () => null }))
+// The real resizing (sharp) is tested in image-prep.test.ts; here the photos pass through as they are.
+vi.mock('@/lib/ai/image-prep', () => ({
+  prepareMenuImage: async (bytes: Uint8Array, mediaType: string) =>
+    state.tooLarge
+      ? { ok: false, reason: 'too_large' }
+      : { ok: true, image: { data: Buffer.from(bytes).toString('base64'), mediaType } },
+}))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     rpc: async (fn: string, args: Record<string, unknown>) => {
-      if (state.crash) throw new Error('fetch failed')
+      if (state.crash || state.crashOn === fn) throw new Error('fetch failed')
       state.rpc.push({ fn, args })
+      if (fn === 'finish_menu_import' && state.finishFails > 0) {
+        state.finishFails -= 1
+        return { data: null, error: { code: '22P02', message: 'invalid input' } }
+      }
       return fn === 'claim_menu_import' ? { data: state.claim, error: null } : { data: true, error: null }
     },
     storage: {
@@ -29,6 +45,7 @@ vi.mock('@/lib/supabase/admin', () => ({
               : { data: null, error: { message: 'Object not found' } }
           },
           remove: async (paths: string[]) => {
+            if (state.removeThrows) throw new Error('storage down')
             state.removed.push(paths)
             return { data: [], error: null }
           },
@@ -75,6 +92,10 @@ function reader(result: ExtractionResult, extra: Partial<MenuReader> = {}) {
 beforeEach(() => {
   state.claim = { restaurantId: RID, imagePaths: [PNG_PATH, JPG_PATH] }
   state.crash = false
+  state.crashOn = null
+  state.finishFails = 0
+  state.tooLarge = false
+  state.removeThrows = false
   state.files = { [PNG_PATH]: PNG, [JPG_PATH]: JPG }
   state.rpc = []
   state.buckets = []
@@ -83,9 +104,10 @@ beforeEach(() => {
 })
 
 const finish = () => state.rpc.find((call) => call.fn === 'finish_menu_import')?.args
+const finishes = () => state.rpc.filter((call) => call.fn === 'finish_menu_import').map((call) => call.args)
 
 describe('runMenuImport', () => {
-  it('claims the import, sends the photos in order and stores the review draft with its usage', async () => {
+  it('claims the import, sends the photos in order, stores the review draft with its usage and removes the photos', async () => {
     const { menuReader, seen } = reader({ ok: true, menu: FAKE_MENU, usage: USAGE })
     await runMenuImport(ID, menuReader)
     expect(state.rpc[0]).toEqual({ fn: 'claim_menu_import', args: { p_import_id: ID } })
@@ -98,7 +120,8 @@ describe('runMenuImport', () => {
       p_result: toReviewDraft(FAKE_MENU),
       p_usage: { provider: 'anthropic', ...USAGE },
     })
-    expect(state.removed).toEqual([])
+    // The review screen never shows the photos: they are only needed for reading.
+    expect(state.removed).toEqual([[PNG_PATH, JPG_PATH]])
     expect(new Set(state.buckets)).toEqual(new Set(['menu-imports']))
   })
 
@@ -170,5 +193,54 @@ describe('runMenuImport', () => {
     state.crash = true
     await expect(runMenuImport(ID, null)).resolves.toBeUndefined()
     expect(console.error).toHaveBeenCalledWith('menu import run failed', 'Error')
+    expect(state.removed).toEqual([]) // nothing was claimed, so nothing is touched
+  })
+
+  it('fails a photo that cannot be made small enough, asking for a smaller one (failed), without calling the reader', async () => {
+    state.tooLarge = true
+    const { menuReader, seen } = reader({ ok: true, menu: FAKE_MENU, usage: null })
+    await runMenuImport(ID, menuReader)
+    expect(seen).toEqual([])
+    expect(finish()).toEqual({ p_import_id: ID, p_error: 'failed' })
+    expect(state.removed).toEqual([[PNG_PATH, JPG_PATH]])
+  })
+
+  it('a crash after the claim stores failed instead of leaving the import reading, and removes the photos', async () => {
+    const { menuReader } = reader({ ok: true, menu: FAKE_MENU, usage: USAGE })
+    state.crashOn = 'finish_menu_import'
+    await runMenuImport(ID, menuReader)
+    // Both finish calls threw (the stand-in throws on every finish), and the photos still go.
+    expect(console.error).toHaveBeenCalledWith('menu import run failed', 'Error')
+    expect(console.error).toHaveBeenCalledWith('finish_menu_import (failed) crashed', 'Error')
+    expect(state.removed).toEqual([[PNG_PATH, JPG_PATH]])
+  })
+
+  it('a crash before reading (the configured reader would not load) stores failed', async () => {
+    const throwing = new Proxy({} as MenuReader, {
+      get: () => {
+        throw new Error('reader broke')
+      },
+    })
+    await runMenuImport(ID, throwing)
+    expect(finishes()).toEqual([{ p_import_id: ID, p_error: 'failed' }])
+    expect(state.removed).toEqual([[PNG_PATH, JPG_PATH]])
+  })
+
+  it('when the draft cannot be stored, stores failed with the usage so the try still counts', async () => {
+    state.finishFails = 1
+    const { menuReader } = reader({ ok: true, menu: FAKE_MENU, usage: USAGE })
+    await runMenuImport(ID, menuReader)
+    expect(finishes()).toEqual([
+      { p_import_id: ID, p_result: toReviewDraft(FAKE_MENU), p_usage: { provider: 'anthropic', ...USAGE } },
+      { p_import_id: ID, p_error: 'failed', p_usage: { provider: 'anthropic', ...USAGE } },
+    ])
+    expect(state.removed).toEqual([[PNG_PATH, JPG_PATH]])
+  })
+
+  it('never throws when removing the photos does', async () => {
+    state.removeThrows = true
+    const { menuReader } = reader({ ok: false, error: 'refused', usage: USAGE })
+    await expect(runMenuImport(ID, menuReader)).resolves.toBeUndefined()
+    expect(finishes()).toHaveLength(1)
   })
 })

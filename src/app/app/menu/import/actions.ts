@@ -6,6 +6,7 @@ import { after } from 'next/server'
 import { fail, parseId } from '@/lib/actions'
 import { MENU_IMPORTS_BUCKET } from '@/lib/admin/storage'
 import { aiMode } from '@/lib/ai/config'
+import { removeStaleImportPhotos } from '@/lib/ai/import-cleanup'
 import { runMenuImport } from '@/lib/ai/run-import'
 import { requireStaff } from '@/lib/auth/staff'
 import { CUSTOMER_MENU_TAG, STAFF_MENU_TAG, invalidateTag } from '@/lib/cache'
@@ -36,8 +37,12 @@ import { createClient } from '@/lib/supabase/server'
 
 const MENU = '/app/menu'
 const IMPORT = '/app/menu/import'
-/** The menu-imports upload policy refused with AI import on: the restaurant already holds 30 import photos. */
-const IMPORT_PHOTOS_FULL = 'Too many menu photos are waiting. Add or discard the imports you started, then try again.'
+/**
+ * The menu-imports upload policy refused with AI import on: 30 photos are waiting (in imports still being read or
+ * checked, or uploaded in the last hour).
+ */
+const IMPORT_PHOTOS_FULL =
+  'Too many menu photos are waiting. Add or discard the imports you started, or try again in an hour.'
 
 /** One menu photo per call: Vercel caps a request at 4.5 MB, so the browser sends the photos one by one. */
 export async function uploadImportPhoto(form: FormData): Promise<PhotoUpload> {
@@ -45,6 +50,8 @@ export async function uploadImportPhoto(form: FormData): Promise<PhotoUpload> {
   if (!(await aiMode())) return { error: AI_NOT_SET_UP }
   const image = await readImage(form.get('photo'))
   if (!image.ok) return { error: image.error }
+  // After the response: photos left behind by earlier imports go (they no longer count toward the cap anyway).
+  after(() => removeStaleImportPhotos(staff.restaurantId))
   const supabase = await createClient()
   const uploaded = await uploadImportImage(supabase, MENU_IMPORTS_BUCKET, staff.restaurantId, image)
   if (uploaded.ok) return { path: uploaded.path }
@@ -59,10 +66,13 @@ export async function uploadImportPhoto(form: FormData): Promise<PhotoUpload> {
   return { error: fail('upload menu photo', { message: uploaded.message }) }
 }
 
-/** Removes photos of an import that never started (a later upload failed). Only this restaurant's imports/ folder. */
+/**
+ * Removes photos of an import that never started (a later upload failed). Only this restaurant's imports/ folder, and
+ * at most one import's worth of photos per call.
+ */
 export async function removeImportPhotos(paths: string[]): Promise<void> {
   const staff = await requireStaff(['manager'])
-  const own = ownImportPaths(staff.restaurantId, paths)
+  const own = ownImportPaths(staff.restaurantId, paths)?.slice(0, MAX_IMPORT_PHOTOS)
   if (!own || own.length === 0) return
   await removeImages(await createClient(), MENU_IMPORTS_BUCKET, own)
 }
@@ -81,11 +91,13 @@ export async function startMenuImport(paths: string[]): Promise<FormState> {
     p_image_paths: own,
   })
   if (error) {
-    await removeImages(supabase, MENU_IMPORTS_BUCKET, own)
+    // Not on import_in_progress: a double submit's first request has just started an import with these photos.
+    if (error.message !== 'import_in_progress') await removeImages(supabase, MENU_IMPORTS_BUCKET, own)
     return { error: importRpcError(error) ?? fail('create menu import', error) }
   }
   // Runs after the response, within this page's maxDuration (300 s, see ./page.tsx).
   after(() => runMenuImport(importId))
+  after(() => removeStaleImportPhotos(staff.restaurantId))
   redirect(`${IMPORT}/${importId}`)
 }
 

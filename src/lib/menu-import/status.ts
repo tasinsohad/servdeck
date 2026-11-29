@@ -33,6 +33,8 @@ export const NO_PHOTOS = 'Choose 1 to 5 photos of your printed menu'
 export const TOO_MANY_PHOTOS = 'Choose at most 5 photos'
 export const IMPORT_NOT_FOUND = 'Import not found. It may have been discarded.'
 export const DRAFT_UNREADABLE = 'The review could not be read. Reload the page and try again.'
+/** The [id] page's card for a ready import whose stored draft does not open. */
+export const DRAFT_UNREADABLE_CARD = "This import's dishes can't be opened. Discard it and import the menu again."
 
 /** uploadImportPhoto's answer: where the photo went, or why it did not. */
 export type PhotoUpload = { path: string } | { error: string }
@@ -66,7 +68,7 @@ const ERROR_MESSAGES: Record<ImportErrorCode, string> = {
   refused: "We couldn't read this menu. Try a clearer photo of the printed menu, or add dishes by hand.",
   too_long: 'This menu is too long to read in one go. Import fewer photos at a time.',
   busy: 'The menu reader is busy right now. Try again in a few minutes. This try does not count toward your monthly imports.',
-  failed: 'Something went wrong while reading your menu. Try again with a clearer photo.',
+  failed: 'Something went wrong while reading your menu. Try again with a clearer photo, or a smaller one.',
   timed_out: 'Reading your menu took too long. Try again, perhaps with fewer photos.',
 }
 

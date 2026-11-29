@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   removed: [] as { bucket: string; paths: string[] }[],
   after: [] as (() => unknown)[],
   ran: [] as string[],
+  swept: [] as string[],
   redirected: null as string | null,
   revalidated: [] as string[],
   invalidated: [] as string[],
@@ -49,6 +50,11 @@ vi.mock('@/lib/ai/config', () => ({ aiMode: async () => state.mode }))
 vi.mock('@/lib/ai/run-import', () => ({
   runMenuImport: async (id: string) => {
     state.ran.push(id)
+  },
+}))
+vi.mock('@/lib/ai/import-cleanup', () => ({
+  removeStaleImportPhotos: async (restaurantId: string) => {
+    state.swept.push(restaurantId)
   },
 }))
 vi.mock('@/lib/storage', () => ({
@@ -126,6 +132,7 @@ beforeEach(() => {
   state.removed = []
   state.after = []
   state.ran = []
+  state.swept = []
   state.redirected = null
   state.revalidated = []
   state.invalidated = []
@@ -136,6 +143,13 @@ describe('uploadImportPhoto', () => {
   it("puts one photo into the restaurant's imports/ folder of the private bucket", async () => {
     expect(await uploadImportPhoto(photoForm(PNG))).toEqual({ path: PATH_1 })
     expect(state.uploads).toEqual([{ bucket: 'menu-imports', path: PATH_1 }])
+  })
+
+  it("removes the restaurant's leftover import photos after the response", async () => {
+    await uploadImportPhoto(photoForm(PNG))
+    expect(state.swept).toEqual([])
+    await Promise.all(state.after.map((task) => task()))
+    expect(state.swept).toEqual([RID])
   })
 
   it('refuses a file that is not a JPEG, PNG or WebP', async () => {
@@ -156,7 +170,7 @@ describe('uploadImportPhoto', () => {
     expect(await uploadImportPhoto(photoForm(PNG))).toEqual({ error: AI_IMPORT_DISABLED_MESSAGE })
     state.rpcResult.get_menu_import_quota = { data: { enabled: true, limit: 5, used: 0, activeId: null }, error: null }
     expect(await uploadImportPhoto(photoForm(PNG))).toEqual({
-      error: 'Too many menu photos are waiting. Add or discard the imports you started, then try again.',
+      error: 'Too many menu photos are waiting. Add or discard the imports you started, or try again in an hour.',
     })
   })
 
@@ -178,6 +192,8 @@ describe('startMenuImport', () => {
     expect(state.ran).toEqual([])
     await state.after[0]()
     expect(state.ran).toEqual([ID])
+    await state.after[1]()
+    expect(state.swept).toEqual([RID])
   })
 
   it("refuses photos outside the restaurant's imports/ folder without calling the database", async () => {
@@ -212,6 +228,14 @@ describe('startMenuImport', () => {
     expect(state.removed).toEqual([{ bucket: 'menu-imports', paths: [PATH_1, PATH_2] }])
     expect(state.after).toEqual([])
   })
+
+  it('keeps the photos when another request already started an import with them (a double submit)', async () => {
+    state.rpcResult.create_menu_import = { data: null, error: { code: 'P0001', message: 'import_in_progress' } }
+    expect(await startMenuImport([PATH_1, PATH_2])).toEqual({
+      error: 'A menu import is already running. Wait for it to finish.',
+    })
+    expect(state.removed).toEqual([])
+  })
 })
 
 describe('removeImportPhotos', () => {
@@ -219,6 +243,12 @@ describe('removeImportPhotos', () => {
     await removeImportPhotos([PATH_1])
     await removeImportPhotos([`${RID}/items/0d3f8a52-6b1e-4c1a-9f3e-2b8c5d7e9a10.png`])
     expect(state.removed).toEqual([{ bucket: 'menu-imports', paths: [PATH_1] }])
+  })
+
+  it("removes at most one import's worth (5) per call", async () => {
+    const seven = [0, 1, 2, 3, 4, 5, 6].map((n) => `${RID}/imports/0d3f8a52-6b1e-4c1a-9f3e-2b8c5d7e9a1${n}.png`)
+    await removeImportPhotos(seven)
+    expect(state.removed).toEqual([{ bucket: 'menu-imports', paths: seven.slice(0, 5) }])
   })
 })
 

@@ -5,10 +5,11 @@ import { parseId } from '@/lib/actions'
 import { requireStaff } from '@/lib/auth/staff'
 import { countDishes, reviewDraftSchema } from '@/lib/menu-import/draft'
 import { withDefaultTargets } from '@/lib/menu-import/edit'
-import { addedMessage, dishCountText, importErrorMessage, isWorking } from '@/lib/menu-import/status'
+import { DRAFT_UNREADABLE_CARD, addedMessage, dishCountText, importErrorMessage, isWorking } from '@/lib/menu-import/status'
 import { createClient } from '@/lib/supabase/server'
 import { AlertIcon, CheckIcon, InfoIcon } from '@/components/icons'
 import { PageHeader } from '@/components/page-header'
+import { DiscardImport } from './discard-import'
 import { ImportProgress } from './import-progress'
 import { ReviewEditor } from './review-editor'
 
@@ -18,17 +19,34 @@ const BACK = (
   </Link>
 )
 
-/** A finished import's one-line outcome with its next step. */
-function Outcome({ icon, tone, text, href, action }: { icon: ReactNode; tone: string; text: string; href: string; action: string }) {
+/** A finished import's one-line outcome with its next step (and, for a draft that can't be opened, Discard). */
+function Outcome({
+  icon,
+  tone,
+  text,
+  href,
+  action,
+  extra,
+}: {
+  icon: ReactNode
+  tone: string
+  text: string
+  href: string
+  action: string
+  extra?: ReactNode
+}) {
   return (
     <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
       <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${tone}`}>
         {icon}
       </span>
       <p className="flex-1 text-base font-semibold text-ink">{text}</p>
-      <Link href={href} className="btn-action min-h-11">
-        {action}
-      </Link>
+      <div className="flex flex-wrap items-start gap-2">
+        {extra}
+        <Link href={href} className="btn-action min-h-11">
+          {action}
+        </Link>
+      </div>
     </div>
   )
 }
@@ -87,15 +105,18 @@ export default async function MenuImportStatusPage({ params }: { params: Promise
 
   const draft = record.status === 'ready' ? reviewDraftSchema.safeParse(record.result) : null
   if (!draft?.success) {
+    // A ready draft the review screen can't open can still be discarded, so it doesn't linger.
+    const unreadable = record.status === 'ready'
     return (
       <section className="max-w-3xl space-y-6">
         <PageHeader eyebrow="Setup · Menu" title="Import from photo" actions={BACK} />
         <Outcome
           icon={<AlertIcon className="h-5 w-5" />}
           tone="bg-red-50 text-red-700"
-          text={importErrorMessage(record.error)}
+          text={unreadable ? DRAFT_UNREADABLE_CARD : importErrorMessage(record.error)}
           href="/app/menu/import"
           action="Try again"
+          extra={unreadable ? <DiscardImport importId={record.id} /> : undefined}
         />
       </section>
     )
