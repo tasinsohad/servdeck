@@ -41,9 +41,17 @@ test('a manager imports a menu from a photo, fixes the flagged prices and adds i
   await expect(manager.getByText('0 of 5 imports used this month')).toBeVisible()
 
   const upload = manager.getByRole('form', { name: 'Upload menu photos' })
-  await upload
-    .getByLabel('Menu photos')
-    .setInputFiles([{ name: 'menu-page-1.png', mimeType: 'image/png', buffer: TINY_PNG }])
+  // The button to go ahead appears once there is a photo to check.
+  await expect(upload.getByRole('button', { name: 'Read my menu', exact: true })).toHaveCount(0)
+  const photo = { name: 'menu-page-1.png', mimeType: 'image/png', buffer: TINY_PNG }
+  await upload.getByLabel('Menu photos').setInputFiles([photo])
+  await expect(upload.getByRole('img', { name: 'Menu page 1' })).toBeVisible()
+  await expect(upload.getByText('1 photo ready')).toBeVisible()
+  // A page can be removed and another added before reading.
+  await upload.getByLabel('Add another page').setInputFiles([{ ...photo, name: 'menu-page-2.png' }])
+  await expect(upload.getByText('2 photos ready')).toBeVisible()
+  await upload.getByRole('button', { name: 'Remove page 2' }).click()
+  await expect(upload.getByText('1 photo ready')).toBeVisible()
   await upload.getByRole('button', { name: 'Read my menu', exact: true }).click()
 
   await expect(manager).toHaveURL(/\/app\/menu\/import\/[0-9a-f-]{36}$/)
