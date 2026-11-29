@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PrinterIcon } from '@/components/icons'
 import { useT } from '@/components/staff-text'
 import { PAPER, type PaperWidth, type ReceiptDoc, type ReceiptLine } from '@/lib/print/receipt'
@@ -25,20 +25,26 @@ export function ReceiptView({
 }) {
   const t = useT()
   const [width, setWidth] = useState<PaperWidth>(initialWidth)
-  const printed = useRef(false)
+  const paper = useRef<HTMLElement>(null)
+  // `auto` is not a valid page height (browsers fall back to A4/Letter), so the page is as tall as the receipt.
+  const [height, setHeight] = useState(200)
+  useLayoutEffect(() => {
+    const element = paper.current
+    if (element) setHeight(Math.ceil(element.offsetHeight / (96 / 25.4)) + 2)
+  }, [width, doc])
 
   useEffect(() => {
-    if (!autoPrint || printed.current) return
-    printed.current = true
-    // A moment for the logo to arrive before the print dialog takes a snapshot.
+    if (!autoPrint) return
+    // A moment for the logo to arrive before the print dialog takes a snapshot. The cleanup cancels the first run
+    // under React StrictMode, so the second one prints once.
     const timer = setTimeout(() => window.print(), 400)
     return () => clearTimeout(timer)
   }, [autoPrint])
 
   return (
     <div className="space-y-4">
-      {/* The paper size of the printout: the roll's width, as long as the receipt is. */}
-      <style>{`@page { size: ${width}mm auto; margin: 0 }`}</style>
+      {/* The paper size of the printout: the roll's width, as tall as the receipt. */}
+      <style>{`@page { size: ${width}mm ${height}mm; margin: 0 }`}</style>
       <div className="space-y-3 print:hidden">
         <h1 className="text-xl font-semibold text-ink">{t.bill.receiptTitle(tableLabel)}</h1>
         <p className="text-sm text-muted">{t.bill.receiptHint}</p>
@@ -68,6 +74,7 @@ export function ReceiptView({
         </div>
       </div>
       <article
+        ref={paper}
         data-testid="receipt"
         aria-label={restaurantName}
         style={{ width: `${width}mm` }}

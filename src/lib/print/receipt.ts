@@ -41,7 +41,7 @@ export function billReceipt(data: BillForPrint, lang: Lang): ReceiptDoc {
       new Date(paid ? paid.paidAt : data.openedAt),
     ),
   )
-  if (data.staffName?.trim()) text(data.staffName.trim())
+  if (data.staffName?.trim()) text(t.receiptServedBy(data.staffName.trim()))
   divider()
 
   for (const line of data.lines) {

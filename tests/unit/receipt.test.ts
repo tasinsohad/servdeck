@@ -46,7 +46,7 @@ describe('billReceipt', () => {
     expect(lines[0]).toEqual({ kind: 'text', text: 'Cafe Dhaka', align: 'center', bold: true, size: 'large' })
     const t = texts(lines)
     const order = [
-      '12 Road, Gulshan', '01700000000', 'BIN: 123456', 'divider', 'Table T4', 'Bill #12', 'Rafi', 'divider',
+      '12 Road, Gulshan', '01700000000', 'BIN: 123456', 'divider', 'Table T4', 'Bill #12', 'Served by Rafi', 'divider',
       '2 × Kacchi Biryani|৳ 700', 'Large', 'divider', 'Subtotal|৳ 1150', 'Discount (10 %)|− ৳ 115',
       'Service charge (10 %)|৳ 103.50', 'VAT (5 %)|৳ 51', 'Total|৳ 1039.50', 'divider',
       'Cash ৳ 500 · Received ৳ 600 · Change ৳ 100', 'bKash ৳ 539.50 · TrxID TRX123', 'Thank you!',
@@ -80,6 +80,10 @@ describe('billReceipt', () => {
     expect(t).toContain('সাবটোটাল')
     expect(t).toContain('নগদ ৳ 500')
     expect(t).toContain('Borhani')
+    expect(t).toContain('বড়')
+    expect(t).toContain('বিল নম্বর #12')
+    expect(t).toContain('টেবিল T4')
+    expect(t).toContain('সার্ভ করেছেন Rafi')
     expect(t).not.toMatch(/[০-৯]/)
   })
 
