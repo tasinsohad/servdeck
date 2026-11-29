@@ -47,6 +47,7 @@ describe('setMyLanguage', () => {
   it('"Restaurant default" clears the personal choice', async () => {
     await setMyLanguage('default')
     expect(state.rpc).toEqual([{ fn: 'set_my_language', args: { p_lang: null } }])
+    expect(state.cookies).toEqual([])
   })
   it('refuses anything else without calling the database', async () => {
     expect(await setMyLanguage('fr' as never)).toEqual({ error: 'Choose English or Bangla' })
@@ -55,6 +56,8 @@ describe('setMyLanguage', () => {
   it('reports a database failure in general words', async () => {
     state.rpcError = { code: 'XX000', message: 'boom' }
     expect((await setMyLanguage('bn')).error).toBeTruthy()
+    expect(state.cookies).toEqual([])
+    expect(state.revalidated).toEqual([])
   })
 })
 
