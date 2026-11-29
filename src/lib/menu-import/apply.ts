@@ -30,6 +30,12 @@ export type DraftIssue = { key: string; message: string }
 export type ApplyResult = { ok: true; payload: ApplyPayload; dishes: number } | { ok: false; issues: DraftIssue[] }
 
 export const NOTHING_TO_ADD = 'Nothing to add: every dish was removed.'
+/** apply_menu_import adds at most this many dishes in one go (20261201000210_menu_import_apply.sql). */
+export const MAX_IMPORT_DISHES = 500
+
+export function tooManyDishesMessage(dishes: number): string {
+  return `One import can add up to ${MAX_IMPORT_DISHES} dishes. Remove ${dishes - MAX_IMPORT_DISHES} or import the menu in parts.`
+}
 
 const dishFields = dishSchema.omit({ categoryId: true })
 
@@ -121,6 +127,7 @@ export function toApplyPayload(draft: ReviewDraft, categoryIds: readonly string[
   const categories = withDishes.map((category) => buildCategory(category, known, issues))
   const dishes = withDishes.reduce((sum, category) => sum + category.dishes.length, 0)
   if (dishes === 0) issues.push({ key: 'draft', message: NOTHING_TO_ADD })
+  if (dishes > MAX_IMPORT_DISHES) issues.push({ key: 'draft', message: tooManyDishesMessage(dishes) })
   const valid = categories.filter((category): category is ApplyCategory => category !== null)
   if (issues.length > 0 || valid.length !== categories.length) return { ok: false, issues }
   return { ok: true, payload: { categories: valid }, dishes }

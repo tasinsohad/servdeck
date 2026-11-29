@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { FAKE_MENU } from '@/lib/ai/fake-menu'
-import { NOTHING_TO_ADD, toApplyPayload } from '@/lib/menu-import/apply'
+import { MAX_IMPORT_DISHES, NOTHING_TO_ADD, toApplyPayload } from '@/lib/menu-import/apply'
 import { toReviewDraft } from '@/lib/menu-import/draft'
 import { confirmDishPrice, editCategory, editDish, editGroup, editOption, withDefaultTargets } from '@/lib/menu-import/edit'
 
@@ -111,6 +111,21 @@ describe('toApplyPayload', () => {
     const spaced = editDish(fixed, 'c1-d0', { nameEn: '  Borhani  ' })
     const result = toApplyPayload(spaced, [])
     expect(result.ok && result.payload.categories[1].dishes[0].nameEn).toBe('Borhani')
+  })
+
+  it('refuses more than 500 dishes in one import, as apply_menu_import does', () => {
+    const dish = fixed.categories[1].dishes[0]
+    const category = (index: number, count: number) => ({
+      ...fixed.categories[1],
+      key: `big${index}`,
+      dishes: Array.from({ length: count }, (_, n) => ({ ...dish, key: `big${index}-d${n}`, groups: [] })),
+    })
+    const atCap = { ...fixed, categories: [category(0, 200), category(1, 200), category(2, 100)] }
+    expect(toApplyPayload(atCap, [])).toMatchObject({ ok: true, dishes: MAX_IMPORT_DISHES })
+    const over = { ...fixed, categories: [category(0, 200), category(1, 200), category(2, 103)] }
+    expect(issuesOf(toApplyPayload(over, []))).toEqual([
+      { key: 'draft', message: 'One import can add up to 500 dishes. Remove 3 or import the menu in parts.' },
+    ])
   })
 
   it('has nothing to add when every dish was removed', () => {
