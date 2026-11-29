@@ -154,19 +154,24 @@ export type Database = {
           base_url: string | null;
           enabled: boolean;
           id: boolean;
+          key_host: string | null;
           key_last4: string | null;
+          key_provider: string | null;
           key_secret_id: string | null;
           model: string | null;
           provider: string;
           updated_at: string;
           updated_by: string | null;
+          ai_key_mismatch: boolean | null;
         };
-        ComputedFields: never;
+        ComputedFields: "ai_key_mismatch";
         Insert: {
           base_url?: string | null;
           enabled?: boolean;
           id?: boolean;
+          key_host?: string | null;
           key_last4?: string | null;
+          key_provider?: string | null;
           key_secret_id?: string | null;
           model?: string | null;
           provider?: string;
@@ -177,7 +182,9 @@ export type Database = {
           base_url?: string | null;
           enabled?: boolean;
           id?: boolean;
+          key_host?: string | null;
           key_last4?: string | null;
+          key_provider?: string | null;
           key_secret_id?: string | null;
           model?: string | null;
           provider?: string;
@@ -1354,9 +1361,23 @@ export type Database = {
         Args: { p_restaurant_id: string };
         Returns: boolean;
       };
+      ai_import_ready: { Args: Record<PropertyKey, never>; Returns: Json };
       ai_imports_this_month: {
         Args: { p_restaurant_id: string };
         Returns: number;
+      };
+      ai_key_host: {
+        Args: { p_base_url: string; p_provider: string };
+        Returns: string;
+      };
+      ai_key_mismatch: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["ai_settings"]["Row"],
+            Database["public"]["Tables"]["ai_settings"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
       };
       ai_runtime_config: { Args: Record<PropertyKey, never>; Returns: Json };
       ai_settings_audit: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1455,6 +1476,10 @@ export type Database = {
         Returns: boolean;
       };
       menu_import_payload_ok: { Args: { p: Json }; Returns: boolean };
+      menu_import_stale_objects: {
+        Args: { p_restaurant_id: string };
+        Returns: string[];
+      };
       menu_import_text_ok: {
         Args: { p: Json; p_max: number; p_min: number };
         Returns: boolean;

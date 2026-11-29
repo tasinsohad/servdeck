@@ -84,10 +84,10 @@ select lives_ok($$ select public.admin_set_ai_settings('ad500000-0000-0000-0000-
 select lives_ok($$ select public.admin_set_ai_key('ad500000-0000-0000-0000-0000000000a1',
   'dummy-key-for-tests-0000-abcd', 'Saving the provider key') $$, 'and saves its key');
 select is(public.ai_runtime_config(),
-  '{"enabled": true, "provider": "custom", "model": "my-vision-model", "baseUrl": "https://llm.example.com/v1", "key": "dummy-key-for-tests-0000-abcd"}'::jsonb,
+  '{"enabled": true, "provider": "custom", "model": "my-vision-model", "baseUrl": "https://llm.example.com/v1", "keyProvider": "custom", "keyMismatch": false, "key": "dummy-key-for-tests-0000-abcd"}'::jsonb,
   'the server reads the settings and the key back from Vault');
 select is((public.admin_get_settings() -> 'ai') - 'updatedAt',
-  '{"enabled": true, "provider": "custom", "model": "my-vision-model", "baseUrl": "https://llm.example.com/v1", "keySaved": true, "keyLast4": "abcd"}'::jsonb,
+  '{"enabled": true, "provider": "custom", "model": "my-vision-model", "baseUrl": "https://llm.example.com/v1", "keySaved": true, "keyLast4": "abcd", "keyProvider": "custom", "keyMismatch": false}'::jsonb,
   'the settings page sees only that a key is saved and its last 4 characters');
 reset role;
 select set_config('test.secret_id', (select key_secret_id::text from public.ai_settings where id), true);
