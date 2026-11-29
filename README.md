@@ -110,6 +110,22 @@ QR codes on the Tables page are built from the address you opened the app on, so
 - The orphan-file sweep (admin Settings → Remove orphan files) deletes stored images that no dish or logo references and that are older than one day. It removes files only, never rows.
 - Deleting a dish removes its row with a real `DELETE`. `menu_items` is in the Realtime publication for the kitchen, and Realtime DELETE events are not filtered by RLS, so a subscriber can learn that *some* dish id was deleted. That reveals nothing useful (a random id), so dishes are not soft-deleted; `LiveUpdates` listens to inserts and updates only.
 
+## AI menu import
+
+- Managers open **Menu → Import from photo** and upload 1–5 photos of the printed menu (JPEG, PNG or WebP, up to 4 MB each). The browser sends them one per request (Vercel caps a request at 4.5 MB) to the private `menu-imports` bucket at `<restaurant>/imports/<uuid>.<ext>`, then lands on a progress page that checks the import every 3 seconds. Import photos don't count toward the menu-photo storage limit.
+- The server reads the photos after the response (`after()`; the import page sets `maxDuration = 300`) with the service role: `claim_menu_import` → the AI provider → `finish_menu_import`. Photos are shrunk on the server first (JPEG, long edge at most 2576 px) and deleted as soon as reading finishes; the review screen doesn't need them.
+- The review screen edits one draft in the browser: English and Bangla names and descriptions (text the AI wrote itself is marked "Auto-translated"), prices, sizes and extras. A price the AI couldn't read is left empty and flagged; one it was unsure of is filled in and flagged; both must be fixed or confirmed ("Price is right") before **Add to menu**. **Add to menu** is one database call (`apply_menu_import`) that checks every line again with the manual menu forms' limits and the plan's dish limit, adds everything in one transaction and refuses to run twice.
+- Limits: the platform switch, each restaurant's own switch and its monthly limit (calendar month, Asia/Dhaka) are checked in the database. Failures that never reached the AI (busy, timed out, not set up, photos missing) don't count. One import runs at a time per restaurant, and one stuck for 10 minutes is marked as timed out.
+
+### AI provider settings (admin)
+
+- **Admin → Settings → AI menu import** (owner admins only; support admins see whether a key is saved): the platform on/off switch (**off by default**), provider (Anthropic, OpenAI, Google Gemini, NVIDIA NIM, OpenRouter, xAI Grok, Custom OpenAI-compatible), model, base URL, the API key and **Test connection**.
+- The key is stored encrypted in Supabase Vault. It is never sent back to the browser, logged or written to the audit log (only its last 4 characters, hidden from support admins). A key only works with the provider and host it was saved for: after switching provider, save a key for the new one.
+- Anthropic uses `claude-opus-5-5` by default (structured output, effort `high`, the server-side refusal fallback, 20 000 max tokens, a 270-second timeout, no retries). The others go through the OpenAI-compatible `/chat/completions` API with JSON mode; type a model that accepts images.
+- Custom base URLs must be https. In production, private, loopback, link-local and cloud-metadata addresses are refused, checked again when the connection opens, and redirects are not followed.
+- Local development: `ANTHROPIC_API_KEY` in `.env.local` is used only when no key is saved in the panel and the provider is Anthropic. `SERVDECK_FAKE_AI=1` (ignored in production) makes the reader return a sample menu instead of calling any provider. Playwright starts the dev server with it; if you reuse a running dev server for e2e, start it with `SERVDECK_FAKE_AI=1 npm run dev`. The `menu-import` and `admin-ai-settings` specs both change the platform switch (and restore it), so don't run them at the same time.
+- Hosting: one AI request may take up to 270 seconds, so the host must allow the import page's 300-second `maxDuration` (Vercel with Fluid compute does).
+
 ## Production checklist
 
 Use a NEW production project; never point production at the dev project or reuse its data.
@@ -117,7 +133,7 @@ Use a NEW production project; never point production at the dev project or reuse
 - Hosting: Vercel Pro with the function region set to Mumbai (`bom1`), and Supabase Pro in the Mumbai region.
 - Environment on the host (names only, never commit values): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `STAFF_LOGIN_EMAIL_DOMAIN`, `NEXT_PUBLIC_SITE_URL` (the public https URL; QR codes are built from it), `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`.
 - Run `npm run db:push` against the production database, then `npm run cron:target -- https://<your app host>` so escalations are re-pushed (see "Help-call escalation").
-- Plan 5 (AI menu import) will also need `ANTHROPIC_API_KEY`, server-only.
+- AI menu import: add the provider key in **Admin → Settings → AI menu import** (stored in Vault), click **Test connection**, then turn the switch on. Never set `SERVDECK_FAKE_AI` in production. Check the host allows a 300-second function duration.
 - Custom SMTP in Supabase Auth, so password-reset and recovery emails reach real owners.
 - Staff login domain: owned by you, null MX record, and never changed (see "Staff login domain").
 - Authentication → URL Configuration: Site URL set to the production URL, and the Redirect URLs include `https://<your domain>/auth/recovery`.

@@ -10,10 +10,10 @@ The spec covers six subsystems. Each gets its own implementation plan, written *
 | 2 | **Menu** — `2026-11-26-plan-2-menu.md` (done) | Storage bucket, restaurant logo, categories / items / option groups (EN + BN), availability toggles, reorder; customer menu at `/t/{code}` with EN/বাংলা toggle, dish sheet with options + note, local cart | 1 |
 | 3 | **Ordering loop** — `2026-11-28-plan-3-ordering.md` (done) | `table_sessions`, `orders`, `order_items`; `placeOrder` (server price recompute, idempotent `request_id`, rate limits, sold-out rejection, `pending_confirm`); kitchen board (realtime, accept with ETA ±5, reject, ready, served); customer status page with countdown; "My table" page; mark paid & close tab | 2 |
 | 4 | **Waiters & help calls** — `2026-11-29-plan-4-waiters.md` (done) | `help_calls`, PWA manifest + service worker, Web Push (VAPID), on-shift toggle, claim / done, 2-minute escalation (Supabase `pg_cron`), push on order ready, manager live overview (today's orders + revenue). (The confirm-new-table queue and waiter tables list moved into Plan 3's `/app/live`; Plan 4 adds push notifications to them.) | 3 |
-| 5 | **AI menu import** | `menu_imports`, photo upload, Claude vision extraction to structured JSON (EN + BN), flagged unreadable prices, review/edit screen, apply to menu | 2 |
+| 5 | **AI menu import** — `2026-12-01-plan-5-ai-menu-import.md` (done; Addendum A: admin AI provider settings) | `menu_imports`, photo upload, Claude vision extraction to structured JSON (EN + BN), flagged unreadable prices, review/edit screen, apply to menu | 2 |
 | 6 | **Platform admin** — `2026-11-30-plan-6-platform-admin.md` (done; controls: `specs/2026-11-27-platform-admin-controls.md`) | `/admin` area for `platform_admins`, server-only service-role queries, restaurant list/detail, suspend/reactivate (blocks staff login + customer pages), manager password-reset email, release a mobile number held by a deactivated account, overview stats, audit log | 1 (best after 4) |
 
-Plan 6 is done; Plan 5 (AI menu import) is next.
+All six plans are done.
 
 ## Carry-forward constraints (from the Plan 2 and Plan 3 final reviews)
 
@@ -45,7 +45,7 @@ Put these in the Global Constraints of the plan named.
 - Suspension must freeze staff actions too: `acting_staff_id`/`is_staff_of` currently ignore `restaurants.status`.
 - Index `table_sessions.closed_by` before releasing numbers by deleting auth users (the set-null cascade scans it).
 
-**Plan 5 (AI menu import)** — next; carry-forward from Plan 6.
+**Plan 5 (AI menu import)** — done; all items below are in `2026-12-01-plan-5-ai-menu-import.md` (import photos use their own private `menu-imports` bucket instead of an `imports/` folder, per its Addendum B).
 - Refuse a new import when `restaurants.ai_import_enabled` is false or the restaurant already has `ai_imports_per_month` imports this calendar month (Asia/Dhaka), in the database (like the Plan 6 limit triggers, error `limit_ai_imports` with the limit as detail, worded by `limitMessage()`).
 - Fill `aiImportsThisMonth` in `admin_overview()` (currently `null`, shown as "Not available yet") and show imports this month on the admin restaurant detail.
 - Import photos go through the same storage rules (`can_upload_menu_image`, quota); use a new `imports/` folder only by extending that function and its pgTAP.
