@@ -110,6 +110,7 @@ export const bill = {
   // Bluetooth printing and the Printer on this device page
   printBluetooth: 'Print via Bluetooth',
   printingBluetooth: 'Printing…',
+  sentToPrinter: 'Sent to printer',
   printerUnreachable: "Couldn't reach the printer",
   printInBrowser: 'Print in the browser',
   printerLink: 'Printer on this device',

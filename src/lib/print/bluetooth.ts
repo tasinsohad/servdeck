@@ -1,5 +1,6 @@
 /// <reference types="web-bluetooth" />
 // Web Bluetooth (Chrome on Android, and desktop Chrome/Edge). Browser only: import this from client components.
+import { withTimeout } from './timeout'
 
 /**
  * The GATT services cheap Bluetooth receipt printers write through. Web Bluetooth only opens services listed when the
@@ -11,6 +12,9 @@ export const PRINTER_SERVICES: BluetoothServiceUUID[] = [0x18f0, 'e7810a71-73ae-
 
 /** Bytes per write: under the 182-byte payload a BLE 4.2+ link allows at a 185-byte MTU, and what most printers take. */
 export const CHUNK_BYTES = 180
+
+/** The most connecting and sending may take before we hang up and offer browser print instead. */
+export const SEND_TIMEOUT_MS = 25_000
 
 export function bluetoothSupported(): boolean {
   return typeof navigator !== 'undefined' && 'bluetooth' in navigator && !!navigator.bluetooth
@@ -26,8 +30,11 @@ export async function pairPrinter(): Promise<{ id: string; name: string }> {
   return { id: device.id, name: device.name?.trim() || device.id }
 }
 
-/** The saved printer if the browser can hand it back without asking; otherwise the chooser (needs a tap). */
-async function findPrinter(deviceId: string | null): Promise<BluetoothDevice> {
+/**
+ * The saved printer if the browser can hand it back without asking; otherwise the chooser. Call it first thing in the
+ * tap's handler, before any other await (loading the receipt): the chooser needs the tap's user activation.
+ */
+export async function findPrinter(deviceId: string | null): Promise<BluetoothDevice> {
   const bluetooth = navigator.bluetooth
   if (deviceId && typeof bluetooth.getDevices === 'function') {
     const device = (await bluetooth.getDevices()).find((candidate) => candidate.id === deviceId)
@@ -54,14 +61,25 @@ async function writableCharacteristic(server: BluetoothRemoteGATTServer): Promis
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Sends ESC/POS bytes to the printer: connect, find the first writable characteristic, write in 180-byte chunks,
- * disconnect. A write with response waits for the printer each time (no overflow); a printer that only takes writes
- * without response gets a short pause between chunks so its buffer keeps up.
+ * Sends ESC/POS bytes to a printer from findPrinter: connect, find the first writable characteristic, write in
+ * 180-byte chunks, disconnect. A write with response waits for the printer each time (no overflow); a printer that only
+ * takes writes without response gets a short pause between chunks so its buffer keeps up. All of it must finish within
+ * SEND_TIMEOUT_MS: a printer that stops answering is hung up on and the promise rejects with a TimeoutError.
  */
+export async function sendToPrinter(device: BluetoothDevice, bytes: Uint8Array, timeoutMs = SEND_TIMEOUT_MS): Promise<void> {
+  const gatt = device.gatt
+  if (!gatt) throw new Error('This device has no GATT server')
+  // disconnect() also cancels a connect still in progress.
+  await withTimeout(send(gatt, bytes), timeoutMs, () => gatt.disconnect())
+}
+
+/** Finds the printer, then sends (for bytes already in hand, so the chooser still runs straight from the tap). */
 export async function printBytes(bytes: Uint8Array, deviceId: string | null): Promise<void> {
-  const device = await findPrinter(deviceId)
-  if (!device.gatt) throw new Error('This device has no GATT server')
-  const server = await device.gatt.connect()
+  await sendToPrinter(await findPrinter(deviceId), bytes)
+}
+
+async function send(gatt: BluetoothRemoteGATTServer, bytes: Uint8Array): Promise<void> {
+  const server = await gatt.connect()
   try {
     const characteristic = await writableCharacteristic(server)
     const withResponse = characteristic.properties.write

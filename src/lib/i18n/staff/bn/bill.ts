@@ -111,6 +111,7 @@ export const bill: StaffText['bill'] = {
   // Bluetooth printing and the Printer on this device page
   printBluetooth: 'ব্লুটুথে প্রিন্ট করুন',
   printingBluetooth: 'প্রিন্ট হচ্ছে…',
+  sentToPrinter: 'প্রিন্টারে পাঠানো হয়েছে',
   printerUnreachable: 'প্রিন্টারের সাথে যোগাযোগ করা যায়নি',
   printInBrowser: 'ব্রাউজারে প্রিন্ট করুন',
   printerLink: 'এই ডিভাইসের প্রিন্টার',
