@@ -125,9 +125,11 @@ set local request.jwt.claims to '{"sub":"70000000-0000-0000-0000-0000000000a4","
 select lives_ok(
   $$ select public.mark_order_served(current_setting('test.round1')::uuid) $$,
   'a waiter serves it');
+reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select lives_ok(
   $$ select public.close_session((select session_id from public.orders where id = current_setting('test.round1')::uuid)) $$,
   'and marks the table paid');
+set local role authenticated;
 reset role;
 
 -- A closed tab is gone for the customer

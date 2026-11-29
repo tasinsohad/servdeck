@@ -286,10 +286,12 @@ select throws_ok(
   $$ select public.mark_order_ready((select id from public.orders where request_id = '9a000000-0000-0000-0000-000000000001')) $$,
   'P0001', 'wrong_status',
   'only accepted orders become ready');
+reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select throws_ok(
   $$ select public.close_session((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000001' and status = 'open')) $$,
   '42501', 'not_allowed',
   'the kitchen cannot close tabs');
+set local role authenticated;
 select lives_ok(
   $$ select public.set_dish_available('2e000000-0000-0000-0000-000000000003', true) $$,
   'the kitchen marks a dish back in stock');
@@ -335,10 +337,12 @@ select throws_ok(
   $$ select public.set_dish_available('2e000000-0000-0000-0000-000000000003', false) $$,
   '42501', 'not_allowed',
   'waiters do not change availability');
+reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select throws_ok(
   $$ select public.close_session((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000001' and status = 'open')) $$,
   'P0001', 'tab_has_active_orders',
   'a tab with unfinished orders stays open');
+set local role authenticated;
 select lives_ok(
   $$ select public.mark_order_served((select id from public.orders where request_id = '9a000000-0000-0000-0000-000000000001')) $$,
   'a waiter serves a ready order');
@@ -370,19 +374,23 @@ set local request.jwt.claims to '{"sub":"20000000-0000-0000-0000-0000000000a3","
 select lives_ok(
   $$ select public.mark_order_served((select id from public.orders where request_id = '9a000000-0000-0000-0000-000000000002')) $$,
   'round 2 is served');
+reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select lives_ok(
   $$ select public.close_session((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000001' and status = 'open')) $$,
   'a waiter marks the tab paid and closes it');
+set local role authenticated;
 reset role;
 select is(
   (select status::text || ':' || paid || ':' || (closed_at is not null) || ':' || closed_by
    from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000001'),
   'closed:true:true:2c000000-0000-0000-0000-0000000000a3', 'closing records paid, when and by whom');
 set local role authenticated;
+reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select throws_ok(
   $$ select public.close_session((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000001')) $$,
   'P0001', 'tab_not_open',
   'a closed tab cannot be closed again');
+set local role authenticated;
 select lives_ok(
   $$ select public.close_session_unpaid((select id from public.table_sessions where table_id = '2d000000-0000-0000-0000-000000000002' and status = 'open')) $$,
   'a tab whose only order was rejected is closed without payment');
@@ -425,10 +433,12 @@ select throws_ok(
   $$ select public.confirm_order(current_setting('test.order')::uuid) $$,
   '42501', 'not_allowed',
   'nor confirm them');
+reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select throws_ok(
   $$ select public.close_session(current_setting('test.tab')::uuid) $$,
   '42501', 'not_allowed',
   'nor close their tabs');
+set local role authenticated;
 select throws_ok(
   $$ select public.set_dish_available('2e000000-0000-0000-0000-000000000002', false) $$,
   '42501', 'not_allowed',

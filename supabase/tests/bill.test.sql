@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(58);
+select plan(61);
 
 -- Runs a statement and returns 'sqlstate:message:detail' (or 'ok'), so one assertion can check an error's detail.
 create function pg_temp.err_of(p_sql text) returns text
@@ -462,6 +462,25 @@ select ok(
    from (select public.admin_orphan_objects('e2000000-0000-0000-0000-0000000000c1') as o) x),
   'the orphan sweep keeps a QR image a payment method uses');
 reset role;
+
+-- 10. Take payment (20261203000120): a paid tab closes only through pay_bill
+select ok(
+  not has_function_privilege('authenticated', 'public.close_session(uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.close_session(uuid)', 'execute')
+    and has_function_privilege('authenticated', 'public.close_session_unpaid(uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.close_session_unpaid(uuid)', 'execute'),
+  'staff cannot mark a tab paid without a bill; closing without payment stays');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"e2000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select throws_ok(
+  $$ select public.close_session('e2500000-0000-0000-0000-000000000001') $$,
+  '42501', 'permission denied for function close_session',
+  'a waiter''s old "Mark paid & close" call is refused');
+reset role;
+select ok(
+  pg_get_functiondef('public.save_payment_method(uuid, text, boolean, text, text, text)'::regprocedure) ~ 'for no key update'
+    and pg_get_functiondef('public.save_payment_method(uuid, text, boolean, text, text, text)'::regprocedure) !~ 'for update',
+  'saving a payment method locks the restaurant FOR NO KEY UPDATE, so orders are not blocked');
 
 select * from finish();
 rollback;

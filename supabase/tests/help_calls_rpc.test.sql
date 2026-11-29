@@ -363,11 +363,13 @@ set local request.jwt.claims to '{"sub":"50000000-0000-0000-0000-0000000000a1","
 select lives_ok(
   $$ select public.reject_order((select id from public.orders where request_id = '5a000000-0000-0000-0000-000000000002'), 'Prank order') $$,
   'the manager rejects the only order of table A2');
+reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select throws_ok(
   $$ select public.close_session((select id from public.table_sessions
      where table_id = '5d000000-0000-0000-0000-000000000002' and status = 'open')) $$,
   'P0001', 'tab_nothing_to_pay',
   'a tab with nothing to pay is not marked paid');
+set local role authenticated;
 set local request.jwt.claims to '{"sub":"50000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 select lives_ok(
   $$ select public.close_session_unpaid((select id from public.table_sessions
@@ -427,10 +429,12 @@ insert into public.help_calls (restaurant_id, session_id, table_id, type)
 select '5a5a5a5a-0000-0000-0000-000000000001', s.id, s.table_id, 'waiter'
 from public.table_sessions s where s.table_id = '5d000000-0000-0000-0000-000000000001' and s.status = 'open';
 set local role authenticated;
+reset role; -- close_session is internal since 20261203000120: run it as the owner, with the caller's claims
 select lives_ok(
   $$ select public.close_session((select id from public.table_sessions
      where table_id = '5d000000-0000-0000-0000-000000000001' and status = 'open')) $$,
   'a paid close works as before');
+set local role authenticated;
 reset role;
 select is(
   (select s.paid || ':' || (select count(*) from public.help_calls c where c.session_id = s.id and c.status in ('open', 'claimed'))
