@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('d7000000-0000-0000-0000-0000000000a1', 'p1lang-mona@example.com'),
@@ -44,6 +44,14 @@ update public.restaurants set status = 'suspended' where id = 'd7d7d7d7-0000-000
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "d7000000-0000-0000-0000-0000000000a2", "role": "authenticated"}';
 select throws_ok($$ select public.set_my_language('en') $$, '42501', 'restaurant_inactive', 'suspended restaurants are refused');
+reset role;
+
+select ok(has_column_privilege('authenticated', 'public.restaurants', 'staff_lang', 'SELECT'),
+  'signed-in staff may read restaurants.staff_lang');
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "d7000000-0000-0000-0000-0000000000a1", "role": "authenticated"}';
+select is((select staff_lang from public.restaurants where id = 'd7d7d7d7-0000-0000-0000-000000000001'), 'bn',
+  'a manager reads their restaurant''s staff_lang as authenticated');
 reset role;
 
 select * from finish();
