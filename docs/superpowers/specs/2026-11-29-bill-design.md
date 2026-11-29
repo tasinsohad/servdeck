@@ -27,8 +27,8 @@ the plan's storage limit.
 
 ## 2. How the bill adds up (one function, used everywhere)
 `src/lib/bill/compute.ts` (pure, unit-tested) and the same rules in the database when a bill is paid:
-1. **Subtotal** = sum of the tab's orders that count (accepted, preparing, ready, served; never placed-only or
-   rejected), in poisha.
+1. **Subtotal** = sum of the tab's orders that weren't rejected (the "Total so far" guests already see), in poisha.
+   **Pay & close** needs every order served or rejected, as closing a table does today.
 2. **Discount** = fixed ৳ amount, or % of the subtotal; never more than the subtotal.
 3. **Service charge** = rate × (subtotal − discount).
 4. **VAT added on top** = rate × (subtotal − discount + service charge); **total** = subtotal − discount + service
@@ -36,6 +36,8 @@ the plan's storage limit.
    discount + service charge.
 5. Each step rounds half-up to a whole poisha. The screen, the guest's phone, the printout and reports all show these
    numbers.
+6. Rates are stored in basis points (5 % = 500) and every step uses integer maths:
+   `roundDiv(n, d) = floor((2n + d) / (2d))`.
 
 When the bill is paid, the database stores the figures and rates used (`bills` row), so later setting changes never
 alter an old bill.
@@ -73,8 +75,8 @@ updating as the tab changes. Paying from the phone is part 5.
   and printed with the device's own printer setup.
 - **One-tap Bluetooth (Android Chrome):** **Settings → Printer on this device** pairs a Bluetooth thermal printer
   (Web Bluetooth, ESC/POS) and saves it and the paper width on that phone only. Print then goes straight to the
-  printer. Latin text prints as text; Bangla text is drawn into an image, because cheap printers have no Bangla
-  font. If Bluetooth is unavailable or the printer is off, Servdeck says so and offers browser print.
+  printer. The whole receipt is drawn on a canvas and sent as one raster image (cheap printers have neither Bangla
+  nor "৳"). If Bluetooth is unavailable or the printer is off, Servdeck says so and offers browser print.
 - The printing module (`src/lib/print/`) is shared: part 3's kitchen tickets use the same layouts and transports.
 
 ## 7. Errors and edge cases
