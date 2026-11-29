@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { InfoIcon } from "@/components/icons";
-import { useMessage } from "@/components/staff-text";
+import { useMessage, useT } from "@/components/staff-text";
 import { notifyDesktop } from "@/lib/push/desktop-alerts";
 import { urlBase64ToUint8Array } from "@/lib/push/keys";
 import {
@@ -30,7 +30,7 @@ function readSupport(): Support {
   if (
     !("serviceWorker" in navigator) ||
     !("PushManager" in window) ||
-    !("Notification" in window)
+    typeof window.Notification === "undefined"
   )
     return "unsupported";
   return Notification.permission;
@@ -46,6 +46,7 @@ export function PushSetup() {
   const support = useSyncExternalStore(nothingToWatch, readSupport, () => null);
   const [status, setStatus] = useState<Status>("checking");
   const translate = useMessage();
+  const t = useT();
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -88,8 +89,8 @@ export function PushSetup() {
         setStatus("desktop");
         void notifyDesktop(
           {
-            title: "Servdeck alerts enabled",
-            body: "Calls and ready orders will notify this browser while Servdeck is open.",
+            title: t.live.alertsEnabledTitle,
+            body: t.live.alertsEnabledDesktopBody,
             tag: "servdeck-alerts-enabled",
             url: "/app/live",
           },
@@ -112,8 +113,8 @@ export function PushSetup() {
       setStatus("on");
       void notifyDesktop(
         {
-          title: "Servdeck notifications enabled",
-          body: "Calls and ready orders will notify this device.",
+          title: t.live.notificationsEnabledTitle,
+          body: t.live.notificationsEnabledBody,
           tag: "servdeck-alerts-enabled",
           url: "/app/live",
         },
@@ -155,62 +156,63 @@ export function PushSetup() {
   const blocked = status === "blocked" || support === "denied";
   return (
     <section
-      aria-label="Phone setup"
+      aria-label={t.live.phoneSetup}
       className="flex items-start gap-3 rounded-lg border border-line bg-mist p-4 text-sm text-neutral-700"
     >
       <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
       <div className="min-w-0 flex-1 space-y-2">
         <h2 className="font-semibold text-ink">
-          Get call alerts on this phone
+          {t.live.getCallAlerts}
         </h2>
         {device === "ios" && (
           <p>
-            Add Servdeck to your home screen: in Safari tap Share, then{" "}
-            <strong>Add to Home Screen</strong>, and open it from the new icon.
-            iPhones show notifications only for apps on the home screen (iOS
-            16.4 or later).
+            {t.live.iosBefore}
+            <strong>{t.live.iosAction}</strong>
+            {t.live.iosAfter}
           </p>
         )}
         {device === "other" && (
           <p>
-            Add Servdeck to your home screen: open the browser menu and choose{" "}
-            <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+            {t.live.otherBefore}
+            <strong>{t.live.otherInstall}</strong>
+            {t.live.otherOr}
+            <strong>{t.live.otherAddHome}</strong>
+            {t.live.otherAfter}
           </p>
         )}
         {support === "unsupported" ? (
           <p>
             {device === "ios"
-              ? "Open Servdeck from its home-screen icon to turn on notifications."
-              : "This browser can't show notifications. Keep this page open to hear new calls."}
+              ? t.live.iosOpenFromIcon
+              : t.live.unsupportedBrowser}
           </p>
         ) : status === "on" ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p>Notifications are on for this phone.</p>
+            <p>{t.live.notificationsOn}</p>
             <button
               type="button"
               onClick={() => void disable()}
               className="btn-secondary"
             >
-              Turn off notifications
+              {t.live.turnOffNotifications}
             </button>
           </div>
         ) : status === "desktop" ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p>Desktop notifications are on while Servdeck is open.</p>
+            <p>{t.live.desktopOn}</p>
             {PUBLIC_KEY && (
               <button
                 type="button"
                 onClick={() => void enable()}
                 className="btn-secondary"
               >
-                Retry background push
+                {t.live.retryBackgroundPush}
               </button>
             )}
           </div>
         ) : blocked ? (
           <p>
-            Notifications are blocked for this site. Allow them in the
-            browser&apos;s site settings, then reload.
+            {t.live.blockedSite}
           </p>
         ) : (
           <button
@@ -219,12 +221,12 @@ export function PushSetup() {
             disabled={status === "checking" || status === "working"}
             className="btn-action min-h-11"
           >
-            Enable notifications
+            {t.live.enableNotifications}
           </button>
         )}
         {status === "error" && (
           <p role="alert" className="text-red-700">
-            Couldn&apos;t change notifications. Try again.
+            {t.live.couldntChange}
           </p>
         )}
         {problem && (

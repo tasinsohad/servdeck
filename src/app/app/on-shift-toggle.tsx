@@ -1,12 +1,14 @@
 'use client'
 
 import { useActionState } from 'react'
+import { useT } from '@/components/staff-text'
 import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
 import { setOnShift } from './help/actions'
 
 /** A waiter's own switch. Waiters on shift get push notifications for help calls and ready orders. */
 export function OnShiftToggle({ onShift }: { onShift: boolean }) {
+  const t = useT()
   const [state, action, pending] = useActionState<FormState, FormData>(setOnShift.bind(null, !onShift), {})
   return (
     <form action={action} className="flex items-center gap-2">
@@ -23,7 +25,7 @@ export function OnShiftToggle({ onShift }: { onShift: boolean }) {
         >
           <span className={`absolute h-3 w-3 rounded-full bg-white shadow transition-transform ${onShift ? 'translate-x-3.5' : 'translate-x-0.5'}`} />
         </span>
-        On shift
+        {t.live.onShift}
       </button>
       <FormMessage state={state} />
     </form>

@@ -2,12 +2,13 @@
 
 import { useActionState, useId, useOptimistic, useState } from 'react'
 import { ChevronDownIcon } from '@/components/icons'
+import { useT } from '@/components/staff-text'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
 import { formatTaka } from '@/lib/money'
 import type { OpenTab, TabOrder } from '@/lib/orders/schemas'
-import { STAFF_STATUS_LABEL, canCloseTab, formatOrderNo, hasPayableOrders, tabTotal } from '@/lib/orders/status'
+import { canCloseTab, formatOrderNo, hasPayableOrders, tabTotal } from '@/lib/orders/status'
 import { closeTab, closeTabUnpaid, confirmOrder, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
@@ -23,6 +24,7 @@ function reduceTabOrders(state: OptimisticOrder[], action: OrderOptimisticAction
 
 /** One open table: its rounds, what needs doing, the bill and "Mark paid & close table". */
 export function TabCard({ tab }: { tab: OpenTab }) {
+  const t = useT()
   const [paidState, paidAction, closingPaid] = useActionState<FormState, FormData>(closeTab.bind(null, tab.id), {})
   const [unpaidState, unpaidAction, closingUnpaid] = useActionState<FormState, FormData>(
     closeTabUnpaid.bind(null, tab.id),
@@ -42,23 +44,23 @@ export function TabCard({ tab }: { tab: OpenTab }) {
   const open = chosen ?? (waiting || ready || closable || !payable)
   const rounds = orders.length
   const status = waiting
-    ? { text: 'New table — confirm', cls: 'bg-amber-50 text-amber-800' }
+    ? { text: t.live.newTableConfirm, cls: 'bg-amber-50 text-amber-800' }
     : ready
-      ? { text: 'Ready to serve', cls: 'bg-brand-tint text-brand-strong' }
+      ? { text: t.live.readyToServe, cls: 'bg-brand-tint text-brand-strong' }
       : cooking
-        ? { text: 'Preparing in kitchen', cls: 'bg-blue-50 text-blue-700' }
-        : { text: 'All served', cls: 'bg-mist text-neutral-700' }
+        ? { text: t.live.preparingInKitchen, cls: 'bg-blue-50 text-blue-700' }
+        : { text: t.live.allServed, cls: 'bg-mist text-neutral-700' }
   const action = waiting
-    ? { text: 'Confirm', cls: 'border border-amber-500 bg-white text-amber-800' }
+    ? { text: t.live.confirm, cls: 'border border-amber-500 bg-white text-amber-800' }
     : payable && closable
-      ? { text: 'Mark paid & close', cls: 'bg-ink text-white' }
+      ? { text: t.live.markPaidShort, cls: 'bg-ink text-white' }
       : !payable
-        ? { text: 'Close', cls: 'border border-line bg-white text-ink' }
+        ? { text: t.live.closeShort, cls: 'border border-line bg-white text-ink' }
         : null
 
   return (
     <section
-      aria-label={`Table ${tab.tableLabel}`}
+      aria-label={t.common.table(tab.tableLabel)}
       className={`card overflow-hidden ${waiting ? 'border-amber-400 ring-1 ring-amber-300' : ''}`}
     >
       <h2 className="text-base font-semibold text-ink">
@@ -77,10 +79,10 @@ export function TabCard({ tab }: { tab: OpenTab }) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-ink">
-              Table {tab.tableLabel}
+              {t.common.table(tab.tableLabel)}
               <span className="font-normal text-neutral-600">
                 {' '}
-                · {rounds} {rounds === 1 ? 'round' : 'rounds'} ·{' '}
+                · {t.live.roundsCount(rounds)} ·{' '}
               </span>
               <span className="tabular-nums">{formatTaka(total)}</span>
             </span>
@@ -105,30 +107,30 @@ export function TabCard({ tab }: { tab: OpenTab }) {
       {orders.map((order) => (
         <RoundRow key={order.id} order={order} onAction={applyOrderAction} />
       ))}
-      {orders.length === 0 && <p className="text-sm text-neutral-500">No orders yet.</p>}
+      {orders.length === 0 && <p className="text-sm text-neutral-500">{t.live.noOrders}</p>}
       {payable ? (
         <form action={paidAction}>
           <ConfirmSubmit
-            message={`Mark Table ${tab.tableLabel} paid (${formatTaka(total)}) and close it?`}
+            message={t.live.markPaidConfirm(tab.tableLabel, formatTaka(total))}
             disabled={!closable || hasOptimistic || closingPaid}
             className="btn min-h-11 w-full sm:w-auto"
           >
-            Mark paid & close table
+            {t.live.markPaidClose}
           </ConfirmSubmit>
         </form>
       ) : (
         <form action={unpaidAction}>
           <ConfirmSubmit
-            message={`Close Table ${tab.tableLabel} without payment? Nothing on it is to be paid for.`}
+            message={t.live.closeUnpaidConfirm(tab.tableLabel)}
             disabled={hasOptimistic || closingUnpaid}
             className="btn-secondary min-h-11 w-full sm:w-auto"
           >
-            Close without payment
+            {t.live.closeWithoutPayment}
           </ConfirmSubmit>
         </form>
       )}
       {payable && !closable && (
-        <p className="text-sm text-neutral-500">Serve or reject every order before closing the table.</p>
+        <p className="text-sm text-neutral-500">{t.live.serveFirst}</p>
       )}
       <FormMessage state={payable ? paidState : unpaidState} />
       </div>
@@ -152,13 +154,14 @@ function RoundRow({
   order: OptimisticOrder
   onAction: (action: OrderOptimisticAction) => void
 }) {
+  const t = useT()
   return (
-    <article aria-label={`Round ${order.roundNo}`} className="space-y-2 border-t border-line pt-3">
+    <article aria-label={t.common.round(order.roundNo)} className="space-y-2 border-t border-line pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold text-ink">Round {order.roundNo}</h3>
+        <h3 className="text-sm font-semibold text-ink">{t.common.round(order.roundNo)}</h3>
         <span className="text-sm font-semibold tabular-nums text-neutral-600">· {formatOrderNo(order.orderNo)}</span>
         <span className={`chip ${STATUS_CHIP[order.status] ?? 'bg-mist text-neutral-700'}`}>
-          {STAFF_STATUS_LABEL[order.status]}
+          {t.orders.status[order.status]}
         </span>
         <span
           className={`ml-auto text-sm tabular-nums ${order.status === 'rejected' ? 'text-neutral-500 line-through' : 'text-ink'}`}
@@ -166,13 +169,13 @@ function RoundRow({
           {formatTaka(order.total)}
         </span>
       </div>
-      {order.rejectReason && <p className="text-sm text-red-700">Reason: {order.rejectReason}</p>}
+      {order.rejectReason && <p className="text-sm text-red-700">{t.live.reason(order.rejectReason)}</p>}
       <OrderLines items={order.items} />
       {order.status === 'pending_confirm' && (
         <div className="flex flex-wrap items-center gap-2">
           <OrderActionButton
             action={confirmOrder.bind(null, order.id)}
-            label="Confirm"
+            label={t.live.confirm}
             onSubmit={() => onAction({ type: 'confirm', id: order.id })}
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-500 bg-white px-4 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-50 disabled:opacity-50"
           />
@@ -182,7 +185,7 @@ function RoundRow({
       {order.status === 'ready' && (
         <OrderActionButton
           action={markOrderServed.bind(null, order.id)}
-          label="Mark served"
+          label={t.live.markServed}
           onSubmit={() => onAction({ type: 'served', id: order.id })}
           className="btn-action min-h-11 w-full sm:w-auto"
         />

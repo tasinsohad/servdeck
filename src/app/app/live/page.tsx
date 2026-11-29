@@ -1,6 +1,7 @@
 import { requireStaff } from '@/lib/auth/staff'
 import { serverTimestamp } from '@/lib/cache'
 import { createClient } from '@/lib/supabase/server'
+import { staffText } from '@/lib/i18n/staff'
 import { loadActiveCalls } from '@/lib/help/load'
 import { loadOpenTabs } from '@/lib/orders/load'
 import { formatOrderNo } from '@/lib/orders/status'
@@ -12,6 +13,7 @@ import { TabCard } from './tab-card'
 
 export default async function LiveTablesPage() {
   const staff = await requireStaff(['waiter', 'manager'])
+  const t = staffText(staff.lang)
   const supabase = await createClient()
   const [tabs, calls] = await Promise.all([
     loadOpenTabs(supabase, staff.restaurantId),
@@ -27,8 +29,8 @@ export default async function LiveTablesPage() {
         return [
           {
             key: `pending:${order.id}`,
-            title: `New table: ${tab.tableLabel}`,
-            body: `Order ${formatOrderNo(order.orderNo)} · Round ${order.roundNo} waiting for confirmation.`,
+            title: t.live.newTableTitle(tab.tableLabel),
+            body: t.live.pendingAlertBody(formatOrderNo(order.orderNo), order.roundNo),
             tag: `order-${order.id}`,
           },
         ]
@@ -37,8 +39,8 @@ export default async function LiveTablesPage() {
         return [
           {
             key: `ready:${order.id}`,
-            title: `Ready: Table ${tab.tableLabel}`,
-            body: `Order ${formatOrderNo(order.orderNo)} · Round ${order.roundNo} is ready to serve.`,
+            title: t.live.readyAlertTitle(tab.tableLabel),
+            body: t.live.readyAlertBody(formatOrderNo(order.orderNo), order.roundNo),
             tag: `order-${order.id}`,
           },
         ]
@@ -50,7 +52,7 @@ export default async function LiveTablesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="page-title">Live tables</h1>
+        <h1 className="page-title">{t.live.title}</h1>
         <LiveUpdates
           restaurantId={staff.restaurantId}
           tables={['orders', 'table_sessions', 'help_calls']}
@@ -68,12 +70,14 @@ export default async function LiveTablesPage() {
       <ReadyList tabs={sorted} />
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink">
-          Tables
-          <span className="text-xs font-semibold normal-case tracking-normal text-neutral-600">{sorted.length} active</span>
+          {t.live.tables}
+          <span className="text-xs font-semibold normal-case tracking-normal text-neutral-600">
+            {t.live.activeCount(sorted.length)}
+          </span>
         </h2>
       </div>
       {sorted.length === 0 ? (
-        <p className="card p-4 text-sm text-neutral-500">No open tables right now.</p>
+        <p className="card p-4 text-sm text-neutral-500">{t.live.noOpenTables}</p>
       ) : (
         <div className="grid items-start gap-3 md:grid-cols-2">
           {sorted.map((tab) => (

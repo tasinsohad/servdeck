@@ -1,13 +1,15 @@
 'use client'
 
 import { VolumeIcon } from '@/components/icons'
+import { useT } from '@/components/staff-text'
 import type { Chime } from './use-chime'
 
 export function ChimeButton({ chime, dark = false }: { chime: Chime; dark?: boolean }) {
+  const t = useT()
   if (chime.unavailable) {
     return (
       <p className={`text-sm ${dark ? 'text-slate-400' : 'text-neutral-600'}`}>
-        Sound isn&apos;t available in this browser.
+        {t.live.soundUnavailable}
       </p>
     )
   }
@@ -21,7 +23,7 @@ export function ChimeButton({ chime, dark = false }: { chime: Chime; dark?: bool
   return (
     <button type="button" aria-pressed={chime.enabled} onClick={chime.toggle} className={cls}>
       <VolumeIcon />
-      {chime.enabled ? 'Sound on' : 'Enable sound'}
+      {chime.enabled ? t.live.soundOn : t.live.enableSound}
       {!dark && (
         <span
           aria-hidden

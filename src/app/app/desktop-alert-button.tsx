@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react'
 import { BellIcon } from '@/components/icons'
+import { useT } from '@/components/staff-text'
 import { desktopAlertPermission, notifyDesktop, requestDesktopAlerts } from '@/lib/push/desktop-alerts'
 
 const subscribeNothing = () => () => {}
@@ -11,6 +12,7 @@ const subscribeNothing = () => () => {}
  * Lets staff enable OS browser notifications with one click and triggers a test notification.
  */
 export function DesktopAlertButton({ dark = false }: { dark?: boolean }) {
+  const t = useT()
   const browserPerm = useSyncExternalStore(subscribeNothing, desktopAlertPermission, () => null)
   const [override, setOverride] = useState<NotificationPermission | 'unsupported' | null>(null)
   const [busy, setBusy] = useState(false)
@@ -28,7 +30,7 @@ export function DesktopAlertButton({ dark = false }: { dark?: boolean }) {
         }`}
       >
         <BellIcon className="h-4 w-4" />
-        Desktop alerts on
+        {t.live.desktopAlertsOn}
       </span>
     )
   }
@@ -36,10 +38,10 @@ export function DesktopAlertButton({ dark = false }: { dark?: boolean }) {
   if (permission === 'denied') {
     return (
       <span
-        title="Allow notifications in your browser site settings, then reload."
+        title={t.live.alertsBlockedHint}
         className={`text-xs font-medium ${dark ? 'text-slate-400' : 'text-neutral-500'}`}
       >
-        Alerts blocked in browser
+        {t.live.alertsBlocked}
       </span>
     )
   }
@@ -52,8 +54,8 @@ export function DesktopAlertButton({ dark = false }: { dark?: boolean }) {
       if (next === 'granted') {
         void notifyDesktop(
           {
-            title: 'Servdeck alerts enabled',
-            body: 'New orders will alert this screen automatically.',
+            title: t.live.alertsEnabledTitle,
+            body: t.live.kitchenAlertsBody,
             tag: 'servdeck-alerts-enabled',
             url: '/app/kitchen',
           },
@@ -77,7 +79,7 @@ export function DesktopAlertButton({ dark = false }: { dark?: boolean }) {
       }
     >
       <BellIcon className="h-4 w-4" />
-      Enable alerts
+      {t.live.enableAlerts}
     </button>
   )
 }
