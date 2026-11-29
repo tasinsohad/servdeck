@@ -315,3 +315,36 @@ export async function payTable(
   await expect(panel).toHaveCount(0)
   return billNo
 }
+
+type PrintWindow = Window & { printCalls?: number }
+
+/**
+ * Print bill prints from the page itself. Stubs the browser's print dialog, taps the button and checks that the page
+ * stayed put (same URL, no new tab) and opened the dialog once, with only the receipt on paper. `finish` closes the
+ * dialog (afterprint), which takes the receipt away again.
+ */
+export async function printFromPage(page: Page, button: Locator) {
+  const url = page.url()
+  const tabs = page.context().pages().length
+  await page.evaluate(() => {
+    const win = window as PrintWindow
+    win.printCalls = 0
+    win.print = () => {
+      win.printCalls = (win.printCalls ?? 0) + 1
+    }
+  })
+  await button.click()
+  const root = page.locator('#receipt-print')
+  await expect.poll(() => page.evaluate(() => (window as PrintWindow).printCalls), { timeout: 15_000 }).toBe(1)
+  expect(page.url()).toBe(url)
+  expect(page.context().pages()).toHaveLength(tabs)
+  return {
+    receipt: root.getByTestId('receipt'),
+    /** The print styles: only the receipt on paper, and the @page size (the paper width, the receipt's height). */
+    pageRule: () => root.locator('style').textContent(),
+    finish: async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+      await expect(root).toHaveCount(0)
+    },
+  }
+}

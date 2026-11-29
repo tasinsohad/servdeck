@@ -71,8 +71,9 @@ updating as the tab changes. Paying from the phone is part 5.
 - **Print bill** on the bill screen, before payment (a pro-forma, marked "Not paid") and after (with bill number and
   payments). Contents: logo and name, address, phone, BIN, table, bill number, date and time, staff name, lines with
   sizes and extras, the breakdown, payments with change, footer.
-- **Browser print (every device):** a receipt page sized for 58 or 80 mm paper (`@page` size and margins), opened
-  and printed with the device's own printer setup.
+- **Browser print (every device):** printed from the screen the staff member is on (no new tab): the receipt, sized
+  for the 58 or 80 mm paper saved on that device (`@page` size and margins), is the only thing on paper, printed with
+  the device's own printer setup.
 - **One-tap Bluetooth (Android Chrome):** **Settings → Printer on this device** pairs a Bluetooth thermal printer
   (Web Bluetooth, ESC/POS) and saves it and the paper width on that phone only. Print then goes straight to the
   printer. The whole receipt is drawn on a canvas and sent as one raster image (cheap printers have neither Bangla

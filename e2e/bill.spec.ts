@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 import { computeBill } from '../src/lib/bill/compute'
 import { formatTaka } from '../src/lib/money'
-import { openLiveScreen, openStaffSession, orderDishes, setUpOrderingRestaurant } from './helpers'
+import { openLiveScreen, openStaffSession, orderDishes, printFromPage, setUpOrderingRestaurant } from './helpers'
 
 // One restaurant: VAT 5 % on top, service charge 10 %, bKash on. T1 is paid by a manager, T2 by a waiter.
 test.describe.configure({ mode: 'serial' })
@@ -106,17 +106,15 @@ test('the bill end to end: settings, guest breakdown, discount, split payment, r
   await panel.getByRole('button', { name: 'Pay & close' }).click()
   await expect(panel.getByText('Paid · Bill #1', { exact: true })).toBeVisible({ timeout: 15_000 })
 
-  // 5. The print page: bill number, total and both payments.
-  const href = await panel.getByRole('link', { name: 'Print bill' }).getAttribute('href')
-  const printed = await managerContext.newPage()
-  await printed.goto((href ?? '').replace('?autoprint=1', ''))
-  const receipt = printed.getByTestId('receipt')
+  // 5. Print bill, in the same page: bill number, total and both payments.
+  const printing = await printFromPage(manager, panel.getByRole('button', { name: 'Print bill' }))
+  const receipt = printing.receipt
   await expect(receipt).toContainText('Bill #1')
   await expect(receipt).toContainText(formatTaka(discounted.total))
   await expect(receipt).toContainText('Cash ৳ 200 · Received ৳ 300 · Change ৳ 100')
   await expect(receipt).toContainText('bKash')
   await expect(receipt).toContainText(TRX)
-  await printed.close()
+  await printing.finish()
   await panel.getByRole('button', { name: 'Done', exact: true }).click()
 
   // 6 + 7. A waiter has no discount; the same transaction ID on another table is refused.

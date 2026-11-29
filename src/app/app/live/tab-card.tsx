@@ -15,6 +15,7 @@ import { closeTabUnpaid, closeWalkout, confirmOrder, markOrderServed } from '../
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
+import { PrintBillButton } from '../bills/print-bill-button'
 import { useOpenBill } from './bill-panel'
 
 type OptimisticOrder = TabOrder & { optimistic?: boolean }
@@ -123,14 +124,7 @@ export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: 
             {t.live.takePayment}
           </button>
           {orders.some((order) => order.status !== 'rejected') && (
-            <a
-              href={`/app/bills/${tab.id}/print`}
-              target="_blank"
-              rel="noopener"
-              className="btn-secondary min-h-11 w-full sm:w-auto"
-            >
-              {t.bill.printBill}
-            </a>
+            <PrintBillButton sessionId={tab.id} label={t.bill.printBill} className="btn-secondary min-h-11 w-full sm:w-auto" />
           )}
           {/* Walk-outs: only a manager closes a table with served orders without payment. */}
           {isManager && closable && <WalkoutClose tabId={tab.id} tableLabel={tab.tableLabel} disabled={hasOptimistic} />}

@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { openLiveScreen, openStaffSession, orderDishes, payTable, setUpOrderingRestaurant } from './helpers'
+import { openLiveScreen, openStaffSession, orderDishes, payTable, printFromPage, setUpOrderingRestaurant } from './helpers'
 
 // One restaurant with a kitchen and a waiter login for the whole file; one table per test.
 test.describe.configure({ mode: 'serial' })
@@ -68,15 +68,19 @@ test('full loop: order, cook, serve, take payment; the next order opens a new ta
   await expect(customerRound.locator('[aria-current="step"]')).toHaveText('Served', { timeout: 15_000 })
 
   // Print bill before payment: a pro-forma receipt, marked NOT PAID, with no bill number.
-  const proFormaHref = await card.getByRole('link', { name: 'Print bill' }).getAttribute('href')
-  const proForma = await waiterContext.newPage()
-  await proForma.goto(`${proFormaHref}?w=58`)
-  const proFormaReceipt = proForma.getByTestId('receipt')
+  // It prints at the paper width saved on this device (Printer on this device).
+  await waiter.evaluate(() =>
+    localStorage.setItem('servdeck:printer', JSON.stringify({ deviceId: null, deviceName: null, paper: 58 })),
+  )
+  const proForma = await printFromPage(waiter, card.getByRole('button', { name: 'Print bill' }))
+  expect(await proForma.pageRule()).toMatch(/size: 58mm \d+mm/)
+  const proFormaReceipt = proForma.receipt
   await expect(proFormaReceipt).toContainText('NOT PAID')
   await expect(proFormaReceipt).toContainText('1 × Chicken Biryani')
   await expect(proFormaReceipt).toContainText('৳ 370')
   await expect(proFormaReceipt).not.toContainText('Bill #')
-  await proForma.close()
+  await proForma.finish()
+  await waiter.evaluate(() => localStorage.removeItem('servdeck:printer'))
 
   // Take payment: the bill panel shows the lines and the total, prefilled as one cash payment.
   await card.getByRole('button', { name: 'Take payment' }).click()
@@ -94,17 +98,15 @@ test('full loop: order, cook, serve, take payment; the next order opens a new ta
   await expect(panel.getByText('Paid · Bill #1', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(waiter.getByRole('region', { name: 'Table T1', exact: true })).toHaveCount(0)
   // Print bill after payment: the receipt carries the bill number, the total and the payment with its change.
-  const printHref = await panel.getByRole('link', { name: 'Print bill' }).getAttribute('href')
-  expect(printHref).toContain('autoprint=1')
-  const printed = await waiterContext.newPage()
-  await printed.goto((printHref ?? '').replace('?autoprint=1', ''))
-  const receipt = printed.getByTestId('receipt')
+  // It prints from this page: no new tab, and the print dialog shows only the receipt.
+  const printing = await printFromPage(waiter, panel.getByRole('button', { name: 'Print bill' }))
+  const receipt = printing.receipt
   await expect(receipt).toContainText('Bill #1')
   await expect(receipt).toContainText('Total')
   await expect(receipt).toContainText('৳ 370')
   await expect(receipt).toContainText('Cash ৳ 370 · Received ৳ 500 · Change ৳ 130')
   await expect(receipt).not.toContainText('NOT PAID')
-  await printed.close()
+  await printing.finish()
   await panel.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(panel).toHaveCount(0)
   await expect(page.getByText('Your bill is settled. Thank you!')).toBeVisible({ timeout: 30_000 })

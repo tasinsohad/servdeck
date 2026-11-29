@@ -13,7 +13,8 @@ const WIDTHS = Object.keys(PAPER).map(Number) as PaperWidth[]
 
 type Notice = { tone: 'ok' | 'error'; text: string }
 
-/** Pair, paper width, Test print and Forget, for the printer saved in this browser. */
+/** Pair, paper width, Test print and Forget, for the printer saved in this browser. Without Bluetooth, the paper width
+ * alone: browser print uses it too. */
 export function PrinterSetup({ restaurantName }: { restaurantName: string }) {
   const t = useT()
   const lang = useStaffLang()
@@ -25,9 +26,12 @@ export function PrinterSetup({ restaurantName }: { restaurantName: string }) {
   if (!supported) {
     return (
       <section className="card p-4 sm:p-6">
-        <p role="status" className="text-sm font-medium text-ink">
-          {t.bill.printerUnsupported}
-        </p>
+        <div className="space-y-5">
+          <p role="status" className="text-sm font-medium text-ink">
+            {t.bill.printerUnsupported}
+          </p>
+          <PaperWidthChoice />
+        </div>
       </section>
     )
   }
@@ -82,24 +86,7 @@ export function PrinterSetup({ restaurantName }: { restaurantName: string }) {
           {printer.deviceId ? t.bill.pairAnother : t.bill.pairPrinter}
         </button>
       </div>
-      <div role="group" aria-label={t.bill.receiptPaper} className="space-y-2">
-        <p className="text-sm font-medium text-neutral-700">{t.bill.receiptPaper}</p>
-        <div className="flex gap-2">
-          {WIDTHS.map((mm) => (
-            <button
-              key={mm}
-              type="button"
-              aria-pressed={printer.paper === mm}
-              onClick={() => savePrinterSettings({ ...printer, paper: mm })}
-              className={`min-h-11 rounded-lg border px-4 text-sm font-semibold ${
-                printer.paper === mm ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink'
-              }`}
-            >
-              {t.bill.receiptPaperOption(mm)}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PaperWidthChoice />
       {printer.deviceId && (
         <div className="flex flex-wrap gap-2 border-t border-line pt-4">
           <button type="button" className="btn-secondary min-h-11" disabled={busy !== null} onClick={testPrint}>
@@ -119,5 +106,31 @@ export function PrinterSetup({ restaurantName }: { restaurantName: string }) {
         </p>
       )}
     </section>
+  )
+}
+
+/** The receipt paper on this device: Bluetooth printing and browser print (Print bill) both print at this width. */
+function PaperWidthChoice() {
+  const t = useT()
+  const printer = usePrinterSettings()
+  return (
+    <div role="group" aria-label={t.bill.receiptPaper} className="space-y-2">
+      <p className="text-sm font-medium text-neutral-700">{t.bill.receiptPaper}</p>
+      <div className="flex gap-2">
+        {WIDTHS.map((mm) => (
+          <button
+            key={mm}
+            type="button"
+            aria-pressed={printer.paper === mm}
+            onClick={() => savePrinterSettings({ ...printer, paper: mm })}
+            className={`min-h-11 rounded-lg border px-4 text-sm font-semibold ${
+              printer.paper === mm ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink'
+            }`}
+          >
+            {t.bill.receiptPaperOption(mm)}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

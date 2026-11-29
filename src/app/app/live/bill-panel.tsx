@@ -33,6 +33,7 @@ import { GENERIC_ERROR } from '@/lib/actions'
 import type { OpenTab } from '@/lib/orders/schemas'
 import { loadBill, loadReceipt, payBill, setDiscount } from '../bills/actions'
 import { BluetoothPrintButton } from '../bills/bluetooth-print'
+import { PrintBillButton } from '../bills/print-bill-button'
 
 type OpenBill = (tab: OpenTab, opener: HTMLElement) => void
 
@@ -230,25 +231,9 @@ function BillPanel({
                 const result = await loadReceipt(tab.id)
                 return result.ok ? result.doc : null
               }}
-              fallback={
-                <a
-                  href={`/app/bills/${tab.id}/print?autoprint=1`}
-                  target="_blank"
-                  rel="noopener"
-                  className="btn-secondary min-h-10"
-                >
-                  {t.bill.printInBrowser}
-                </a>
-              }
+              fallback={<PrintBillButton sessionId={tab.id} label={t.bill.printInBrowser} className="btn-secondary min-h-10" />}
             />
-            <a
-              href={`/app/bills/${tab.id}/print?autoprint=1`}
-              target="_blank"
-              rel="noopener"
-              className="btn-secondary min-h-11"
-            >
-              {t.bill.printBill}
-            </a>
+            <PrintBillButton sessionId={tab.id} label={t.bill.printBill} />
             <button type="button" onClick={onClose} className="btn min-h-11">
               {t.bill.done}
             </button>
