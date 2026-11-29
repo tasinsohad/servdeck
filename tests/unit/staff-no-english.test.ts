@@ -6,6 +6,9 @@ import { findEnglish } from './helpers/staff-text-scanner'
 // Staff screens get every text from the dictionaries (src/lib/i18n/staff). This scanner fails when a guarded file
 // still has English written into it: JSX text, user-facing attributes, or sentence-like string literals.
 // Each area task adds its files here once they are converted.
+// Completeness: every .tsx under src/app/app, login, signup, auth and suspended is listed below, except
+// src/components/auth-language-switch.tsx (outside those folders; it shows the language names on purpose).
+// src/lib/push/desktop-alerts.ts has no display text and is not guarded.
 const GUARDED: string[] = [
   // filled in by Tasks 3–14
   'src/app/app/layout.tsx',
@@ -75,6 +78,14 @@ const GUARDED: string[] = [
   'src/app/app/tables/table-row.tsx',
   'src/app/app/tables/print/page.tsx',
   'src/app/app/tables/print/print-button.tsx',
+  'src/app/app/staff/page.tsx',
+  'src/app/app/staff/create-staff-form.tsx',
+  'src/app/app/staff/staff-row.tsx',
+  'src/app/app/settings/page.tsx',
+  'src/app/app/settings/loading.tsx',
+  'src/app/app/staff/loading.tsx',
+  'src/app/app/settings/logo-form.tsx',
+  'src/app/app/change-password-form.tsx',
 ]
 
 function findings(file: string): string[] {

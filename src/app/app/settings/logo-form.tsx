@@ -8,10 +8,12 @@ import { PhotoPicker } from '@/components/photo-picker'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
 import { useImageSizeGuard } from '@/components/use-image-size-guard'
+import { useT } from '@/components/staff-text'
 import type { FormState } from '@/lib/forms'
 import { LOGO_IMAGE } from '@/lib/images'
 
 export function LogoForm({ restaurantName, logoUrl }: { restaurantName: string; logoUrl: string | null }) {
+  const t = useT()
   const [state, formAction, pending] = useActionState<FormState, FormData>(uploadLogo, {})
   const [removeState, removeAction, removing] = useActionState<FormState, FormData>(removeLogo, {})
   const guard = useImageSizeGuard()
@@ -20,7 +22,7 @@ export function LogoForm({ restaurantName, logoUrl }: { restaurantName: string; 
       {logoUrl ? (
         <Image
           src={logoUrl}
-          alt={`${restaurantName} logo`}
+          alt={t.common.logoAlt(restaurantName)}
           width={96}
           height={96}
           className="h-24 w-24 rounded-lg border border-line object-contain"
@@ -30,18 +32,18 @@ export function LogoForm({ restaurantName, logoUrl }: { restaurantName: string; 
           <span aria-hidden className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-mist text-muted">
             <ImageIcon className="h-6 w-6" />
           </span>
-          <p className="text-sm text-neutral-600">No logo yet.</p>
+          <p className="text-sm text-neutral-600">{t.settings.noLogo}</p>
         </div>
       )}
       <form action={formAction} onSubmit={guard.onSubmit} className="space-y-3">
-        <PhotoPicker label="Logo image" name="logo" shrink={LOGO_IMAGE} fit="contain" onReady={guard.check} />
-        <button disabled={pending} className="btn-action">Upload logo</button>
+        <PhotoPicker label={t.settings.logoImage} name="logo" shrink={LOGO_IMAGE} fit="contain" onReady={guard.check} />
+        <button disabled={pending} className="btn-action">{t.settings.uploadLogo}</button>
       </form>
-      <p className="text-sm text-muted">JPEG, PNG or WebP. Big images are made smaller for you. A square logo looks best.</p>
+      <p className="text-sm text-muted">{t.settings.logoFileHint}</p>
       <FormMessage state={guard.error ? { error: guard.error } : state} />
       {logoUrl && (
         <form action={removeAction}>
-          <ConfirmSubmit message="Remove the logo?" disabled={removing} className="btn-danger">Remove logo</ConfirmSubmit>
+          <ConfirmSubmit message={t.settings.removeLogoConfirm} disabled={removing} className="btn-danger">{t.settings.removeLogo}</ConfirmSubmit>
         </form>
       )}
       {/* Outside the form above, which disappears once the logo is gone. */}

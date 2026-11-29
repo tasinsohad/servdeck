@@ -1,4 +1,5 @@
 import { loadCachedStaffTeam } from '@/lib/app/cached-setup'
+import { staffText } from '@/lib/i18n/staff'
 import { requireStaff } from '@/lib/auth/staff'
 import { PageHeader } from '@/components/page-header'
 import { AddStaffAction } from './create-staff-form'
@@ -6,6 +7,7 @@ import { StaffRow } from './staff-row'
 
 export default async function StaffPage() {
   const me = await requireStaff(['manager'])
+  const t = staffText(me.lang)
   const { team, pushStaffIds } = await loadCachedStaffTeam(me.restaurantId)
   const devices = new Map<string, number>()
   for (const staffId of pushStaffIds) devices.set(staffId, (devices.get(staffId) ?? 0) + 1)
@@ -13,21 +15,21 @@ export default async function StaffPage() {
   return (
     <section className="max-w-5xl space-y-6">
       <PageHeader
-        eyebrow="Setup"
-        title="Staff accounts"
-        description="Staff can't sign up on their own. Create an account here, then give them their mobile number and temporary password. They choose their own password at first login."
+        eyebrow={t.staffAdmin.eyebrow}
+        title={t.staffAdmin.title}
+        description={t.staffAdmin.description}
         actions={<AddStaffAction />}
       />
       <div className="card overflow-x-auto">
         <table className="w-full text-left text-sm max-sm:block">
           <thead className="max-sm:hidden">
             <tr className="bg-mist text-xs font-semibold uppercase tracking-wide text-neutral-600">
-              <th className="px-5 py-3">Name</th>
-              <th className="px-5 py-3">Login</th>
-              <th className="px-5 py-3">Role</th>
-              <th className="px-5 py-3">Status</th>
-              <th className="px-5 py-3">Shift</th>
-              <th className="px-5 py-3">Push</th>
+              <th className="px-5 py-3">{t.staffAdmin.colName}</th>
+              <th className="px-5 py-3">{t.staffAdmin.colLogin}</th>
+              <th className="px-5 py-3">{t.staffAdmin.colRole}</th>
+              <th className="px-5 py-3">{t.staffAdmin.colStatus}</th>
+              <th className="px-5 py-3">{t.staffAdmin.colShift}</th>
+              <th className="px-5 py-3">{t.staffAdmin.colPush}</th>
               <th className="px-5 py-3 text-right" />
             </tr>
           </thead>

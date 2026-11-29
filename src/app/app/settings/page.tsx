@@ -1,4 +1,5 @@
 import { loadCachedRestaurantSettings } from '@/lib/app/cached-setup'
+import { staffText } from '@/lib/i18n/staff'
 import { requireStaff } from '@/lib/auth/staff'
 import { isLang } from '@/lib/i18n'
 import { publicImageUrl } from '@/lib/images'
@@ -8,20 +9,21 @@ import { LogoForm } from './logo-form'
 
 export default async function SettingsPage() {
   const staff = await requireStaff(['manager'])
+  const t = staffText(staff.lang)
   const restaurant = await loadCachedRestaurantSettings(staff.restaurantId)
 
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        eyebrow="Setup"
-        title="Settings"
+        eyebrow={t.settings.eyebrow}
+        title={t.settings.title}
         titleId="settings-heading"
-        description="How your restaurant takes orders, and how it looks to customers."
+        description={t.settings.description}
       />
       <section aria-labelledby="settings-heading" className="card">
         <div className="border-b border-line px-4 py-4 sm:px-6">
-          <h2 className="text-base font-semibold text-ink">Ordering</h2>
-          <p className="mt-0.5 text-sm text-muted">Your restaurant name, wait time and order rules.</p>
+          <h2 className="text-base font-semibold text-ink">{t.settings.ordering}</h2>
+          <p className="mt-0.5 text-sm text-muted">{t.settings.orderingHint}</p>
         </div>
         <div className="p-4 sm:p-6">
           <SettingsForm
@@ -38,8 +40,8 @@ export default async function SettingsPage() {
       </section>
       <section aria-labelledby="logo-heading" className="card">
         <div className="border-b border-line px-4 py-4 sm:px-6">
-          <h2 id="logo-heading" className="text-base font-semibold text-ink">Logo</h2>
-          <p className="mt-0.5 text-sm text-muted">Shown in the staff app, on the customer menu and on printed QR cards.</p>
+          <h2 id="logo-heading" className="text-base font-semibold text-ink">{t.settings.logo}</h2>
+          <p className="mt-0.5 text-sm text-muted">{t.settings.logoHint}</p>
         </div>
         <div className="p-4 sm:p-6">
           <LogoForm

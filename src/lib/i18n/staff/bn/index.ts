@@ -11,6 +11,7 @@ import { orders } from './orders'
 import { overview } from './overview'
 import { push } from './push'
 import { settings } from './settings'
+import { staffAdmin } from './staffAdmin'
 import { tables } from './tables'
 
 export const staffBn: StaffText = {
@@ -19,6 +20,7 @@ export const staffBn: StaffText = {
   account,
   auth,
   settings,
+  staffAdmin,
   push,
   kitchen,
   orders,
