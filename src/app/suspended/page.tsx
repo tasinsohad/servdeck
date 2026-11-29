@@ -8,8 +8,14 @@ import { staffText } from '@/lib/i18n/staff'
 import { getAuthPageLang } from '@/lib/i18n/staff-server'
 import { signOut } from '@/app/app/actions'
 
+/** A signed-in staff member sees their own language; otherwise the cookie / Accept-Language. */
+async function pageLang() {
+  const staff = await getCurrentStaff()
+  return staff?.lang ?? (await getAuthPageLang())
+}
+
 export async function generateMetadata(): Promise<Metadata> {
-  const t = staffText(await getAuthPageLang())
+  const t = staffText(await pageLang())
   return { title: t.auth.restaurantUnavailable, robots: { index: false, follow: false } }
 }
 
@@ -19,7 +25,7 @@ export default async function SuspendedPage() {
   if (!staff) redirect('/login')
   if (staff.restaurantStatus === 'active') redirect('/app')
   const closed = staff.restaurantStatus === 'closed'
-  const lang = await getAuthPageLang()
+  const lang = staff.lang
   const t = staffText(lang)
   return (
     <StaffTextProvider lang={lang}>

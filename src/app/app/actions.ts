@@ -38,16 +38,13 @@ export async function changeOwnPassword(
   const { error } = await supabase.auth.updateUser({
     password: parsed.data.password,
   });
-  if (error) {
-    return {
-      error:
-        error.code === "same_password"
-          ? "Choose a password different from the temporary one"
-          : error.message,
-    };
-  }
+  if (error?.code === "same_password")
+    return { error: "Choose a password different from the temporary one" };
+  if (error?.code === "weak_password")
+    return { error: "Choose a longer, harder-to-guess password" };
+  if (error) return { error: fail("updateUser", error) };
   const { error: rpcError } = await supabase.rpc("clear_must_change_password");
-  if (rpcError) return { error: rpcError.message };
+  if (rpcError) return { error: fail("clear_must_change_password", rpcError) };
 
   invalidateTag(STAFF_TEAM_TAG);
   revalidatePath("/app", "layout");
@@ -67,16 +64,20 @@ export async function setMyLanguage(
 ): Promise<{ error?: string }> {
   if (choice !== "en" && choice !== "bn" && choice !== "default")
     return { error: "Choose English or Bangla" };
-  await requireStaff();
+  // Staff who still have to replace their temporary password can use the language menu on that screen too.
+  const staff = await requireStaff(undefined, { allowMustChangePassword: true });
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_my_language", {
     // null clears the personal choice; the generated type for this argument does not allow null.
     p_lang: (choice === "default" ? null : choice) as string,
   });
   if (error) return { error: fail("set language", error) };
-  // The login page shows the same language after logging out.
-  if (choice !== "default")
-    (await cookies()).set(STAFF_LANG_COOKIE, choice, LANG_COOKIE_OPTIONS);
+  // The login page shows the same language after logging out: the chosen one, or the restaurant's default.
+  (await cookies()).set(
+    STAFF_LANG_COOKIE,
+    choice === "default" ? staff.restaurantLang : choice,
+    LANG_COOKIE_OPTIONS,
+  );
   revalidatePath("/app", "layout");
   return {};
 }

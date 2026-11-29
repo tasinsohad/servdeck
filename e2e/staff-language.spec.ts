@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { addCategory, addDish, openStaffSession, signUpManager } from './helpers'
+import { addCategory, addDish, createStaff, logIn, openStaffSession, signUpManager, STAFF_PASSWORD } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
-test('a cook switches to Bangla; it sticks after logging out and in', async ({ browser, page }) => {
+test('a cook switches to Bangla; the login page remembers it after logging out', async ({ browser, page }) => {
   test.setTimeout(180_000)
   await signUpManager(page, `Bhasha Cafe ${Date.now()}`)
   const { page: cook } = await openStaffSession(browser, page, 'Kona Cook', 'kitchen')
@@ -17,6 +17,34 @@ test('a cook switches to Bangla; it sticks after logging out and in', async ({ b
   await cook.getByRole('button', { name: 'লগ আউট' }).click()
   // The login page remembers the language on this phone.
   await expect(cook.getByRole('button', { name: 'বাংলা', pressed: true })).toBeVisible()
+})
+
+test('a new staff member can switch to Bangla on the set-password screen, and it sticks after logging in again', async ({ browser, page }) => {
+  test.setTimeout(180_000)
+  await signUpManager(page, `Gate Cafe ${Date.now()}`)
+  const { mobile, tempPassword } = await createStaff(page, 'Nila Waiter', 'waiter')
+  const context = await browser.newContext()
+  const staff = await context.newPage()
+  await logIn(staff, mobile, tempPassword)
+  await expect(staff.getByRole('heading', { level: 1, name: 'Set your password', exact: true })).toBeVisible()
+
+  await staff.getByLabel('Language').selectOption('bn')
+  await expect(staff.getByRole('heading', { level: 1, name: 'আপনার পাসওয়ার্ড দিন', exact: true })).toBeVisible()
+
+  await staff.getByLabel('নতুন পাসওয়ার্ড', { exact: true }).fill(STAFF_PASSWORD)
+  await staff.getByLabel('নতুন পাসওয়ার্ড আবার লিখুন').fill(STAFF_PASSWORD)
+  await staff.getByRole('button', { name: 'পাসওয়ার্ড সেভ করুন' }).click()
+  await expect(staff.getByRole('banner').getByText('Nila Waiter')).toBeVisible()
+
+  await staff.getByRole('button', { name: 'লগ আউট' }).click()
+  // The login page is in Bangla now (the language was remembered on this phone).
+  await expect(staff.getByRole('button', { name: 'বাংলা', pressed: true })).toBeVisible()
+  await staff.getByLabel('ইমেইল বা মোবাইল নম্বর').fill(mobile)
+  await staff.getByLabel('পাসওয়ার্ড', { exact: true }).fill(STAFF_PASSWORD)
+  await staff.getByRole('button', { name: 'লগ ইন' }).click()
+  await expect(staff.getByRole('banner').getByText('Nila Waiter')).toBeVisible()
+  await expect(staff.getByLabel('ভাষা')).toHaveValue('bn')
+  await context.close()
 })
 
 test("the manager's default applies to staff who haven't chosen", async ({ browser, page }) => {

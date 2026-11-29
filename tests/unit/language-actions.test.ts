@@ -14,7 +14,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ set: (name: string, value: string, options: unknown) => state.cookies.push({ name, value, options }) }),
 }))
 vi.mock('@/lib/auth/staff', () => ({
-  requireStaff: async () => ({ staffId: 's1', restaurantId: 'r1', lang: 'en' }),
+  requireStaff: async () => ({ staffId: 's1', restaurantId: 'r1', lang: 'en', restaurantLang: 'bn' }),
   getCurrentStaff: async () => null,
 }))
 vi.mock('@/lib/supabase/server', () => ({
@@ -44,10 +44,10 @@ describe('setMyLanguage', () => {
     expect(state.cookies[0]).toMatchObject({ name: 'staff_lang', value: 'bn' })
     expect(state.revalidated).toEqual(['/app'])
   })
-  it('"Restaurant default" clears the personal choice', async () => {
+  it('"Restaurant default" clears the personal choice and remembers the restaurant language for the login page', async () => {
     await setMyLanguage('default')
     expect(state.rpc).toEqual([{ fn: 'set_my_language', args: { p_lang: null } }])
-    expect(state.cookies).toEqual([])
+    expect(state.cookies[0]).toMatchObject({ name: 'staff_lang', value: 'bn' })
   })
   it('refuses anything else without calling the database', async () => {
     expect(await setMyLanguage('fr' as never)).toEqual({ error: 'Choose English or Bangla' })
