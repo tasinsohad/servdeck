@@ -1,3 +1,4 @@
+import { fail } from '@/lib/actions'
 import { unstable_cache } from 'next/cache'
 import { CUSTOMER_MENU_TAG } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
@@ -45,7 +46,17 @@ export async function loadTab(qrCode: string): Promise<TabSnapshot | null> {
     supabase.rpc('get_bill_by_qr', { p_code: qrCode }),
   ])
   if (tab.error) throw tab.error
-  if (bill.error) throw bill.error
   const snapshot = parseTabSnapshot(tab.data)
-  return snapshot ? { ...snapshot, bill: guestBillSchema.nullable().parse(bill.data ?? null) } : null
+  if (!snapshot) return null
+  // The bill is an extra: if it fails or is malformed the guest still sees the tab (with the plain total).
+  if (bill.error) {
+    fail('read bill', bill.error)
+    return { ...snapshot, bill: null }
+  }
+  const parsed = guestBillSchema.nullable().safeParse(bill.data ?? null)
+  if (!parsed.success) {
+    fail('parse bill', { message: parsed.error.message })
+    return { ...snapshot, bill: null }
+  }
+  return { ...snapshot, bill: parsed.data }
 }

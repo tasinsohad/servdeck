@@ -13,12 +13,16 @@ type Props = { bill: GuestBill | null; fallbackTotal: number; lang: Lang }
 export function BillBreakdown({ bill, fallbackTotal, lang }: Props) {
   const t = dictionaries[lang]
   const box = 'card bg-white p-4 shadow-xs tabular-nums text-ink'
-  const plain = !bill || (bill.discount === 0 && bill.service === 0 && bill.vatBp === 0)
+  const plain = !bill || (bill.discount === 0 && bill.service === 0 && (bill.vatBp === 0 || bill.vatInclusive))
   if (plain) {
+    const note = bill && bill.vatBp > 0 && bill.vatInclusive ? t.includesVat(formatTaka(bill.vat)) : null
     return (
-      <p className={`${box} flex items-center justify-between text-[16px] font-bold`}>
-        {t.totalSoFar}: {formatTaka(bill ? bill.total : fallbackTotal)}
-      </p>
+      <div className={`${box} space-y-1`}>
+        <p className="flex items-center justify-between text-[16px] font-bold">
+          {t.totalSoFar}: {formatTaka(bill ? bill.total : fallbackTotal)}
+        </p>
+        {note && <p className="text-[12px] text-neutral-600">{note}</p>}
+      </div>
     )
   }
   const row = 'flex items-center justify-between text-[14px]'

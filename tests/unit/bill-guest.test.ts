@@ -58,4 +58,26 @@ describe('BillBreakdown', () => {
     expect(html(b)).not.toContain('VAT 5 %')
     expect(html(b, 'bn')).toContain('ভ্যাটসহ ৳ 17.62')
   })
+  it('shows the single line plus the VAT note when only included VAT applies', () => {
+    const b = { ...bill, vat: 1762, vatBp: 500, vatInclusive: true }
+    expect(html(b)).toContain('Total so far: ৳ 370')
+    expect(html(b)).not.toContain('Subtotal')
+  })
+  it('service charge only', () => {
+    const b = { ...bill, service: 3700, total: 40700, serviceBp: 1000 }
+    const out = html(b)
+    expect(out).toContain('Subtotal')
+    expect(out).toContain('Service charge 10 %')
+    expect(out).not.toContain('Discount')
+    expect(out).not.toContain('VAT')
+    expect(out).toContain('৳ 407')
+  })
+  it('discount only', () => {
+    const b = { ...bill, discount: 3700, total: 33300 }
+    const out = html(b)
+    expect(out).toContain('Discount')
+    expect(out).toContain('−৳ 37')
+    expect(out).not.toContain('Service charge')
+    expect(out).toContain('৳ 333')
+  })
 })
