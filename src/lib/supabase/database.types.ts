@@ -193,6 +193,181 @@ export type Database = {
         };
         Relationships: [];
       };
+      bill_counters: {
+        Row: {
+          last_no: number;
+          restaurant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_no?: number;
+          restaurant_id: string;
+        };
+        Update: {
+          last_no?: number;
+          restaurant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bill_counters_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: true;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bill_payments: {
+        Row: {
+          amount: number;
+          bill_id: string;
+          change: number | null;
+          created_at: string;
+          id: string;
+          method: Database["public"]["Enums"]["payment_method"];
+          received: number | null;
+          recorded_by: string | null;
+          restaurant_id: string;
+          trx_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          bill_id: string;
+          change?: number | null;
+          created_at?: string;
+          id?: string;
+          method: Database["public"]["Enums"]["payment_method"];
+          received?: number | null;
+          recorded_by?: string | null;
+          restaurant_id: string;
+          trx_id?: string | null;
+        };
+        Update: {
+          amount?: number;
+          bill_id?: string;
+          change?: number | null;
+          created_at?: string;
+          id?: string;
+          method?: Database["public"]["Enums"]["payment_method"];
+          received?: number | null;
+          recorded_by?: string | null;
+          restaurant_id?: string;
+          trx_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bill_payments_bill_id_restaurant_id_fkey";
+            columns: ["bill_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "bills";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+          {
+            foreignKeyName: "bill_payments_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bills: {
+        Row: {
+          bill_no: number;
+          closed_by: string | null;
+          discount_amount: number;
+          discount_by: string | null;
+          discount_kind: string | null;
+          discount_reason: string | null;
+          discount_value: number | null;
+          id: string;
+          paid_at: string;
+          request_id: string;
+          restaurant_id: string;
+          service_amount: number;
+          service_rate_bp: number;
+          session_id: string;
+          subtotal: number;
+          total: number;
+          vat_amount: number;
+          vat_inclusive: boolean;
+          vat_rate_bp: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          bill_no: number;
+          closed_by?: string | null;
+          discount_amount?: number;
+          discount_by?: string | null;
+          discount_kind?: string | null;
+          discount_reason?: string | null;
+          discount_value?: number | null;
+          id?: string;
+          paid_at?: string;
+          request_id: string;
+          restaurant_id: string;
+          service_amount?: number;
+          service_rate_bp?: number;
+          session_id: string;
+          subtotal: number;
+          total: number;
+          vat_amount?: number;
+          vat_inclusive?: boolean;
+          vat_rate_bp?: number;
+        };
+        Update: {
+          bill_no?: number;
+          closed_by?: string | null;
+          discount_amount?: number;
+          discount_by?: string | null;
+          discount_kind?: string | null;
+          discount_reason?: string | null;
+          discount_value?: number | null;
+          id?: string;
+          paid_at?: string;
+          request_id?: string;
+          restaurant_id?: string;
+          service_amount?: number;
+          service_rate_bp?: number;
+          session_id?: string;
+          subtotal?: number;
+          total?: number;
+          vat_amount?: number;
+          vat_inclusive?: boolean;
+          vat_rate_bp?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bills_closed_by_fkey";
+            columns: ["closed_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bills_discount_by_fkey";
+            columns: ["discount_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bills_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bills_session_id_restaurant_id_fkey";
+            columns: ["session_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "table_sessions";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+        ];
+      };
       help_calls: {
         Row: {
           claimed_at: string | null;
@@ -834,10 +1009,50 @@ export type Database = {
           },
         ];
       };
+      restaurant_payment_methods: {
+        Row: {
+          account_number: string;
+          account_type: string | null;
+          enabled: boolean;
+          method: Database["public"]["Enums"]["payment_method"];
+          qr_path: string | null;
+          restaurant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_number?: string;
+          account_type?: string | null;
+          enabled?: boolean;
+          method: Database["public"]["Enums"]["payment_method"];
+          qr_path?: string | null;
+          restaurant_id: string;
+        };
+        Update: {
+          account_number?: string;
+          account_type?: string | null;
+          enabled?: boolean;
+          method?: Database["public"]["Enums"]["payment_method"];
+          qr_path?: string | null;
+          restaurant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_payment_methods_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       restaurants: {
         Row: {
           ai_import_enabled: boolean;
           ai_imports_per_month: number;
+          bill_address: string;
+          bill_bin: string;
+          bill_footer: string;
+          bill_phone: string;
           confirm_first_order: boolean;
           created_at: string;
           currency: string;
@@ -851,17 +1066,26 @@ export type Database = {
           ordering_locked: boolean;
           ordering_paused: boolean;
           plan: Database["public"]["Enums"]["restaurant_plan"];
+          service_enabled: boolean;
+          service_rate_bp: number;
           slug: string;
           staff_lang: string;
           status: Database["public"]["Enums"]["restaurant_status"];
           status_changed_at: string | null;
           status_reason: string | null;
           storage_mb: number;
+          vat_enabled: boolean;
+          vat_inclusive: boolean;
+          vat_rate_bp: number;
         };
         ComputedFields: never;
         Insert: {
           ai_import_enabled?: boolean;
           ai_imports_per_month?: number;
+          bill_address?: string;
+          bill_bin?: string;
+          bill_footer?: string;
+          bill_phone?: string;
           confirm_first_order?: boolean;
           created_at?: string;
           currency?: string;
@@ -875,16 +1099,25 @@ export type Database = {
           ordering_locked?: boolean;
           ordering_paused?: boolean;
           plan?: Database["public"]["Enums"]["restaurant_plan"];
+          service_enabled?: boolean;
+          service_rate_bp?: number;
           slug: string;
           staff_lang?: string;
           status?: Database["public"]["Enums"]["restaurant_status"];
           status_changed_at?: string | null;
           status_reason?: string | null;
           storage_mb?: number;
+          vat_enabled?: boolean;
+          vat_inclusive?: boolean;
+          vat_rate_bp?: number;
         };
         Update: {
           ai_import_enabled?: boolean;
           ai_imports_per_month?: number;
+          bill_address?: string;
+          bill_bin?: string;
+          bill_footer?: string;
+          bill_phone?: string;
           confirm_first_order?: boolean;
           created_at?: string;
           currency?: string;
@@ -898,12 +1131,17 @@ export type Database = {
           ordering_locked?: boolean;
           ordering_paused?: boolean;
           plan?: Database["public"]["Enums"]["restaurant_plan"];
+          service_enabled?: boolean;
+          service_rate_bp?: number;
           slug?: string;
           staff_lang?: string;
           status?: Database["public"]["Enums"]["restaurant_status"];
           status_changed_at?: string | null;
           status_reason?: string | null;
           storage_mb?: number;
+          vat_enabled?: boolean;
+          vat_inclusive?: boolean;
+          vat_rate_bp?: number;
         };
         Relationships: [];
       };
@@ -966,6 +1204,10 @@ export type Database = {
           closed_at: string | null;
           closed_by: string | null;
           confirmed_at: string | null;
+          discount_by: string | null;
+          discount_kind: string | null;
+          discount_reason: string | null;
+          discount_value: number | null;
           id: string;
           opened_at: string;
           paid: boolean;
@@ -978,6 +1220,10 @@ export type Database = {
           closed_at?: string | null;
           closed_by?: string | null;
           confirmed_at?: string | null;
+          discount_by?: string | null;
+          discount_kind?: string | null;
+          discount_reason?: string | null;
+          discount_value?: number | null;
           id?: string;
           opened_at?: string;
           paid?: boolean;
@@ -989,6 +1235,10 @@ export type Database = {
           closed_at?: string | null;
           closed_by?: string | null;
           confirmed_at?: string | null;
+          discount_by?: string | null;
+          discount_kind?: string | null;
+          discount_reason?: string | null;
+          discount_value?: number | null;
           id?: string;
           opened_at?: string;
           paid?: boolean;
@@ -1000,6 +1250,13 @@ export type Database = {
           {
             foreignKeyName: "table_sessions_closed_by_fkey";
             columns: ["closed_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "table_sessions_discount_by_fkey";
+            columns: ["discount_by"];
             isOneToOne: false;
             referencedRelation: "staff";
             referencedColumns: ["id"];
@@ -1391,6 +1648,7 @@ export type Database = {
         Args: { p_import_id: string; p_payload: Json };
         Returns: Json;
       };
+      bill_figures: { Args: { p_session_id: string }; Returns: Json };
       call_help: { Args: { p_code: string; p_type: string }; Returns: Json };
       can_upload_menu_image: { Args: { p_name: string }; Returns: boolean };
       can_upload_menu_import: { Args: { p_name: string }; Returns: boolean };
@@ -1445,6 +1703,9 @@ export type Database = {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
+      get_bill_by_qr: { Args: { p_code: string }; Returns: Json };
+      get_bill_for_print: { Args: { p_session_id: string }; Returns: Json };
+      get_bill_preview: { Args: { p_session_id: string }; Returns: Json };
       get_menu_by_qr: { Args: { p_code: string }; Returns: Json };
       get_menu_import_quota: {
         Args: { p_restaurant_id: string };
@@ -1492,6 +1753,11 @@ export type Database = {
       };
       order_json: { Args: { p_order_id: string }; Returns: Json };
       order_push_context: { Args: { p_order_id: string }; Returns: Json };
+      pay_bill: {
+        Args: { p_payments: Json; p_request_id: string; p_session_id: string };
+        Returns: Json;
+      };
+      payment_methods_of: { Args: { p_restaurant_id: string }; Returns: Json };
       place_order: {
         Args: { p_code: string; p_lines: Json; p_request_id: string };
         Returns: Json;
@@ -1516,13 +1782,34 @@ export type Database = {
         }[];
       };
       revoke_staff_sessions: { Args: { p_staff_id: string }; Returns: number };
+      round_div: { Args: { d: number; n: number }; Returns: number };
       run_help_call_escalation: {
         Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      save_payment_method: {
+        Args: {
+          p_account_number: string;
+          p_account_type: string;
+          p_enabled: boolean;
+          p_method: string;
+          p_qr_path: string;
+          p_restaurant_id: string;
+        };
         Returns: undefined;
       };
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
         Returns: undefined;
+      };
+      set_bill_discount: {
+        Args: {
+          p_kind: string;
+          p_reason: string;
+          p_session_id: string;
+          p_value: number;
+        };
+        Returns: Json;
       };
       set_dish_available: {
         Args: { p_available: boolean; p_item_id: string };
@@ -1566,6 +1853,8 @@ export type Database = {
         | "ready"
         | "served"
         | "rejected";
+      payment_method:
+        "cash" | "card" | "bkash" | "nagad" | "rocket" | "upay" | "bangla_qr";
       platform_admin_role: "owner" | "support";
       restaurant_plan: "free" | "pro" | "custom";
       restaurant_status: "active" | "suspended" | "closed";
@@ -1718,6 +2007,15 @@ export const Constants = {
         "ready",
         "served",
         "rejected",
+      ],
+      payment_method: [
+        "cash",
+        "card",
+        "bkash",
+        "nagad",
+        "rocket",
+        "upay",
+        "bangla_qr",
       ],
       platform_admin_role: ["owner", "support"],
       restaurant_plan: ["free", "pro", "custom"],
