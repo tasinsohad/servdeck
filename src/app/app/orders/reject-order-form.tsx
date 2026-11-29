@@ -1,13 +1,12 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { useT } from '@/components/staff-text'
 import { Field } from '@/components/field'
 import { FormMessage } from '@/components/form-message'
 import { formKey, type FormState } from '@/lib/forms'
 import { MAX_REASON } from '@/lib/orders/schemas'
 import { rejectOrder } from './actions'
-
-const QUICK_REASONS = ['Sold out', 'Kitchen is closing', 'Duplicate order']
 
 /** "Reject" opens a reason field (type one or pick a suggestion). The customer sees the reason. */
 export function RejectOrderForm({
@@ -19,6 +18,7 @@ export function RejectOrderForm({
   dark?: boolean
   onReject?: () => void
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, form) => {
     onReject?.()
@@ -33,7 +33,7 @@ export function RejectOrderForm({
           dark ? 'text-slate-400 hover:text-slate-100' : 'text-neutral-500 hover:text-red-700'
         }`}
       >
-        Reject
+        {t.orders.reject}
       </button>
     )
   }
@@ -42,11 +42,11 @@ export function RejectOrderForm({
     <form
       key={formKey(state)}
       action={action}
-      aria-label="Reject order"
+      aria-label={t.orders.rejectOrder}
       className={`w-full space-y-2 ${dark ? '[&_label>span]:text-slate-300' : ''}`}
     >
       <Field
-        label="Reason"
+        label={t.orders.reason}
         name="reason"
         list={listId}
         maxLength={MAX_REASON}
@@ -59,7 +59,7 @@ export function RejectOrderForm({
         }
       />
       <datalist id={listId}>
-        {QUICK_REASONS.map((reason) => (
+        {t.orders.quickReasons.map((reason) => (
           <option key={reason} value={reason} />
         ))}
       </datalist>
@@ -72,7 +72,7 @@ export function RejectOrderForm({
               : 'btn-danger min-h-11'
           }
         >
-          Confirm rejection
+          {t.orders.confirmRejection}
         </button>
         <button
           type="button"
@@ -83,7 +83,7 @@ export function RejectOrderForm({
               : 'btn-secondary min-h-11'
           }
         >
-          Cancel
+          {t.common.cancel}
         </button>
       </div>
       <FormMessage state={state} />

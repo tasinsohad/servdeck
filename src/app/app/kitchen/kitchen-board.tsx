@@ -15,9 +15,11 @@ import {
   TimerIcon,
   UtensilsIcon,
 } from '@/components/icons'
+import { useStaffLang, useT } from '@/components/staff-text'
 import { LogoMark } from '@/components/logo'
 import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
+import { staffDateFormat, type StaffText } from '@/lib/i18n/staff'
 import {
   ETA_STEP,
   MAX_ETA,
@@ -47,19 +49,6 @@ type Props = {
   live: ReactNode
   children: ReactNode
 }
-
-const DHABA_DATE = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Dhaka',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-})
-const DHAKA_TIME = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Dhaka',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
 
 type OptimisticTicket = Ticket & { optimistic?: boolean; hidden?: boolean }
 type OptimisticColumns = {
@@ -107,7 +96,11 @@ function reduceKitchenColumns(state: OptimisticColumns, action: KitchenOptimisti
 }
 
 export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount, live, children }: Props) {
+  const t = useT()
+  const lang = useStaffLang()
   const router = useRouter()
+  const dhakaDate = staffDateFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
+  const dhakaTime = staffDateFormat(lang, { hour: '2-digit', minute: '2-digit' })
   const now = useNow(15_000)
   const clock = useNow(1_000)
   const [optimistic, moveTicket] = useOptimistic<OptimisticColumns, KitchenOptimisticAction>(
@@ -122,7 +115,7 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
         if (!ticket) continue
         const summary = ticket.items.map((line) => `${line.qty}× ${line.nameEn}`).join(', ')
         void notifyDesktop({
-          title: `New order: Table ${ticket.tableLabel}`,
+          title: t.kitchen.newOrderTitle(ticket.tableLabel),
           body: `${formatOrderNo(ticket.orderNo)} · ${summary}`,
           tag: `order-${ticket.id}`,
           url: '/app/kitchen',
@@ -145,18 +138,18 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-[#1F2937] px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <LogoMark tone="light" className="h-7 w-8" />
-          <h1 className="text-2xl font-bold tracking-tight text-slate-50">Kitchen</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-50">{t.kitchen.title}</h1>
         </div>
         <div className="[&>p]:!bg-emerald-950/60 [&>p]:!text-emerald-300 [&>p]:ring-1 [&>p]:ring-emerald-800">
           {live}
         </div>
         <p className="border-l border-[#1F2937] pl-4 text-sm text-slate-400">
           {restaurantName}
-          {clock !== null && ` · ${DHABA_DATE.format(clock)}`}
+          {clock !== null && ` · ${dhakaDate.format(clock)}`}
         </p>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#1F2937] bg-[#111827] px-3 py-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-slate-400">Alerts</span>
+            <span className="text-xs font-medium uppercase tracking-wide text-slate-400">{t.kitchen.alerts}</span>
             <ChimeButton chime={chime} dark />
             <DesktopAlertButton dark />
           </div>
@@ -166,22 +159,28 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
             className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#1F2937] bg-[#111827] px-4 text-sm font-semibold text-slate-100 transition-colors hover:bg-slate-800"
           >
             <BanIcon />
-            Sold out today
+            {t.kitchen.soldOutToday}
             <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-300">
               {soldOutCount}
             </span>
           </button>
-          <p className="min-w-16 text-right leading-tight" aria-label="Time in Dhaka">
+          <p className="min-w-16 text-right leading-tight" aria-label={t.kitchen.timeInDhaka}>
             <span className="block text-2xl font-bold tabular-nums text-slate-50">
-              {clock === null ? '--:--' : DHAKA_TIME.format(clock)}
+              {clock === null ? '--:--' : dhakaTime.format(clock)}
             </span>
-            <span className="block text-xs uppercase tracking-wide text-slate-400">Dhaka</span>
+            <span className="block text-xs uppercase tracking-wide text-slate-400">{t.kitchen.dhaka}</span>
           </p>
         </div>
       </div>
 
       <div className="grid items-start gap-6 px-4 py-6 sm:px-6 md:grid-cols-2 xl:grid-cols-3">
-        <Column label="New orders" title="New" dot="bg-slate-400" count={newCount} empty="No new orders.">
+        <Column
+          label={t.kitchen.newOrdersLabel}
+          title={t.kitchen.columnNew}
+          dot="bg-slate-400"
+          count={newCount}
+          empty={t.kitchen.noNewOrders}
+        >
           {optimistic.new.map((ticket) => (
             <TicketCard key={ticket.id} ticket={ticket} now={now} hidden={ticket.hidden}>
               <AcceptForm
@@ -201,17 +200,17 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
           ))}
         </Column>
         <Column
-          label="Preparing"
-          title="Preparing"
+          label={t.kitchen.columnPreparing}
+          title={t.kitchen.columnPreparing}
           dot="bg-blue-500"
           count={preparingCount}
-          empty="Nothing cooking."
+          empty={t.kitchen.nothingCooking}
         >
           {optimistic.preparing.map((ticket) => (
             <TicketCard key={ticket.id} ticket={ticket} now={now} hidden={ticket.hidden}>
               <OrderActionButton
                 action={markOrderReady.bind(null, ticket.id)}
-                label="Mark ready"
+                label={t.kitchen.markReady}
                 disabled={ticket.optimistic}
                 onSubmit={() => moveTicket({ type: 'ready', orderId: ticket.id })}
                 icon={<CheckIcon className="h-5 w-5" />}
@@ -222,17 +221,17 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
           ))}
         </Column>
         <Column
-          label="Ready"
-          title="Ready"
+          label={t.kitchen.columnReady}
+          title={t.kitchen.columnReady}
           dot="bg-emerald-500"
           count={readyCount}
-          empty="Nothing waiting to be served."
+          empty={t.kitchen.nothingToServe}
         >
           {optimistic.ready.map((ticket) => (
             <TicketCard key={ticket.id} ticket={ticket} now={now} ready hidden={ticket.hidden}>
               <OrderActionButton
                 action={markOrderServed.bind(null, ticket.id)}
-                label="Mark served"
+                label={t.kitchen.markServed}
                 disabled={ticket.optimistic}
                 onSubmit={() => moveTicket({ type: 'remove', orderId: ticket.id })}
                 icon={<UtensilsIcon className="h-5 w-5" />}
@@ -249,24 +248,24 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#1F2937] px-4 py-3 text-sm text-slate-400 sm:px-6">
         <span className="inline-flex items-center gap-2">
           <span aria-hidden className="h-2 w-2 rounded-full bg-slate-400" />
-          &lt; 10 min: Normal
+          {t.kitchen.legendNormal}
         </span>
         <span className="inline-flex items-center gap-2">
           <span aria-hidden className="h-2 w-2 rounded-full bg-amber-500" />
-          &gt; 10 min: Amber
+          {t.kitchen.legendAmber}
         </span>
         <span className="inline-flex items-center gap-2">
           <span aria-hidden className="h-2 w-2 rounded-full bg-red-500" />
-          &gt; 20 min: Red
+          {t.kitchen.legendRed}
         </span>
-        <span className="ml-auto tabular-nums">Active tickets: {active} total</span>
+        <span className="ml-auto tabular-nums">{t.kitchen.activeTickets(active)}</span>
         <button
           type="button"
           onClick={() => router.refresh()}
           className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#1F2937] bg-[#111827] px-3 font-medium text-slate-100 transition-colors hover:bg-slate-800"
         >
           <RefreshIcon />
-          Sync
+          {t.kitchen.sync}
         </button>
       </footer>
     </div>
@@ -288,6 +287,7 @@ function Column({
   empty: string
   children: ReactNode
 }) {
+  const t = useT()
   return (
     <section aria-label={label} className="space-y-3">
       <h2 className="flex items-center gap-3 border-b border-[#1F2937] pb-3 text-xl font-semibold text-slate-50">
@@ -295,7 +295,7 @@ function Column({
         {title}
         <span className="ml-auto rounded-full border border-[#1F2937] bg-[#111827] px-2.5 py-0.5 text-sm font-medium tabular-nums text-slate-300">
           {count}
-          <span className="sr-only"> tickets</span>
+          <span className="sr-only"> {t.kitchen.tickets}</span>
         </span>
       </h2>
       {count === 0 && <p className="text-sm text-slate-400">{empty}</p>}
@@ -306,18 +306,18 @@ function Column({
 
 type Due = { text: string; overdue: boolean; label: string }
 
-function dueInfo(ticket: Ticket, now: number): Due | null {
+function dueInfo(ticket: Ticket, now: number, t: StaffText): Due | null {
   if (ticket.status !== 'accepted' || !ticket.acceptedAt || ticket.etaMinutes === null) return null
   const left = remainingMs(ticket.acceptedAt, ticket.etaMinutes, now)
   if (left > 0) {
     const mins = Math.max(1, Math.round(left / 60_000))
     return {
-      text: `ETA ${mins} min left`,
+      text: t.kitchen.etaLeft(mins),
       overdue: false,
-      label: `Due in ${mins} min`,
+      label: t.kitchen.dueIn(mins),
     }
   }
-  return { text: 'Overdue', overdue: true, label: 'Due now' }
+  return { text: t.kitchen.overdue, overdue: true, label: t.kitchen.dueNow }
 }
 
 type TicketCardProps = {
@@ -329,7 +329,8 @@ type TicketCardProps = {
 }
 
 function TicketCard({ ticket, now, ready = false, hidden = false, children }: TicketCardProps) {
-  const due = now === null ? null : dueInfo(ticket, now)
+  const t = useT()
+  const due = now === null ? null : dueInfo(ticket, now, t)
   const minutes = now === null ? null : elapsedMinutes(ticket.placedAt, now)
   const level = ready || minutes === null ? 'ok' : minutes >= 20 ? 'red' : minutes >= 10 ? 'amber' : 'ok'
   const chipTone = {
@@ -342,16 +343,16 @@ function TicketCard({ ticket, now, ready = false, hidden = false, children }: Ti
   const border = level === 'red' ? 'border-2 border-red-700' : 'border border-[#1F2937]'
   return (
     <article
-      aria-label={`Table ${ticket.tableLabel}, round ${ticket.roundNo}`}
+      aria-label={t.kitchen.ticketLabel(ticket.tableLabel, ticket.roundNo)}
       className={`${hidden ? 'hidden' : 'space-y-4 rounded-xl bg-[#111827] p-5'} ${border}`}
     >
       <header className="flex items-center gap-2 border-b border-[#1F2937] pb-4">
         <h3 className="flex items-center gap-2.5 text-3xl font-bold text-slate-50">
-          <span className="sr-only">Table </span>
+          <span className="sr-only">{t.kitchen.tableWord} </span>
           {ticket.tableLabel}
           <span className="sr-only"> · </span>
           <span className="rounded-md bg-slate-800 px-2 py-0.5 text-sm font-medium text-slate-300">
-            Round {ticket.roundNo}
+            {t.common.round(ticket.roundNo)}
           </span>
         </h3>
         <p className="rounded-md bg-slate-800 px-2 py-0.5 text-sm font-semibold tabular-nums text-slate-300">
@@ -362,7 +363,7 @@ function TicketCard({ ticket, now, ready = false, hidden = false, children }: Ti
             className={`ml-auto inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-sm font-semibold tabular-nums ${chipTone}`}
           >
             {ready ? <TimerIcon /> : level === 'ok' ? <ClockIcon /> : <AlertIcon />}
-            {minutes} min
+            {t.common.minutes(minutes)}
           </p>
         )}
       </header>
@@ -394,6 +395,7 @@ function AcceptForm({
   onAccept: (etaMinutes: number) => void
   onReject: () => void
 }) {
+  const t = useT()
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, form) => {
     onAccept(clampEta(Number(form.get('eta')) || defaultEta))
     return acceptOrder(orderId, prev, form)
@@ -406,13 +408,13 @@ function AcceptForm({
 
   return (
     <div className="w-full space-y-3">
-      <form id={formId} action={action} aria-label="Accept order">
+      <form id={formId} action={action} aria-label={t.kitchen.acceptOrder}>
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[#1F2937] bg-[#0B1220] p-1.5">
-          <button type="button" onClick={() => step(-ETA_STEP)} aria-label="−5 min" className={stepBtn}>
+          <button type="button" onClick={() => step(-ETA_STEP)} aria-label={`−${t.common.minutes(ETA_STEP)}`} className={stepBtn}>
             <MinusIcon />
           </button>
           <label className="flex items-center justify-center gap-2 text-slate-100">
-            <span className="sr-only">Wait (minutes)</span>
+            <span className="sr-only">{t.kitchen.waitMinutes}</span>
             <TimerIcon className="h-4 w-4 text-slate-400" />
             <input
               name="eta"
@@ -425,10 +427,10 @@ function AcceptForm({
               className="w-14 rounded-md bg-transparent py-1 text-center text-lg font-semibold tabular-nums text-slate-50 [appearance:textfield] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 [&::-webkit-inner-spin-button]:appearance-none"
             />
             <span aria-hidden className="text-sm text-slate-400">
-              min
+              {t.kitchen.minUnit}
             </span>
           </label>
-          <button type="button" onClick={() => step(ETA_STEP)} aria-label="+5 min" className={stepBtn}>
+          <button type="button" onClick={() => step(ETA_STEP)} aria-label={`+${t.common.minutes(ETA_STEP)}`} className={stepBtn}>
             <PlusIcon />
           </button>
         </div>
@@ -436,7 +438,7 @@ function AcceptForm({
       <div className="flex flex-wrap items-center gap-2">
         <button form={formId} disabled={pending} className="btn-action min-h-14 flex-1 !rounded-xl !text-lg">
           <CheckIcon className="h-5 w-5" />
-          Accept
+          {t.kitchen.accept}
         </button>
         <RejectOrderForm orderId={orderId} dark onReject={onReject} />
       </div>
