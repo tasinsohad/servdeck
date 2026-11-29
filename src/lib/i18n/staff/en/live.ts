@@ -45,6 +45,8 @@ export const live = {
   takePayment: 'Take payment',
   closeShort: 'Close',
   roundsCount: (n: number) => `${n} ${n === 1 ? 'round' : 'rounds'}`,
+  // The orders' sum before VAT, service charge and discounts (the bill panel has the total to collect).
+  cardSubtotal: (amount: string) => `Subtotal ${amount}`,
   noOrders: 'No orders yet.',
   closeUnpaidConfirm: (table: string) => `Close Table ${table} without payment? Nothing on it is to be paid for.`,
   closeWithoutPayment: 'Close without payment',

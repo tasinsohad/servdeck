@@ -87,7 +87,7 @@ export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: 
                 {' '}
                 · {t.live.roundsCount(rounds)} ·{' '}
               </span>
-              <span className="tabular-nums">{formatTaka(total)}</span>
+              <span className="tabular-nums">{t.live.cardSubtotal(formatTaka(total))}</span>
             </span>
             <span className={`chip mt-1 ${status.cls}`}>{status.text}</span>
           </span>

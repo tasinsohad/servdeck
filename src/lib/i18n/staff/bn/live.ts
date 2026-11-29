@@ -42,6 +42,7 @@ export const live: StaffText['live'] = {
   takePayment: 'পেমেন্ট নিন',
   closeShort: 'বন্ধ করুন',
   roundsCount: (n) => `${n}টি রাউন্ড`,
+  cardSubtotal: (amount) => `সাবটোটাল ${amount}`,
   noOrders: 'এখনও কোনো অর্ডার নেই।',
   closeUnpaidConfirm: (table) => `টেবিল ${table} পেমেন্ট ছাড়া বন্ধ করবেন? এতে পরিশোধের মতো কিছু নেই।`,
   closeWithoutPayment: 'পেমেন্ট ছাড়া বন্ধ করুন',
