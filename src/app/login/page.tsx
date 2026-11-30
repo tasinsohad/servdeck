@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth-shell'
 import { AuthLanguageSwitch } from '@/components/auth-language-switch'
+import { MobileLoginCleanup } from '@/components/mobile-login-cleanup'
 import { StaffTextProvider } from '@/components/staff-text'
 import { staffText } from '@/lib/i18n/staff'
 import { getAuthPageLang } from '@/lib/i18n/staff-server'
@@ -28,6 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         }
       >
         <AuthLanguageSwitch lang={lang} />
+        <MobileLoginCleanup />
         {error === 'no-access' && (
           <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             {t.auth.noAccessError}

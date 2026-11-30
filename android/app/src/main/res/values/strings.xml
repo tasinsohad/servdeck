@@ -4,10 +4,12 @@
     <string name="title_activity_main">Servdeck</string>
     <string name="package_name">app.servdeck.staff</string>
     <string name="custom_url_scheme">app.servdeck.staff</string>
-    <string name="incoming_call_title">Incoming table call</string>
+    <string name="incoming_call_title">Incoming call</string>
+    <string name="pick_up_label">Pick up</string>
+    <string name="silence_label">Silence</string>
     <string name="call_channel_name">Table calls</string>
     <string name="call_channel_description">Continuous ringtone and lock-screen alert when a table calls a waiter.</string>
     <string name="shift_channel_name">Waiter shift status</string>
-    <string name="shift_channel_description">Keeps call alerts active while a waiter is on shift.</string>
-    <string name="shift_notification_text">On shift — Listening for table calls</string>
+    <string name="shift_channel_description">Keeps call alerts active while a waiter is signed in or on shift.</string>
+    <string name="shift_notification_text">Ready for table calls</string>
 </resources>

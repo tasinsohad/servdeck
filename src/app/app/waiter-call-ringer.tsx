@@ -7,10 +7,12 @@ import { useT } from '@/components/staff-text'
 import { parseStaffCalls, type StaffCall } from '@/lib/help/schemas'
 import { sortStaffCalls } from '@/lib/help/status'
 import {
+  ensureWaiterBackgroundAccess,
   isNativeApp,
   keepScreenAwake,
   startNativeRing,
   stopNativeRing,
+  syncNativeSilencedKeys,
   syncWaiterShiftService,
 } from '@/lib/mobile/native-bridge'
 import { notifyDesktop } from '@/lib/push/desktop-alerts'
@@ -111,14 +113,25 @@ export function WaiterCallRinger({
     [openCalls, silencedKeys],
   )
   const topCall = ringingCalls[0] ?? null
+  const activeCallId = topCall?.id ?? null
+  const activeCallKey = topCall ? `${topCall.id}:${topCall.escalationCount}` : null
   const activeCallLabel = topCall ? t.live.callLabel(topCall.tableLabel, t.common.helpTypes[topCall.type]) : null
 
   const { blocked, unlockAndRing } = usePhoneRing(!nativeApp && topCall !== null)
 
-  // Inside the native mobile app, hold a shift foreground service & use the OS ringtone channel.
+  // Inside the native mobile app, request notification + battery permissions once, keep the
+  // Android background shift poller running whenever a waiter is signed in, and sync silenced keys.
   useEffect(() => {
     if (!nativeApp) return
-    void syncWaiterShiftService(onShift, t.live.onShift)
+    void ensureWaiterBackgroundAccess()
+  }, [nativeApp])
+
+  useEffect(() => {
+    if (!nativeApp) return
+    void syncWaiterShiftService(true, {
+      label: onShift ? t.live.onShift : undefined,
+      serverUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
+    })
     void keepScreenAwake(onShift)
     return () => {
       if (onShift) void keepScreenAwake(false)
@@ -127,22 +140,29 @@ export function WaiterCallRinger({
 
   useEffect(() => {
     if (!nativeApp) return
-    if (activeCallLabel) {
+    void syncNativeSilencedKeys(Array.from(silencedKeys))
+  }, [nativeApp, silencedKeys])
+
+  useEffect(() => {
+    if (!nativeApp) return
+    if (activeCallLabel && activeCallId && activeCallKey) {
       void startNativeRing({
         title: t.live.incomingCall,
         body: activeCallLabel,
-        notify: typeof document !== 'undefined' && document.visibilityState === 'hidden',
+        callId: activeCallId,
+        callKey: activeCallKey,
+        pickUpLabel: t.live.pickUpCall,
+        silenceLabel: t.live.silenceRing,
+        notify: true,
       })
     } else {
       void stopNativeRing()
     }
-    return () => {
-      void stopNativeRing()
-    }
-  }, [nativeApp, activeCallLabel, t.live.incomingCall])
+  }, [nativeApp, activeCallId, activeCallKey, activeCallLabel, t.live.incomingCall, t.live.pickUpCall, t.live.silenceRing])
 
-  // Fire an OS notification for newly arriving or newly escalated calls.
+  // Fire a browser OS notification for newly arriving or newly escalated calls (native uses ServdeckRinger above).
   useEffect(() => {
+    if (nativeApp) return
     for (const call of ringingCalls) {
       const key = `${call.id}:${call.escalationCount}`
       if (notifiedKeys.current.has(key)) continue
@@ -160,7 +180,7 @@ export function WaiterCallRinger({
         { dedupe: false },
       )
     }
-  }, [ringingCalls, t])
+  }, [nativeApp, ringingCalls, t])
 
   if (!topCall) return null
 

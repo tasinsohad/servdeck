@@ -13,6 +13,8 @@ public class ServdeckRingerPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "stopRing", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startShiftService", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopShiftService", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "syncSilencedKeys", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestUnrestrictedBattery", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setServerUrl", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getServerConfig", returnType: CAPPluginReturnPromise),
     ]
@@ -44,6 +46,14 @@ public class ServdeckRingerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc public func stopShiftService(_ call: CAPPluginCall) {
         call.resolve()
+    }
+
+    @objc public func syncSilencedKeys(_ call: CAPPluginCall) {
+        call.resolve()
+    }
+
+    @objc public func requestUnrestrictedBattery(_ call: CAPPluginCall) {
+        call.resolve(["ignoring": true])
     }
 
     @objc public func setServerUrl(_ call: CAPPluginCall) {

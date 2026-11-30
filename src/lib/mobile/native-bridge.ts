@@ -3,10 +3,20 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
 export interface ServdeckRingerNativePlugin {
-  startRing(options: { title: string; body: string; notify?: boolean }): Promise<void>
+  startRing(options: {
+    title: string
+    body: string
+    callId?: string
+    callKey?: string
+    pickUpLabel?: string
+    silenceLabel?: string
+    notify?: boolean
+  }): Promise<void>
   stopRing(): Promise<void>
-  startShiftService(options: { label?: string }): Promise<{ started: boolean; reason?: string }>
+  syncSilencedKeys(options: { keys: string[] }): Promise<void>
+  startShiftService(options: { label?: string; serverUrl?: string }): Promise<{ started: boolean; reason?: string }>
   stopShiftService(): Promise<void>
+  requestUnrestrictedBattery(options?: { onlyOnce?: boolean }): Promise<{ ignoring: boolean }>
   setServerUrl(options: { url: string }): Promise<void>
   getServerConfig(): Promise<{ serverUrl: string; savedServerUrl: string; isNative: boolean }>
 }
@@ -41,6 +51,10 @@ export function getNativePlatform(): 'android' | 'ios' | 'web' {
 export async function startNativeRing(options: {
   title: string
   body: string
+  callId?: string
+  callKey?: string
+  pickUpLabel?: string
+  silenceLabel?: string
   notify?: boolean
 }): Promise<boolean> {
   const plugin = getRingerPlugin()
@@ -63,17 +77,49 @@ export async function stopNativeRing(): Promise<void> {
   }
 }
 
-export async function syncWaiterShiftService(onShift: boolean, label?: string): Promise<void> {
+export async function syncNativeSilencedKeys(keys: string[]): Promise<void> {
   const plugin = getRingerPlugin()
   if (!plugin) return
   try {
-    if (onShift) {
-      await plugin.startShiftService({ label })
+    await plugin.syncSilencedKeys({ keys })
+  } catch {
+    // Best-effort sync with background call poller.
+  }
+}
+
+export async function syncWaiterShiftService(
+  enabled: boolean,
+  options: { label?: string; serverUrl?: string } = {},
+): Promise<void> {
+  const plugin = getRingerPlugin()
+  if (!plugin) return
+  try {
+    if (enabled) {
+      await plugin.startShiftService({
+        label: options.label,
+        serverUrl: options.serverUrl,
+      })
     } else {
       await plugin.stopShiftService()
     }
   } catch {
     // Shift wake service is best-effort on platforms that support it.
+  }
+}
+
+export async function ensureWaiterBackgroundAccess(): Promise<void> {
+  if (!isNativeApp()) return
+  const status = await nativeNotificationStatus()
+  if (status === 'prompt') {
+    await requestNativeNotifications()
+  }
+  const plugin = getRingerPlugin()
+  if (plugin && getNativePlatform() === 'android') {
+    try {
+      await plugin.requestUnrestrictedBattery({ onlyOnce: true })
+    } catch {
+      // Optional Android OEM battery exemption dialog.
+    }
   }
 }
 
