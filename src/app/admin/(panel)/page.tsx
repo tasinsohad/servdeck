@@ -51,7 +51,7 @@ function TotalsCard({ title, totals }: { title: string; totals: Totals }) {
   const items = [
     ['Orders', String(totals.orders)],
     ['Paid revenue (GMV)', formatTaka(totals.gmv)],
-    ['Average paid order', formatTaka(averageOrder(totals.gmv, totals.paidOrders))],
+    ['Average bill', formatTaka(averageOrder(totals.gmv, totals.bills))],
     ['Help calls', String(totals.helpCalls)],
   ]
   return (

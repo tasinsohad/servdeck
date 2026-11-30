@@ -944,6 +944,43 @@ export type Database = {
           },
         ];
       };
+      plan_presets: {
+        Row: {
+          ai_imports_per_month: number;
+          max_dishes: number;
+          max_staff: number;
+          max_tables: number;
+          monthly_price: number | null;
+          plan: Database["public"]["Enums"]["restaurant_plan"];
+          qr_branding_removable: boolean;
+          storage_mb: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ai_imports_per_month: number;
+          max_dishes: number;
+          max_staff: number;
+          max_tables: number;
+          monthly_price?: number | null;
+          plan: Database["public"]["Enums"]["restaurant_plan"];
+          qr_branding_removable?: boolean;
+          storage_mb: number;
+          updated_at?: string;
+        };
+        Update: {
+          ai_imports_per_month?: number;
+          max_dishes?: number;
+          max_staff?: number;
+          max_tables?: number;
+          monthly_price?: number | null;
+          plan?: Database["public"]["Enums"]["restaurant_plan"];
+          qr_branding_removable?: boolean;
+          storage_mb?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       platform_admins: {
         Row: {
           created_at: string;
@@ -970,38 +1007,35 @@ export type Database = {
         Row: {
           banner_enabled: boolean;
           banner_text_en: string;
-          default_ai_imports_per_month: number;
-          default_max_dishes: number;
-          default_max_staff: number;
-          default_max_tables: number;
-          default_storage_mb: number;
           id: boolean;
+          renew_bkash: string;
+          renew_phone: string;
+          renew_whatsapp: string;
           signups_open: boolean;
+          trial_days: number;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           banner_enabled?: boolean;
           banner_text_en?: string;
-          default_ai_imports_per_month?: number;
-          default_max_dishes?: number;
-          default_max_staff?: number;
-          default_max_tables?: number;
-          default_storage_mb?: number;
           id?: boolean;
+          renew_bkash?: string;
+          renew_phone?: string;
+          renew_whatsapp?: string;
           signups_open?: boolean;
+          trial_days?: number;
           updated_at?: string;
         };
         Update: {
           banner_enabled?: boolean;
           banner_text_en?: string;
-          default_ai_imports_per_month?: number;
-          default_max_dishes?: number;
-          default_max_staff?: number;
-          default_max_tables?: number;
-          default_storage_mb?: number;
           id?: boolean;
+          renew_bkash?: string;
+          renew_phone?: string;
+          renew_whatsapp?: string;
           signups_open?: boolean;
+          trial_days?: number;
           updated_at?: string;
         };
         Relationships: [];
@@ -1112,6 +1146,7 @@ export type Database = {
           ordering_locked: boolean;
           ordering_paused: boolean;
           plan: Database["public"]["Enums"]["restaurant_plan"];
+          qr_branding_removable: boolean;
           service_enabled: boolean;
           service_rate_bp: number;
           slug: string;
@@ -1120,6 +1155,9 @@ export type Database = {
           status_changed_at: string | null;
           status_reason: string | null;
           storage_mb: number;
+          subscription_ends_on: string | null;
+          subscription_kind:
+            Database["public"]["Enums"]["subscription_kind"] | null;
           takeaway_qr_code: string;
           vat_enabled: boolean;
           vat_inclusive: boolean;
@@ -1146,6 +1184,7 @@ export type Database = {
           ordering_locked?: boolean;
           ordering_paused?: boolean;
           plan?: Database["public"]["Enums"]["restaurant_plan"];
+          qr_branding_removable?: boolean;
           service_enabled?: boolean;
           service_rate_bp?: number;
           slug: string;
@@ -1154,6 +1193,9 @@ export type Database = {
           status_changed_at?: string | null;
           status_reason?: string | null;
           storage_mb?: number;
+          subscription_ends_on?: string | null;
+          subscription_kind?:
+            Database["public"]["Enums"]["subscription_kind"] | null;
           takeaway_qr_code?: string;
           vat_enabled?: boolean;
           vat_inclusive?: boolean;
@@ -1179,6 +1221,7 @@ export type Database = {
           ordering_locked?: boolean;
           ordering_paused?: boolean;
           plan?: Database["public"]["Enums"]["restaurant_plan"];
+          qr_branding_removable?: boolean;
           service_enabled?: boolean;
           service_rate_bp?: number;
           slug?: string;
@@ -1187,6 +1230,9 @@ export type Database = {
           status_changed_at?: string | null;
           status_reason?: string | null;
           storage_mb?: number;
+          subscription_ends_on?: string | null;
+          subscription_kind?:
+            Database["public"]["Enums"]["subscription_kind"] | null;
           takeaway_qr_code?: string;
           vat_enabled?: boolean;
           vat_inclusive?: boolean;
@@ -1241,6 +1287,110 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "staff_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      subscription_payments: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          method: Database["public"]["Enums"]["subscription_payment_method"];
+          note: string | null;
+          paid_on: string;
+          period_id: string;
+          recorded_by: string | null;
+          reference: string | null;
+          restaurant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          method: Database["public"]["Enums"]["subscription_payment_method"];
+          note?: string | null;
+          paid_on: string;
+          period_id: string;
+          recorded_by?: string | null;
+          reference?: string | null;
+          restaurant_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          method?: Database["public"]["Enums"]["subscription_payment_method"];
+          note?: string | null;
+          paid_on?: string;
+          period_id?: string;
+          recorded_by?: string | null;
+          reference?: string | null;
+          restaurant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payments_period_id_restaurant_id_fkey";
+            columns: ["period_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "subscription_periods";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+          {
+            foreignKeyName: "subscription_payments_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      subscription_periods: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          ends_on: string;
+          id: string;
+          kind: Database["public"]["Enums"]["subscription_kind"];
+          monthly_price: number | null;
+          note: string | null;
+          plan: Database["public"]["Enums"]["restaurant_plan"];
+          restaurant_id: string;
+          starts_on: string;
+          subscription_period_json: Json | null;
+        };
+        ComputedFields: "subscription_period_json";
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_on: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["subscription_kind"];
+          monthly_price?: number | null;
+          note?: string | null;
+          plan: Database["public"]["Enums"]["restaurant_plan"];
+          restaurant_id: string;
+          starts_on: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["subscription_kind"];
+          monthly_price?: number | null;
+          note?: string | null;
+          plan?: Database["public"]["Enums"]["restaurant_plan"];
+          restaurant_id?: string;
+          starts_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscription_periods_restaurant_id_fkey";
             columns: ["restaurant_id"];
             isOneToOne: false;
             referencedRelation: "restaurants";
@@ -1460,6 +1610,22 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_assign_plan: {
+        Args: {
+          p_admin_id: string;
+          p_ends_on?: string;
+          p_ip?: unknown;
+          p_kind: string;
+          p_monthly_price?: number;
+          p_months?: number;
+          p_note?: string;
+          p_payment?: Json;
+          p_plan: string;
+          p_restaurant_id: string;
+          p_starts_on: string;
+        };
+        Returns: string;
+      };
       admin_attention: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1500,6 +1666,43 @@ export type Database = {
         Args: { p_admin_id: string; p_ip?: unknown; p_reason: string };
         Returns: undefined;
       };
+      admin_compare_restaurants: {
+        Args: { p_from: string; p_to: string };
+        Returns: Json;
+      };
+      admin_correct_subscription_payment: {
+        Args: {
+          p_admin_id: string;
+          p_amount: number;
+          p_ip?: unknown;
+          p_method: string;
+          p_payment_id: string;
+          p_reason: string;
+          p_reference?: string;
+        };
+        Returns: undefined;
+      };
+      admin_end_subscription: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_restaurant_id: string;
+        };
+        Returns: undefined;
+      };
+      admin_extend_subscription: {
+        Args: {
+          p_admin_id: string;
+          p_days?: number;
+          p_ends_on?: string;
+          p_ip?: unknown;
+          p_months?: number;
+          p_reason: string;
+          p_restaurant_id: string;
+        };
+        Returns: string;
+      };
       admin_finish_restaurant_delete: {
         Args: {
           p_admin_id: string;
@@ -1518,6 +1721,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_get_plans: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_get_settings: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_admins: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_restaurants: {
@@ -1529,6 +1733,7 @@ export type Database = {
           p_search?: string;
           p_sort?: string;
           p_status?: string;
+          p_subscription?: string;
         };
         Returns: Json;
       };
@@ -1573,11 +1778,32 @@ export type Database = {
         Args: { p_admin_id: string; p_ip?: unknown };
         Returns: undefined;
       };
+      admin_record_subscription_payment: {
+        Args: {
+          p_admin_id: string;
+          p_amount: number;
+          p_ip?: unknown;
+          p_method: string;
+          p_note?: string;
+          p_paid_on?: string;
+          p_period_id: string;
+          p_reference?: string;
+        };
+        Returns: string;
+      };
       admin_restaurant_detail: {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
       admin_restaurant_detail_base: {
+        Args: { p_restaurant_id: string };
+        Returns: Json;
+      };
+      admin_restaurant_stats: {
+        Args: { p_from: string; p_restaurant_id: string; p_to: string };
+        Returns: Json;
+      };
+      admin_restaurant_subscription: {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
@@ -1609,6 +1835,22 @@ export type Database = {
           p_model: string;
           p_provider: string;
           p_reason: string;
+        };
+        Returns: undefined;
+      };
+      admin_set_plan_preset: {
+        Args: {
+          p_admin_id: string;
+          p_ai_imports_per_month: number;
+          p_ip?: unknown;
+          p_max_dishes: number;
+          p_max_staff: number;
+          p_max_tables: number;
+          p_monthly_price?: number;
+          p_plan: string;
+          p_qr_branding_removable: boolean;
+          p_reason: string;
+          p_storage_mb: number;
         };
         Returns: undefined;
       };
@@ -1658,6 +1900,18 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_set_subscription_settings: {
+        Args: {
+          p_admin_id: string;
+          p_ip?: unknown;
+          p_reason: string;
+          p_renew_bkash: string;
+          p_renew_phone: string;
+          p_renew_whatsapp: string;
+          p_trial_days: number;
+        };
+        Returns: undefined;
+      };
       admin_sign_out_restaurant: {
         Args: {
           p_admin_id: string;
@@ -1670,6 +1924,16 @@ export type Database = {
       admin_staff_target: {
         Args: { p_admin_id: string; p_purpose: string; p_staff_id: string };
         Returns: Json;
+      };
+      admin_start_trial: {
+        Args: {
+          p_admin_id: string;
+          p_days: number;
+          p_ip?: unknown;
+          p_note?: string;
+          p_restaurant_id: string;
+        };
+        Returns: string;
       };
       admin_update_restaurant_profile: {
         Args: {
@@ -1688,11 +1952,6 @@ export type Database = {
           p_admin_id: string;
           p_banner_enabled: boolean;
           p_banner_text_en: string;
-          p_default_ai_imports_per_month: number;
-          p_default_max_dishes: number;
-          p_default_max_staff: number;
-          p_default_max_tables: number;
-          p_default_storage_mb: number;
           p_ip?: unknown;
           p_reason: string;
           p_signups_open: boolean;
@@ -1723,9 +1982,20 @@ export type Database = {
       };
       ai_runtime_config: { Args: Record<PropertyKey, never>; Returns: Json };
       ai_settings_audit: { Args: Record<PropertyKey, never>; Returns: Json };
+      app_use_summary: {
+        Args: { p_from: string; p_restaurant_id: string; p_to: string };
+        Returns: Json;
+      };
       apply_menu_import: {
         Args: { p_import_id: string; p_payload: Json };
         Returns: Json;
+      };
+      apply_plan_preset: {
+        Args: {
+          p_plan: Database["public"]["Enums"]["restaurant_plan"];
+          p_restaurant_id: string;
+        };
+        Returns: undefined;
       };
       bill_figures: { Args: { p_session_id: string }; Returns: Json };
       call_help: { Args: { p_code: string; p_type: string }; Returns: Json };
@@ -1780,6 +2050,7 @@ export type Database = {
         Args: { p_endpoint: string };
         Returns: undefined;
       };
+      dhaka_today: { Args: Record<PropertyKey, never>; Returns: string };
       discard_menu_import: { Args: { p_import_id: string }; Returns: string[] };
       escalate_help_calls: {
         Args: Record<PropertyKey, never>;
@@ -1809,11 +2080,14 @@ export type Database = {
         }[];
       };
       get_menu_by_counter_qr: { Args: { p_code: string }; Returns: Json };
+      get_menu_by_counter_qr_base: { Args: { p_code: string }; Returns: Json };
       get_menu_by_qr: { Args: { p_code: string }; Returns: Json };
+      get_menu_by_qr_base: { Args: { p_code: string }; Returns: Json };
       get_menu_import_quota: {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
+      get_my_subscription: { Args: { p_restaurant_id: string }; Returns: Json };
       get_open_tabs: { Args: { p_restaurant_id: string }; Returns: Json };
       get_parcel_by_token: { Args: { p_token: string }; Returns: Json };
       get_public_settings: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1933,6 +2207,18 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      sales_daily: {
+        Args: { p_from: string; p_restaurant_id: string; p_to: string };
+        Returns: Json;
+      };
+      sales_monthly: {
+        Args: { p_months: number; p_restaurant_id: string; p_until: string };
+        Returns: Json;
+      };
+      sales_summary: {
+        Args: { p_from: string; p_restaurant_id: string; p_to: string };
+        Returns: Json;
+      };
       save_payment_method: {
         Args: {
           p_account_number: string;
@@ -1966,6 +2252,32 @@ export type Database = {
       storage_used_bytes: {
         Args: { p_restaurant_id: string };
         Returns: number;
+      };
+      subscription_allows_orders: {
+        Args: { p_restaurant_id: string };
+        Returns: boolean;
+      };
+      subscription_payment_insert: {
+        Args: {
+          p_admin_id: string;
+          p_payment: Json;
+          p_period_id: string;
+          p_restaurant_id: string;
+        };
+        Returns: string;
+      };
+      subscription_period_json: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["subscription_periods"]["Row"],
+            Database["public"]["Tables"]["subscription_periods"]["ComputedFields"]
+          >;
+        };
+        Returns: Json;
+      };
+      subscription_phase: {
+        Args: { p_ends_on: string; p_today: string };
+        Returns: string;
       };
       take_escalations: { Args: Record<PropertyKey, never>; Returns: Json };
       take_upload_slot: { Args: { p_restaurant_id: string }; Returns: boolean };
@@ -2002,10 +2314,20 @@ export type Database = {
       payment_method:
         "cash" | "card" | "bkash" | "nagad" | "rocket" | "upay" | "bangla_qr";
       platform_admin_role: "owner" | "support";
-      restaurant_plan: "free" | "pro" | "custom";
+      restaurant_plan:
+        "free" | "pro" | "custom" | "trial" | "starter" | "standard";
       restaurant_status: "active" | "suspended" | "closed";
       session_status: "open" | "closed";
       staff_role: "manager" | "kitchen" | "waiter";
+      subscription_kind: "trial" | "paid" | "complimentary";
+      subscription_payment_method:
+        | "cash"
+        | "bkash"
+        | "nagad"
+        | "rocket"
+        | "bank_transfer"
+        | "card"
+        | "other";
       tab_kind: "table" | "takeaway";
     };
     CompositeTypes: {
@@ -2165,10 +2487,27 @@ export const Constants = {
         "bangla_qr",
       ],
       platform_admin_role: ["owner", "support"],
-      restaurant_plan: ["free", "pro", "custom"],
+      restaurant_plan: [
+        "free",
+        "pro",
+        "custom",
+        "trial",
+        "starter",
+        "standard",
+      ],
       restaurant_status: ["active", "suspended", "closed"],
       session_status: ["open", "closed"],
       staff_role: ["manager", "kitchen", "waiter"],
+      subscription_kind: ["trial", "paid", "complimentary"],
+      subscription_payment_method: [
+        "cash",
+        "bkash",
+        "nagad",
+        "rocket",
+        "bank_transfer",
+        "card",
+        "other",
+      ],
       tab_kind: ["table", "takeaway"],
     },
   },

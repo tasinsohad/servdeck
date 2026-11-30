@@ -38,26 +38,16 @@ export async function removePlatformAdmin(admin: SeededAdmin | undefined) {
   if (error) console.error('removePlatformAdmin failed', error.code)
 }
 
-/** Reopens sign-ups and turns the banner off, keeping the default limits (runs in afterAll of settings specs). */
+/** Reopens sign-ups and turns the banner off (runs in afterAll of settings specs). */
 export async function restorePlatformSettings(owner: SeededAdmin) {
-  const db = serviceClient()
-  const { data, error } = await db.rpc('admin_get_settings')
-  if (error) throw error
-  const defaults = (data as { defaults: Record<'maxTables' | 'maxStaff' | 'maxDishes' | 'storageMb' | 'aiImportsPerMonth', number> })
-    .defaults
-  const { error: updateError } = await db.rpc('admin_update_settings', {
+  const { error } = await serviceClient().rpc('admin_update_settings', {
     p_admin_id: owner.userId,
     p_signups_open: true,
     p_banner_enabled: false,
     p_banner_text_en: '',
-    p_default_max_tables: defaults.maxTables,
-    p_default_max_staff: defaults.maxStaff,
-    p_default_max_dishes: defaults.maxDishes,
-    p_default_storage_mb: defaults.storageMb,
-    p_default_ai_imports_per_month: defaults.aiImportsPerMonth,
     p_reason: 'e2e cleanup',
   })
-  if (updateError) throw updateError
+  if (error) throw error
 }
 
 const usedStep = new Map<string, number>()

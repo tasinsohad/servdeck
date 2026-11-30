@@ -7,7 +7,7 @@ import { ADMIN_ROLES } from "./permissions";
 
 export const RESTAURANT_STATUSES = ["active", "suspended", "closed"] as const;
 export type RestaurantStatus = (typeof RESTAURANT_STATUSES)[number];
-export const PLANS = ["free", "pro", "custom"] as const;
+export const PLANS = ["trial", "starter", "standard", "pro", "custom", "free"] as const;
 export type Plan = (typeof PLANS)[number];
 export const LIMIT_KINDS = ["tables", "staff", "dishes", "storage"] as const;
 export type LimitKind = (typeof LIMIT_KINDS)[number];
@@ -25,6 +25,7 @@ const plan = z.enum(PLANS);
 
 const totalsSchema = z.object({
   orders: count,
+  bills: count,
   gmv: count,
   paidOrders: count,
   helpCalls: count,
@@ -63,6 +64,9 @@ const restaurantRowSchema = z.object({
   slug: z.string(),
   status,
   plan,
+  kind: z.enum(["trial", "paid", "complimentary"]).nullable(),
+  endsOn: z.string().nullable(),
+  phase: z.enum(["active", "ending_soon", "grace", "paused", "none"]),
   createdAt: timestamp,
   ownerName: z.string().nullable(),
   ownerEmail: z.string().nullable(),
@@ -199,6 +203,12 @@ export const restaurantDetailSchema = z.object({
     }),
   ),
   audit: z.array(auditEntrySchema),
+  subscription: z.object({
+    kind: z.enum(["trial", "paid", "complimentary"]).nullable(),
+    endsOn: z.string().nullable(),
+    phase: z.enum(["active", "ending_soon", "grace", "paused", "none"]),
+    qrBrandingRemovable: z.boolean(),
+  }),
 });
 export type RestaurantDetail = z.infer<typeof restaurantDetailSchema>;
 
@@ -235,7 +245,6 @@ export const platformSettingsSchema = z.object({
   signupsOpen: z.boolean(),
   bannerEnabled: z.boolean(),
   bannerTextEn: z.string(),
-  defaults: limitsSchema,
   updatedAt: timestamp,
   ai: aiSettingsSchema,
 });

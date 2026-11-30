@@ -71,7 +71,7 @@ select throws_ok($$ select public.admin_finish_restaurant_delete('e6000000-0000-
   'e6e6e6e6-0000-0000-0000-000000000001', 'Support trying') $$,
   '42501', 'owner_only', 'support cannot finish a delete');
 select throws_ok($$ select public.admin_update_settings('e6000000-0000-0000-0000-0000000000a2',
-  false, false, '', 30, 15, 200, 100, 5, 'Support trying') $$,
+  false, false, '', 'Support trying') $$,
   '42501', 'owner_only', 'support cannot change platform settings');
 select throws_ok($$ select public.admin_staff_target('e6000000-0000-0000-0000-0000000000a2',
   'e6c00000-0000-0000-0000-0000000000b3', 'release') $$,
@@ -313,19 +313,17 @@ set local role service_role;
 
 -- Platform settings
 select throws_ok($$ select public.admin_update_settings('e6000000-0000-0000-0000-0000000000a1',
-  true, true, '   ', 30, 15, 200, 100, 5, 'Announce maintenance') $$,
+  true, true, '   ', 'Announce maintenance') $$,
   '22023', 'invalid_banner', 'an enabled banner needs text');
-select throws_ok($$ select public.admin_update_settings('e6000000-0000-0000-0000-0000000000a1',
-  true, false, '', 30, 15, 200, 100, 1001, 'Change defaults') $$,
-  '22023', 'invalid_limits', 'default limits stay in range');
+select hasnt_column('public', 'platform_settings', 'default_storage_mb', 'defaults for new restaurants are the Trial preset now');
 select lives_ok($$ select public.admin_update_settings('e6000000-0000-0000-0000-0000000000a1',
-  false, true, 'Maintenance tonight at 11 pm', 25, 10, 150, 80, 3, 'Spam sign-ups this morning') $$,
+  false, true, 'Maintenance tonight at 11 pm', 'Spam sign-ups this morning') $$,
   'an owner admin changes platform settings');
 reset role;
 select is(
-  public.get_public_settings() || jsonb_build_object('maxTables', public.admin_get_settings()->'defaults'->'maxTables'),
-  '{"signupsOpen": false, "banner": "Maintenance tonight at 11 pm", "maxTables": 25}'::jsonb,
-  'sign-ups close, the banner shows and new defaults apply');
+  public.get_public_settings(),
+  '{"signupsOpen": false, "banner": "Maintenance tonight at 11 pm"}'::jsonb,
+  'sign-ups close and the banner shows');
 select is(
   (select (before->>'signupsOpen') || '>' || (after->>'signupsOpen') from public.admin_audit_log
    where action = 'settings_updated' and admin_user_id = 'e6000000-0000-0000-0000-0000000000a1'),
@@ -334,7 +332,7 @@ select is(
 select ok(
   not has_function_privilege('authenticated', 'public.admin_set_restaurant_status(uuid, uuid, text, text, inet)', 'execute')
     and not has_function_privilege('authenticated', 'public.admin_begin_restaurant_delete(uuid, uuid, text, text, inet)', 'execute')
-    and not has_function_privilege('anon', 'public.admin_update_settings(uuid, boolean, boolean, text, int, int, int, int, int, text, inet)', 'execute')
+    and not has_function_privilege('anon', 'public.admin_update_settings(uuid, boolean, boolean, text, text, inet)', 'execute')
     and has_function_privilege('service_role', 'public.admin_finish_restaurant_delete(uuid, uuid, text, inet)', 'execute'),
   'only the server can run admin actions');
 

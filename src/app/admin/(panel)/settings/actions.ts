@@ -24,13 +24,13 @@ import { adminFor, requestIp } from '@/lib/admin/auth'
 import { createCooldown } from '@/lib/admin/cooldown'
 import { recordAdminAction } from '@/lib/admin/audit'
 import { adminRpcFailure } from '@/lib/admin/errors'
-import { checkbox, limitFields, reasonSchema, settingsFormSchema } from '@/lib/admin/forms'
+import { checkbox, reasonSchema, settingsFormSchema } from '@/lib/admin/forms'
 import { orphanListSchema } from '@/lib/admin/schemas'
 import { removeStorageObjects } from '@/lib/admin/storage'
 import { firstIssue, formValues } from '@/lib/forms'
 import type { AdminFormState } from '../admin-action-form'
 
-/** Owner admins: the sign-ups switch, the staff banner and the Free-plan defaults for new restaurants. */
+/** Owner admins: the sign-ups switch and the staff banner. */
 export async function updatePlatformSettings(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const gate = await adminFor('update_settings')
   if (!gate.ok) return { error: gate.error }
@@ -38,7 +38,6 @@ export async function updatePlatformSettings(_prev: AdminFormState, form: FormDa
     signupsOpen: checkbox(form, 'signupsOpen'),
     bannerEnabled: checkbox(form, 'bannerEnabled'),
     bannerTextEn: form.get('bannerTextEn') ?? '',
-    ...limitFields(form),
     reason: form.get('reason') ?? '',
   })
   if (!parsed.success) return { error: firstIssue(parsed.error), values: formValues(form) }
@@ -48,11 +47,6 @@ export async function updatePlatformSettings(_prev: AdminFormState, form: FormDa
     p_signups_open: s.signupsOpen,
     p_banner_enabled: s.bannerEnabled,
     p_banner_text_en: s.bannerTextEn,
-    p_default_max_tables: s.maxTables,
-    p_default_max_staff: s.maxStaff,
-    p_default_max_dishes: s.maxDishes,
-    p_default_storage_mb: s.storageMb,
-    p_default_ai_imports_per_month: s.aiImportsPerMonth,
     p_reason: s.reason,
     p_ip: await requestIp(),
   })

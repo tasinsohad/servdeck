@@ -20,7 +20,7 @@ const ADMIN_ERRORS: Record<string, string> = {
   invalid_slug: 'Web address: 3–60 lowercase letters or numbers, with single hyphens between words.',
   slug_taken: 'Another restaurant already uses that web address.',
   invalid_owner_name: 'Owner name must be 1–80 characters.',
-  invalid_plan: 'Choose Free, Pro or Custom.',
+  invalid_plan: 'Choose a plan.',
   invalid_limits:
     'Limits must be whole numbers: tables 1–1000, staff 1–500, dishes 1–5000, storage 1–100000 MB, AI imports 0–1000.',
   invalid_features: 'Choose on or off for each switch.',

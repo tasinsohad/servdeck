@@ -3,7 +3,7 @@ create extension if not exists pgtap with schema extensions;
 select plan(26);
 
 -- Fixtures (run as postgres, which bypasses RLS)
-update public.platform_settings set default_max_tables = 30;
+update public.plan_presets set max_tables = 30 where plan = 'trial';
 insert into auth.users (id, email, last_sign_in_at) values
   ('d6000000-0000-0000-0000-0000000000a1', 'p6read-admin@example.com', null),
   ('d6000000-0000-0000-0000-0000000000b1', 'p6read-ola@example.com', now() - interval '1 hour'),
@@ -28,6 +28,8 @@ insert into public.table_sessions (id, restaurant_id, table_id, status, closed_a
 insert into public.orders (restaurant_id, session_id, round_no, request_id, status, total, reject_reason) values
   ('d6d6d6d6-0000-0000-0000-000000000001', 'd6e00000-0000-0000-0000-000000000001', 1, 'd6f00000-0000-0000-0000-000000000001', 'served', 25000, null),
   ('d6d6d6d6-0000-0000-0000-000000000001', 'd6e00000-0000-0000-0000-000000000001', 2, 'd6f00000-0000-0000-0000-000000000002', 'rejected', 9000, 'Out of rice');
+insert into public.bills (restaurant_id, session_id, request_id, bill_no, subtotal, total) values
+  ('d6d6d6d6-0000-0000-0000-000000000001', 'd6e00000-0000-0000-0000-000000000001', 'd6f00000-0000-0000-0000-0000000000b1', 1, 25000, 25000);
 insert into public.admin_notes (restaurant_id, admin_user_id, admin_email, body) values
   ('d6d6d6d6-0000-0000-0000-000000000001', 'd6000000-0000-0000-0000-0000000000a1', 'p6read-admin@example.com', 'Called about QR printing');
 insert into public.admin_audit_log (admin_user_id, admin_email, admin_role, action, restaurant_id, restaurant_name, reason, created_at) values
@@ -39,7 +41,7 @@ insert into public.admin_audit_log (admin_user_id, admin_email, admin_role, acti
 -- Privileges
 select ok(
   has_function_privilege('service_role', 'public.admin_overview()', 'execute')
-    and has_function_privilege('service_role', 'public.admin_list_restaurants(text, text, text, text, text, int, int)', 'execute')
+    and has_function_privilege('service_role', 'public.admin_list_restaurants(text, text, text, text, text, int, int, text)', 'execute')
     and has_function_privilege('service_role', 'public.admin_restaurant_detail(uuid)', 'execute')
     and has_function_privilege('service_role', 'public.admin_audit_entries(uuid, text, uuid, timestamptz, timestamptz, int, int)', 'execute')
     and has_function_privilege('service_role', 'public.admin_list_admins()', 'execute')
@@ -47,7 +49,7 @@ select ok(
   'the server reads every admin screen');
 select ok(
   not has_function_privilege('authenticated', 'public.admin_overview()', 'execute')
-    and not has_function_privilege('anon', 'public.admin_list_restaurants(text, text, text, text, text, int, int)', 'execute')
+    and not has_function_privilege('anon', 'public.admin_list_restaurants(text, text, text, text, text, int, int, text)', 'execute')
     and not has_function_privilege('authenticated', 'public.admin_restaurant_detail(uuid)', 'execute')
     and not has_function_privilege('authenticated', 'public.admin_audit_entries(uuid, text, uuid, timestamptz, timestamptz, int, int)', 'execute')
     and not has_function_privilege('authenticated', 'public.admin_list_admins()', 'execute')
@@ -142,7 +144,7 @@ select ok(
           where a->>'email' = 'p6read-admin@example.com' and a->>'role' = 'owner' and a->>'totpVerified' = 'false'),
   'admins are listed with their role and authenticator status');
 select ok(
-  public.admin_get_settings() ? 'signupsOpen' and public.admin_get_settings()->'defaults' ? 'maxTables',
+  public.admin_get_settings() ? 'signupsOpen' and public.admin_get_settings()->'ai' ? 'enabled',
   'platform settings are readable by the server');
 reset role;
 

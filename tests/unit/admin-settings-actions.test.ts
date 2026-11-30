@@ -37,11 +37,6 @@ import { OWNER_ONLY_MESSAGE } from '@/lib/admin/permissions'
 
 const FIELDS = {
   bannerTextEn: '',
-  maxTables: '30',
-  maxStaff: '15',
-  maxDishes: '200',
-  storageMb: '100',
-  aiImportsPerMonth: '5',
   reason: 'Spam sign-ups',
 }
 
@@ -70,7 +65,7 @@ describe('updatePlatformSettings', () => {
     })
   })
 
-  it('closes sign-ups and saves the defaults', async () => {
+  it('closes sign-ups and saves the banner', async () => {
     expect(await updatePlatformSettings({}, form(FIELDS))).toEqual({ message: 'Settings saved.' })
     expect(state.rpc).toEqual([
       {
@@ -80,11 +75,6 @@ describe('updatePlatformSettings', () => {
           p_signups_open: false,
           p_banner_enabled: false,
           p_banner_text_en: '',
-          p_default_max_tables: 30,
-          p_default_max_staff: 15,
-          p_default_max_dishes: 200,
-          p_default_storage_mb: 100,
-          p_default_ai_imports_per_month: 5,
           p_reason: 'Spam sign-ups',
           p_ip: '203.0.113.5',
         },

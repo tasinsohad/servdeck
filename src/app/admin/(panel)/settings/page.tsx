@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { Checkbox, Field, TextArea } from '@/components/field'
+import Link from 'next/link'
+import { Checkbox, TextArea } from '@/components/field'
 import { aiProviderLabel, aiProviderOptions, aiSettingsForRole } from '@/lib/admin/ai-settings'
 import { requireAdmin } from '@/lib/admin/auth'
 import { formatDhaka } from '@/lib/admin/format'
@@ -11,14 +12,6 @@ import { sweepOrphanFiles, updatePlatformSettings } from './actions'
 import { AiSettingsControls } from './ai-settings-section'
 
 export const metadata: Metadata = { title: 'Settings' }
-
-const LIMIT_FIELDS = [
-  ['Max tables', 'maxTables', 1, 1000],
-  ['Max staff', 'maxStaff', 1, 500],
-  ['Max dishes', 'maxDishes', 1, 5000],
-  ['Storage (MB)', 'storageMb', 1, 100000],
-  ['AI imports per month', 'aiImportsPerMonth', 0, 1000],
-] as const
 
 export default async function SettingsPage() {
   const admin = await requireAdmin()
@@ -35,9 +28,16 @@ export default async function SettingsPage() {
       />
 
       <section aria-label="Platform settings" className="card shadow-sm">
-        <div className="border-b border-line px-4 py-4 sm:px-6">
-          <h2 className="text-base font-semibold text-ink">Platform settings</h2>
-          <p className="mt-0.5 text-sm text-muted">Sign-ups, the staff announcement banner and the defaults for new restaurants.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
+          <div>
+            <h2 className="text-base font-semibold text-ink">Platform settings</h2>
+            <p className="mt-0.5 text-sm text-muted">
+              Sign-ups and the staff announcement banner. Limits for new restaurants are the Trial plan&apos;s, under Plans.
+            </p>
+          </div>
+          <Link href="/admin/settings/plans" className="text-sm font-medium text-brand hover:underline">
+            Plans and prices
+          </Link>
         </div>
         <div className="space-y-4 p-4 sm:p-6">
         {owner ? (
@@ -50,23 +50,6 @@ export default async function SettingsPage() {
             <Checkbox label="New restaurant sign-ups open" name="signupsOpen" defaultChecked={settings.signupsOpen} />
             <Checkbox label="Show announcement banner to restaurant staff" name="bannerEnabled" defaultChecked={settings.bannerEnabled} />
             <TextArea label="Banner text (English)" name="bannerTextEn" rows={2} maxLength={280} defaultValue={settings.bannerTextEn} />
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-semibold text-ink">Default limits for new restaurants (Free plan)</legend>
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {LIMIT_FIELDS.map(([label, name, min, max]) => (
-                  <Field
-                    key={name}
-                    label={label}
-                    name={name}
-                    type="number"
-                    min={min}
-                    max={max}
-                    defaultValue={settings.defaults[name]}
-                    required
-                  />
-                ))}
-              </div>
-            </fieldset>
           </AdminActionForm>
         ) : (
           <>

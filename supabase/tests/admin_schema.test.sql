@@ -12,8 +12,8 @@ insert into public.platform_admins (user_id, role) values
   ('a6000000-0000-0000-0000-0000000000a2', 'support');
 
 -- Known settings for this run (the dev database is shared with e2e runs).
-update public.platform_settings
-set signups_open = true, banner_enabled = false, banner_text_en = '', default_max_tables = 7, default_storage_mb = 50;
+update public.platform_settings set signups_open = true, banner_enabled = false, banner_text_en = '';
+update public.plan_presets set max_tables = 7, storage_mb = 50 where plan = 'trial';
 
 insert into public.restaurants (id, name, slug) values
   ('a6a6a6a6-0000-0000-0000-000000000001', 'P6 Schema Cafe', 'p6schema-cafe-test');
@@ -24,7 +24,7 @@ insert into public.staff (restaurant_id, user_id, name, role, phone, is_owner) v
 select is(
   (select plan::text || ':' || max_tables || ':' || storage_mb from public.restaurants
    where id = 'a6a6a6a6-0000-0000-0000-000000000001'),
-  'free:7:50', 'a new restaurant starts on Free with the platform default limits');
+  'trial:7:50', 'a new restaurant starts on Trial with the Trial preset limits');
 select is(
   (select role::text from public.platform_admins where user_id = 'a6000000-0000-0000-0000-0000000000a1'),
   'owner', 'platform admins have a role');

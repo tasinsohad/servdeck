@@ -8,7 +8,7 @@ import {
   restaurantListSchema,
 } from "@/lib/admin/schemas";
 
-const totals = { orders: 4, gmv: 120000, paidOrders: 3, helpCalls: 2 };
+const totals = { orders: 4, bills: 3, gmv: 120000, paidOrders: 3, helpCalls: 2 };
 const OVERVIEW = {
   restaurants: {
     total: 12,
@@ -18,7 +18,7 @@ const OVERVIEW = {
     closed: 0,
   },
   today: totals,
-  last30Days: { orders: 90, gmv: 3500000, paidOrders: 80, helpCalls: 40 },
+  last30Days: { orders: 90, bills: 80, gmv: 3500000, paidOrders: 80, helpCalls: 40 },
   aiImportsThisMonth: 3,
   signups: [
     { day: "2026-11-29", count: 1 },
@@ -49,7 +49,10 @@ const ROW = {
   name: "Dhaka Diner",
   slug: "dhaka-diner-1a2b3c",
   status: "active",
-  plan: "free",
+  plan: "trial",
+  kind: "trial",
+  endsOn: "2026-12-14",
+  phase: "active",
   createdAt: "2026-11-20T10:00:00+00:00",
   ownerName: "Maya",
   ownerEmail: "maya@example.com",
@@ -152,6 +155,12 @@ const DETAIL = {
     },
   ],
   audit: [AUDIT_ROW],
+  subscription: {
+    kind: null,
+    endsOn: null,
+    phase: "none",
+    qrBrandingRemovable: false,
+  },
 };
 
 const AI_SETTINGS = {
@@ -257,13 +266,6 @@ describe("admin RPC schemas", () => {
         signupsOpen: false,
         bannerEnabled: true,
         bannerTextEn: "Maintenance tonight",
-        defaults: {
-          maxTables: 30,
-          maxStaff: 15,
-          maxDishes: 200,
-          storageMb: 100,
-          aiImportsPerMonth: 5,
-        },
         updatedAt: "2026-11-30T00:00:00+00:00",
         ai: AI_SETTINGS,
       }).signupsOpen,
@@ -275,7 +277,6 @@ describe("admin RPC schemas", () => {
       signupsOpen: true,
       bannerEnabled: false,
       bannerTextEn: "",
-      defaults: { maxTables: 30, maxStaff: 15, maxDishes: 200, storageMb: 100, aiImportsPerMonth: 5 },
       updatedAt: "2026-11-30T00:00:00+00:00",
       ai: { ...AI_SETTINGS, key: "sk-should-never-be-here" },
     }).ai;

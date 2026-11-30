@@ -101,7 +101,6 @@ export const settingsFormSchema = z
     signupsOpen: z.boolean(),
     bannerEnabled: z.boolean(),
     bannerTextEn: z.string().trim().max(280, 'Keep the banner under 280 characters'),
-    ...limits,
     reason: reasonSchema,
   })
   .refine((settings) => !settings.bannerEnabled || settings.bannerTextEn.length > 0, {

@@ -93,7 +93,14 @@ export const STATUS_CHIP_CLASS: Record<RestaurantStatus, string> = {
   suspended: 'bg-amber-50 text-amber-800',
   closed: 'bg-red-50 text-red-700',
 }
-export const PLAN_LABEL: Record<Plan, string> = { free: 'Free', pro: 'Pro', custom: 'Custom' }
+export const PLAN_LABEL: Record<Plan, string> = {
+  trial: 'Trial',
+  starter: 'Starter',
+  standard: 'Standard',
+  pro: 'Pro',
+  custom: 'Custom',
+  free: 'Free (old)',
+}
 
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
   login: 'Logged in',

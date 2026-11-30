@@ -40,11 +40,6 @@ describe('admin form rules', () => {
       signupsOpen: true,
       bannerEnabled: true,
       bannerTextEn: '  ',
-      maxTables: '30',
-      maxStaff: '15',
-      maxDishes: '200',
-      storageMb: '100',
-      aiImportsPerMonth: '5',
       reason: 'Maintenance',
     }
     expect(issue(settingsFormSchema.safeParse(base))).toBe('Write the banner text or turn the banner off')
