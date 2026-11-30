@@ -98,4 +98,9 @@ export const live = {
   moreWaitingCalls: (n: number) => `+${n} more waiting`,
   mobileAppIntro: 'Allow Servdeck notifications so customer calls ring loudly even if the screen locks.',
   blockedMobile: 'Notifications are blocked in your phone settings. Allow Servdeck notifications in Settings, then try again.',
+  allowBackgroundRinging: 'Allow background ringing',
+  allowBackgroundHint: 'Turn off battery restriction so calls still ring when the phone is locked or Servdeck is swiped closed.',
+  allowLockScreenPopups: 'Allow lock-screen pop-ups',
+  allowLockScreenHint: 'Allow full-screen incoming call alerts to wake your locked screen.',
+  refreshStatus: 'Refresh status',
 }

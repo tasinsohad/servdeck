@@ -15,6 +15,13 @@ describe('native-bridge (web browser fallback)', () => {
     await expect(bridge.syncWaiterShiftService(true, { label: 'On shift', serverUrl: 'https://example.com' })).resolves.toBeUndefined()
     await expect(bridge.syncNativeSilencedKeys(['call-1:0'])).resolves.toBeUndefined()
     await expect(bridge.ensureWaiterBackgroundAccess()).resolves.toBeUndefined()
+    await expect(bridge.getMobileReadiness()).resolves.toEqual({
+      notifications: 'denied',
+      batteryUnrestricted: true,
+      fullScreenCallAllowed: true,
+    })
+    await expect(bridge.requestUnrestrictedBattery(false)).resolves.toBe(true)
+    await expect(bridge.requestFullScreenCallPermission()).resolves.toBe(true)
     await expect(bridge.notifyNative({ title: 'Test', body: 'Body', tag: 'help-1', url: '/app/live' })).resolves.toBe(false)
   })
 })

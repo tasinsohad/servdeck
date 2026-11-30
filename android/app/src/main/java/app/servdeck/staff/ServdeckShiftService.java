@@ -1,5 +1,6 @@
 package app.servdeck.staff;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -12,6 +13,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.webkit.CookieManager;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -31,17 +33,21 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Keeps waiter call monitoring running natively in the background — even when the user switches
- * to another app or locks the phone screen — by holding wake/Wi-Fi locks and polling the
- * authenticated waiter-calls endpoint every few seconds.
+ * Keeps waiter call monitoring alive natively in the background — even if the user swipes the app
+ * out of Android Recents or locks the phone — using stopWithTask=false, AlarmManager recovery,
+ * Doze heartbeat alarms, and authenticated HTTP polling every few seconds.
  */
 public class ServdeckShiftService extends Service {
 
     public static final String CHANNEL_ID = "servdeck_shift_status";
     private static final int NOTIFICATION_ID = 4101;
     private static final long POLL_INTERVAL_SECONDS = 4L;
+    private static final long DOZE_HEARTBEAT_MS = 30_000L;
+    private static final int REQ_RESTART_ALARM = 4201;
+    private static final int REQ_HEARTBEAT_ALARM = 4202;
 
     public static final String ACTION_START = "app.servdeck.staff.ACTION_START";
+    public static final String ACTION_CHECK_ONCE = "app.servdeck.staff.ACTION_CHECK_ONCE";
     public static final String ACTION_CLAIM_CALL = "app.servdeck.staff.ACTION_CLAIM_CALL";
     public static final String ACTION_SILENCE_CALL = "app.servdeck.staff.ACTION_SILENCE_CALL";
 
@@ -60,18 +66,22 @@ public class ServdeckShiftService extends Service {
         ensureChannel();
         acquireLocks();
 
-        if (intent != null && ACTION_SILENCE_CALL.equals(intent.getAction())) {
+        String action = intent != null ? intent.getAction() : null;
+
+        if (ACTION_SILENCE_CALL.equals(action)) {
             String key = intent.getStringExtra(EXTRA_CALL_KEY);
             ServdeckCallAudio.silenceKey(key);
             ServdeckCallAudio.stopIncomingCall(this);
+            promoteForeground(ServdeckPrefs.getShiftLabel(this));
             return START_STICKY;
         }
 
-        if (intent != null && ACTION_CLAIM_CALL.equals(intent.getAction())) {
+        if (ACTION_CLAIM_CALL.equals(action)) {
             String callId = intent.getStringExtra(EXTRA_CALL_ID);
             String callKey = intent.getStringExtra(EXTRA_CALL_KEY);
             if (callKey != null) ServdeckCallAudio.silenceKey(callKey);
             ServdeckCallAudio.stopIncomingCall(this);
+            promoteForeground(ServdeckPrefs.getShiftLabel(this));
             if (callId != null && !callId.trim().isEmpty()) {
                 submitClaimInBackground(callId.trim());
             }
@@ -81,16 +91,112 @@ public class ServdeckShiftService extends Service {
         String passedUrl = intent != null ? intent.getStringExtra(EXTRA_SERVER_URL) : null;
         if (passedUrl != null && !passedUrl.trim().isEmpty()) {
             serverUrl = passedUrl.trim().replaceAll("/+$", "");
-            ServdeckRingerPlugin.saveActiveServerUrl(this, serverUrl);
+            ServdeckPrefs.saveActiveServerUrl(this, serverUrl);
         } else {
-            serverUrl = ServdeckRingerPlugin.resolveAnyServerUrl(this);
+            serverUrl = ServdeckPrefs.resolveAnyServerUrl(this);
         }
 
         String label = intent != null ? intent.getStringExtra(EXTRA_LABEL) : null;
         if (label == null || label.trim().isEmpty()) {
-            label = getString(R.string.shift_notification_text);
+            label = ServdeckPrefs.getShiftLabel(this);
+        } else {
+            ServdeckPrefs.setMonitorEnabled(this, true, label);
         }
 
+        promoteForeground(label);
+        startPolling();
+        scheduleDozeHeartbeat(this);
+
+        if (ACTION_CHECK_ONCE.equals(action) && poller != null && !poller.isShutdown()) {
+            poller.execute(this::pollOnceSafely);
+        }
+
+        return START_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        super.onTaskRemoved(rootIntent);
+        if (!ServdeckPrefs.isMonitorEnabled(this)) return;
+        scheduleRestart(this, 1_000L);
+    }
+
+    @Override
+    public void onDestroy() {
+        stopPolling();
+        releaseLocks();
+        ServdeckCallAudio.stopIncomingCall(this);
+        if (!ServdeckPrefs.isMonitorEnabled(this)) {
+            cancelAlarms(this);
+        }
+        super.onDestroy();
+    }
+
+    @Nullable
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    public static void cancelAlarms(Context context) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent restartPi = PendingIntent.getBroadcast(
+            context,
+            REQ_RESTART_ALARM,
+            new Intent(context, ServdeckRestartReceiver.class).setAction(ServdeckRestartReceiver.ACTION_RESTART_MONITOR),
+            PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+        );
+        if (restartPi != null) am.cancel(restartPi);
+        PendingIntent heartbeatPi = PendingIntent.getBroadcast(
+            context,
+            REQ_HEARTBEAT_ALARM,
+            new Intent(context, ServdeckRestartReceiver.class).setAction(ServdeckRestartReceiver.ACTION_DOZE_HEARTBEAT),
+            PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+        );
+        if (heartbeatPi != null) am.cancel(heartbeatPi);
+    }
+
+    private static void scheduleRestart(Context context, long delayMs) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent restartIntent = new Intent(context, ServdeckRestartReceiver.class);
+        restartIntent.setAction(ServdeckRestartReceiver.ACTION_RESTART_MONITOR);
+        PendingIntent pi = PendingIntent.getBroadcast(
+            context,
+            REQ_RESTART_ALARM,
+            restartIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        long triggerAt = SystemClock.elapsedRealtime() + delayMs;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+        } else {
+            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+        }
+    }
+
+    private static void scheduleDozeHeartbeat(Context context) {
+        if (!ServdeckPrefs.isMonitorEnabled(context)) return;
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent hbIntent = new Intent(context, ServdeckRestartReceiver.class);
+        hbIntent.setAction(ServdeckRestartReceiver.ACTION_DOZE_HEARTBEAT);
+        PendingIntent pi = PendingIntent.getBroadcast(
+            context,
+            REQ_HEARTBEAT_ALARM,
+            hbIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        long triggerAt = SystemClock.elapsedRealtime() + DOZE_HEARTBEAT_MS;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+        } else {
+            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+        }
+    }
+
+    private void promoteForeground(String label) {
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(
@@ -116,23 +222,6 @@ public class ServdeckShiftService extends Service {
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
-
-        startPolling();
-        return START_STICKY;
-    }
-
-    @Override
-    public void onDestroy() {
-        stopPolling();
-        releaseLocks();
-        ServdeckCallAudio.stopIncomingCall(this);
-        super.onDestroy();
-    }
-
-    @Nullable
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
     }
 
     private void startPolling() {
@@ -153,22 +242,25 @@ public class ServdeckShiftService extends Service {
             pollOnce();
         } catch (Throwable ignored) {
             // Keep service alive across transient offline blips.
+        } finally {
+            scheduleDozeHeartbeat(this);
         }
     }
 
     private void pollOnce() {
-        String base = serverUrl != null ? serverUrl : ServdeckRingerPlugin.resolveAnyServerUrl(this);
+        if (!ServdeckPrefs.isMonitorEnabled(this)) {
+            stopSelf();
+            return;
+        }
+
+        String base = serverUrl != null ? serverUrl : ServdeckPrefs.resolveAnyServerUrl(this);
         if (base == null || base.isEmpty()) return;
 
         String endpoint = base + "/api/mobile/waiter-calls";
         HttpURLConnection conn = null;
         try {
-            CookieManager cookieManager = CookieManager.getInstance();
-            String cookieHeader = cookieManager.getCookie(endpoint);
-            if (cookieHeader == null || cookieHeader.trim().isEmpty()) {
-                cookieHeader = cookieManager.getCookie(base);
-            }
-            if (cookieHeader == null || cookieHeader.trim().isEmpty()) return;
+            String cookieHeader = ServdeckPrefs.resolveCookieHeader(this, base, endpoint);
+            if (cookieHeader == null || cookieHeader.isEmpty()) return;
 
             conn = (HttpURLConnection) new URL(endpoint).openConnection();
             conn.setRequestMethod("GET");
@@ -178,9 +270,11 @@ public class ServdeckShiftService extends Service {
             conn.setRequestProperty("Cookie", cookieHeader);
 
             int code = conn.getResponseCode();
-            syncResponseCookies(conn, endpoint, cookieManager);
+            syncResponseCookies(this, conn, base, endpoint);
 
             if (code == 401 || code == 403) {
+                ServdeckPrefs.clearSessionState(this);
+                cancelAlarms(this);
                 ServdeckCallAudio.stopIncomingCall(this);
                 stopSelf();
                 return;
@@ -230,18 +324,14 @@ public class ServdeckShiftService extends Service {
     }
 
     private void submitClaimInBackground(String callId) {
-        String base = serverUrl != null ? serverUrl : ServdeckRingerPlugin.resolveAnyServerUrl(this);
+        String base = serverUrl != null ? serverUrl : ServdeckPrefs.resolveAnyServerUrl(this);
         if (base == null || base.isEmpty()) return;
 
         Thread worker = new Thread(() -> {
             String endpoint = base + "/api/mobile/waiter-calls";
             HttpURLConnection conn = null;
             try {
-                CookieManager cookieManager = CookieManager.getInstance();
-                String cookieHeader = cookieManager.getCookie(endpoint);
-                if (cookieHeader == null || cookieHeader.trim().isEmpty()) {
-                    cookieHeader = cookieManager.getCookie(base);
-                }
+                String cookieHeader = ServdeckPrefs.resolveCookieHeader(this, base, endpoint);
                 conn = (HttpURLConnection) new URL(endpoint).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
@@ -259,7 +349,7 @@ public class ServdeckShiftService extends Service {
                     out.write(payload.getBytes(StandardCharsets.UTF_8));
                 }
                 conn.getResponseCode();
-                syncResponseCookies(conn, endpoint, cookieManager);
+                syncResponseCookies(this, conn, base, endpoint);
             } catch (Exception ignored) {
             } finally {
                 if (conn != null) conn.disconnect();
@@ -282,23 +372,35 @@ public class ServdeckShiftService extends Service {
         return null;
     }
 
-    private static void syncResponseCookies(HttpURLConnection conn, String endpoint, CookieManager cookieManager) {
+    private static void syncResponseCookies(
+        Context context,
+        HttpURLConnection conn,
+        String baseUrl,
+        String endpoint
+    ) {
         Map<String, List<String>> headers = conn.getHeaderFields();
         if (headers == null) return;
         boolean updated = false;
-        for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
-            if (entry.getKey() == null || !entry.getKey().equalsIgnoreCase("Set-Cookie")) continue;
-            if (entry.getValue() == null) continue;
-            for (String value : entry.getValue()) {
-                if (value != null && !value.isEmpty()) {
-                    cookieManager.setCookie(endpoint, value);
-                    updated = true;
+        try {
+            CookieManager manager = CookieManager.getInstance();
+            for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
+                if (entry.getKey() == null || !entry.getKey().equalsIgnoreCase("Set-Cookie")) continue;
+                if (entry.getValue() == null) continue;
+                for (String value : entry.getValue()) {
+                    if (value != null && !value.isEmpty()) {
+                        manager.setCookie(endpoint, value);
+                        updated = true;
+                    }
                 }
             }
-        }
-        if (updated) {
-            cookieManager.flush();
-        }
+            if (updated) {
+                manager.flush();
+                String refreshed = manager.getCookie(baseUrl);
+                if (refreshed != null && !refreshed.isEmpty()) {
+                    ServdeckPrefs.saveCookieBackup(context, refreshed);
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static String readStream(InputStream stream) throws Exception {

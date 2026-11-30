@@ -5,10 +5,12 @@ import { InfoIcon } from "@/components/icons";
 import { useMessage, useT } from "@/components/staff-text";
 import { notifyDesktop } from "@/lib/push/desktop-alerts";
 import {
+  getMobileReadiness,
   isNativeApp,
-  nativeNotificationStatus,
+  requestFullScreenCallPermission,
   requestNativeNotifications,
-  type NativeNotificationState,
+  requestUnrestrictedBattery,
+  type MobileReadiness,
 } from "@/lib/mobile/native-bridge";
 import { urlBase64ToUint8Array } from "@/lib/push/keys";
 import {
@@ -52,7 +54,7 @@ export function PushSetup() {
   const device = useSyncExternalStore(nothingToWatch, readDevice, () => null);
   const support = useSyncExternalStore(nothingToWatch, readSupport, () => null);
   const [status, setStatus] = useState<Status>("checking");
-  const [nativeState, setNativeState] = useState<NativeNotificationState | "checking">("checking");
+  const [nativeReadiness, setNativeReadiness] = useState<MobileReadiness | null>(null);
   const translate = useMessage();
   const t = useT();
   const [problem, setProblem] = useState<string | null>(null);
@@ -60,11 +62,16 @@ export function PushSetup() {
   useEffect(() => {
     if (!nativeApp) return;
     let cancelled = false;
-    void nativeNotificationStatus().then((state) => {
-      if (!cancelled) setNativeState(state);
-    });
+    const refresh = () => {
+      void getMobileReadiness().then((state) => {
+        if (!cancelled) setNativeReadiness(state);
+      });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", refresh);
     };
   }, [nativeApp]);
 
@@ -171,25 +178,37 @@ export function PushSetup() {
   }
 
   async function enableNativeAlerts() {
-    setNativeState("checking");
-    const next = await requestNativeNotifications();
-    setNativeState(next);
+    await requestNativeNotifications();
+    setNativeReadiness(await getMobileReadiness());
+  }
+
+  async function enableBackgroundRinging() {
+    await requestUnrestrictedBattery(false);
+    setNativeReadiness(await getMobileReadiness());
+  }
+
+  async function enableLockScreenPopups() {
+    await requestFullScreenCallPermission();
+    setNativeReadiness(await getMobileReadiness());
   }
 
   if (nativeApp === null) return null;
 
   if (nativeApp) {
+    const notif = nativeReadiness?.notifications ?? "prompt";
+    const needsBattery = nativeReadiness ? !nativeReadiness.batteryUnrestricted : false;
+    const needsFullScreen = nativeReadiness ? !nativeReadiness.fullScreenCallAllowed : false;
     return (
       <section
         aria-label={t.live.phoneSetup}
         className="flex items-start gap-3 rounded-lg border border-line bg-mist p-4 text-sm text-neutral-700"
       >
         <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-0 flex-1 space-y-2.5">
           <h2 className="font-semibold text-ink">{t.live.getCallAlerts}</h2>
-          {nativeState === "granted" ? (
+          {notif === "granted" ? (
             <p>{t.live.notificationsOn}</p>
-          ) : nativeState === "denied" ? (
+          ) : notif === "denied" ? (
             <p>{t.live.blockedMobile}</p>
           ) : (
             <>
@@ -197,12 +216,36 @@ export function PushSetup() {
               <button
                 type="button"
                 onClick={() => void enableNativeAlerts()}
-                disabled={nativeState === "checking"}
+                disabled={nativeReadiness === null}
                 className="btn-action min-h-11"
               >
                 {t.live.enableNotifications}
               </button>
             </>
+          )}
+          {needsBattery && (
+            <div className="space-y-1.5 border-t border-line pt-2.5">
+              <p>{t.live.allowBackgroundHint}</p>
+              <button
+                type="button"
+                onClick={() => void enableBackgroundRinging()}
+                className="btn-action min-h-11"
+              >
+                {t.live.allowBackgroundRinging}
+              </button>
+            </div>
+          )}
+          {needsFullScreen && (
+            <div className="space-y-1.5 border-t border-line pt-2.5">
+              <p>{t.live.allowLockScreenHint}</p>
+              <button
+                type="button"
+                onClick={() => void enableLockScreenPopups()}
+                className="btn-secondary min-h-11"
+              >
+                {t.live.allowLockScreenPopups}
+              </button>
+            </div>
           )}
         </div>
       </section>

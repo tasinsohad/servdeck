@@ -16,7 +16,9 @@ export interface ServdeckRingerNativePlugin {
   syncSilencedKeys(options: { keys: string[] }): Promise<void>
   startShiftService(options: { label?: string; serverUrl?: string }): Promise<{ started: boolean; reason?: string }>
   stopShiftService(): Promise<void>
+  getMobileReadiness(): Promise<{ batteryUnrestricted: boolean; fullScreenCallAllowed: boolean }>
   requestUnrestrictedBattery(options?: { onlyOnce?: boolean }): Promise<{ ignoring: boolean }>
+  requestFullScreenCallPermission(): Promise<{ allowed: boolean }>
   setServerUrl(options: { url: string }): Promise<void>
   getServerConfig(): Promise<{ serverUrl: string; savedServerUrl: string; isNative: boolean }>
 }
@@ -107,19 +109,65 @@ export async function syncWaiterShiftService(
   }
 }
 
+export type MobileReadiness = {
+  notifications: NativeNotificationState
+  batteryUnrestricted: boolean
+  fullScreenCallAllowed: boolean
+}
+
+export async function getMobileReadiness(): Promise<MobileReadiness> {
+  if (!isNativeApp()) {
+    return { notifications: 'denied', batteryUnrestricted: true, fullScreenCallAllowed: true }
+  }
+  const notifications = await nativeNotificationStatus()
+  const plugin = getRingerPlugin()
+  if (!plugin) {
+    return { notifications, batteryUnrestricted: true, fullScreenCallAllowed: true }
+  }
+  try {
+    const native = await plugin.getMobileReadiness()
+    return {
+      notifications,
+      batteryUnrestricted: native.batteryUnrestricted,
+      fullScreenCallAllowed: native.fullScreenCallAllowed,
+    }
+  } catch {
+    return { notifications, batteryUnrestricted: true, fullScreenCallAllowed: true }
+  }
+}
+
+export async function requestUnrestrictedBattery(onlyOnce = false): Promise<boolean> {
+  const plugin = getRingerPlugin()
+  if (!plugin) return true
+  try {
+    const res = await plugin.requestUnrestrictedBattery({ onlyOnce })
+    return res.ignoring
+  } catch {
+    return false
+  }
+}
+
+export async function requestFullScreenCallPermission(): Promise<boolean> {
+  const plugin = getRingerPlugin()
+  if (!plugin) return true
+  try {
+    const res = await plugin.requestFullScreenCallPermission()
+    return res.allowed
+  } catch {
+    return false
+  }
+}
+
 export async function ensureWaiterBackgroundAccess(): Promise<void> {
   if (!isNativeApp()) return
   const status = await nativeNotificationStatus()
   if (status === 'prompt') {
     await requestNativeNotifications()
+    // Allow Android's permission dialog transition to finish before opening the battery dialog.
+    await new Promise((resolve) => setTimeout(resolve, 450))
   }
-  const plugin = getRingerPlugin()
-  if (plugin && getNativePlatform() === 'android') {
-    try {
-      await plugin.requestUnrestrictedBattery({ onlyOnce: true })
-    } catch {
-      // Optional Android OEM battery exemption dialog.
-    }
+  if (getNativePlatform() === 'android') {
+    await requestUnrestrictedBattery(true)
   }
 }
 

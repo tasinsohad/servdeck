@@ -92,4 +92,9 @@ export const live: StaffText['live'] = {
   moreWaitingCalls: (n: number) => `আরও ${n}টি অপেক্ষায়`,
   mobileAppIntro: 'স্ক্রিন লক থাকলেও গ্রাহকের কল জোরে বাজতে Servdeck-কে নোটিফিকেশনের অনুমতি দিন।',
   blockedMobile: 'আপনার ফোনের সেটিংসে নোটিফিকেশন বন্ধ করা আছে। সেটিংস থেকে Servdeck-এর নোটিফিকেশন চালু করে আবার চেষ্টা করুন।',
+  allowBackgroundRinging: 'ব্যাকগ্রাউন্ড রিং চালু করুন',
+  allowBackgroundHint: 'ফোন লক থাকলে বা অ্যাপ সরিয়ে দিলেও কল বাজতে ব্যাটারি সীমাবদ্ধতা বন্ধ করুন।',
+  allowLockScreenPopups: 'লক স্ক্রিন পপ-আপ চালু করুন',
+  allowLockScreenHint: 'ফোন লক থাকা অবস্থায় স্ক্রিন জ্বলে উঠে কল দেখাতে অনুমতি দিন।',
+  refreshStatus: 'স্ট্যাটাস দেখুন',
 }

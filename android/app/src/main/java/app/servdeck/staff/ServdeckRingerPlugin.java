@@ -1,8 +1,8 @@
 package app.servdeck.staff;
 
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -19,37 +19,10 @@ import java.util.List;
 
 /**
  * Native bridge for waiter incoming-call ringing, background shift monitoring service,
- * silenced-key synchronization, battery exemption helper, and configurable Servdeck server URLs.
+ * silenced-key synchronization, battery/full-screen readiness checks, and server URL settings.
  */
 @CapacitorPlugin(name = "ServdeckRinger")
 public class ServdeckRingerPlugin extends Plugin {
-
-    private static final String PREFS_NAME = "servdeck_mobile";
-    private static final String KEY_SERVER_URL = "server_url";
-    private static final String KEY_ACTIVE_SERVER_URL = "active_server_url";
-    private static final String KEY_BATTERY_PROMPTED = "battery_prompted";
-
-    public static String getSavedServerUrl(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String url = prefs.getString(KEY_SERVER_URL, null);
-        return (url != null && !url.trim().isEmpty()) ? url.trim() : null;
-    }
-
-    public static void saveActiveServerUrl(Context context, String url) {
-        if (url == null || url.trim().isEmpty()) return;
-        context
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_ACTIVE_SERVER_URL, url.trim().replaceAll("/+$", ""))
-            .apply();
-    }
-
-    public static String resolveAnyServerUrl(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String active = prefs.getString(KEY_ACTIVE_SERVER_URL, null);
-        if (active != null && !active.trim().isEmpty()) return active.trim();
-        return getSavedServerUrl(context);
-    }
 
     @Override
     public void load() {
@@ -109,16 +82,20 @@ public class ServdeckRingerPlugin extends Plugin {
         String label = call.getString("label", context.getString(R.string.shift_notification_text));
         String serverUrl = call.getString("serverUrl", null);
         if (serverUrl != null && !serverUrl.trim().isEmpty()) {
-            saveActiveServerUrl(context, serverUrl);
+            ServdeckPrefs.saveActiveServerUrl(context, serverUrl);
         } else if (getBridge() != null && getBridge().getConfig() != null && getBridge().getConfig().getServerUrl() != null) {
-            saveActiveServerUrl(context, getBridge().getConfig().getServerUrl());
+            ServdeckPrefs.saveActiveServerUrl(context, getBridge().getConfig().getServerUrl());
         }
+
+        String activeBase = ServdeckPrefs.resolveAnyServerUrl(context);
+        ServdeckPrefs.snapshotWebViewCookies(context, activeBase);
+        ServdeckPrefs.setMonitorEnabled(context, true, label);
 
         Intent intent = new Intent(context, ServdeckShiftService.class);
         intent.setAction(ServdeckShiftService.ACTION_START);
         intent.putExtra(ServdeckShiftService.EXTRA_LABEL, label);
-        if (serverUrl != null && !serverUrl.trim().isEmpty()) {
-            intent.putExtra(ServdeckShiftService.EXTRA_SERVER_URL, serverUrl);
+        if (activeBase != null) {
+            intent.putExtra(ServdeckShiftService.EXTRA_SERVER_URL, activeBase);
         }
 
         try {
@@ -132,9 +109,31 @@ public class ServdeckRingerPlugin extends Plugin {
     @PluginMethod
     public void stopShiftService(PluginCall call) {
         Context context = getContext();
+        ServdeckPrefs.clearSessionState(context);
         ServdeckCallAudio.clearSilenced();
+        ServdeckShiftService.cancelAlarms(context);
         context.stopService(new Intent(context, ServdeckShiftService.class));
         call.resolve();
+    }
+
+    @PluginMethod
+    public void getMobileReadiness(PluginCall call) {
+        Context context = getContext();
+        boolean batteryUnrestricted = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager pm = context.getSystemService(PowerManager.class);
+            batteryUnrestricted = pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
+        }
+        boolean fullScreenCallAllowed = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            NotificationManager nm = context.getSystemService(NotificationManager.class);
+            fullScreenCallAllowed = nm != null && nm.canUseFullScreenIntent();
+        }
+        call.resolve(
+            new JSObject()
+                .put("batteryUnrestricted", batteryUnrestricted)
+                .put("fullScreenCallAllowed", fullScreenCallAllowed)
+        );
     }
 
     @PluginMethod
@@ -151,12 +150,11 @@ public class ServdeckRingerPlugin extends Plugin {
             return;
         }
         boolean promptOnce = call.getBoolean("onlyOnce", true);
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        if (promptOnce && prefs.getBoolean(KEY_BATTERY_PROMPTED, false)) {
+        if (promptOnce && ServdeckPrefs.wasBatteryPrompted(context)) {
             call.resolve(new JSObject().put("ignoring", false).put("promptedBefore", true));
             return;
         }
-        prefs.edit().putBoolean(KEY_BATTERY_PROMPTED, true).apply();
+        ServdeckPrefs.markBatteryPrompted(context);
         try {
             Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
             intent.setData(Uri.parse("package:" + context.getPackageName()));
@@ -167,6 +165,26 @@ public class ServdeckRingerPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void requestFullScreenCallPermission(PluginCall call) {
+        Context context = getContext();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            call.resolve(new JSObject().put("allowed", true));
+            return;
+        }
+        NotificationManager nm = context.getSystemService(NotificationManager.class);
+        boolean allowed = nm != null && nm.canUseFullScreenIntent();
+        if (!allowed) {
+            try {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
+                intent.setData(Uri.parse("package:" + context.getPackageName()));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(intent);
+            } catch (RuntimeException ignored) {}
+        }
+        call.resolve(new JSObject().put("allowed", allowed));
+    }
+
+    @PluginMethod
     public void setServerUrl(PluginCall call) {
         String raw = call.getString("url", "");
         String cleaned = raw == null ? "" : raw.trim();
@@ -174,13 +192,7 @@ public class ServdeckRingerPlugin extends Plugin {
             call.reject("Server URL must start with http:// or https://");
             return;
         }
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        if (cleaned.isEmpty()) {
-            prefs.edit().remove(KEY_SERVER_URL).remove(KEY_ACTIVE_SERVER_URL).apply();
-        } else {
-            String normalized = cleaned.replaceAll("/+$", "");
-            prefs.edit().putString(KEY_SERVER_URL, normalized).putString(KEY_ACTIVE_SERVER_URL, normalized).apply();
-        }
+        ServdeckPrefs.setSavedServerUrl(getContext(), cleaned);
         call.resolve();
         if (getActivity() != null) {
             getActivity().runOnUiThread(() -> getActivity().recreate());
@@ -194,7 +206,7 @@ public class ServdeckRingerPlugin extends Plugin {
             ? getBridge().getConfig().getServerUrl()
             : null;
         result.put("serverUrl", configured != null ? configured : "");
-        result.put("savedServerUrl", getSavedServerUrl(getContext()) != null ? getSavedServerUrl(getContext()) : "");
+        result.put("savedServerUrl", ServdeckPrefs.getSavedServerUrl(getContext()) != null ? ServdeckPrefs.getSavedServerUrl(getContext()) : "");
         result.put("isNative", true);
         call.resolve(result);
     }

@@ -14,7 +14,9 @@ public class ServdeckRingerPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "startShiftService", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopShiftService", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "syncSilencedKeys", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getMobileReadiness", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestUnrestrictedBattery", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestFullScreenCallPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setServerUrl", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getServerConfig", returnType: CAPPluginReturnPromise),
     ]
@@ -54,6 +56,14 @@ public class ServdeckRingerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc public func requestUnrestrictedBattery(_ call: CAPPluginCall) {
         call.resolve(["ignoring": true])
+    }
+
+    @objc public func getMobileReadiness(_ call: CAPPluginCall) {
+        call.resolve(["batteryUnrestricted": true, "fullScreenCallAllowed": true])
+    }
+
+    @objc public func requestFullScreenCallPermission(_ call: CAPPluginCall) {
+        call.resolve(["allowed": true])
     }
 
     @objc public func setServerUrl(_ call: CAPPluginCall) {

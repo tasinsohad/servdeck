@@ -11,7 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ServdeckRingerPlugin.class);
         CapConfig defaults = CapConfig.loadDefault(this);
         if (defaults.getServerUrl() == null) {
-            String savedUrl = ServdeckRingerPlugin.getSavedServerUrl(this);
+            String savedUrl = ServdeckPrefs.getSavedServerUrl(this);
             if (savedUrl != null) {
                 this.config = new CapConfig.Builder(this)
                     .setServerUrl(savedUrl)
