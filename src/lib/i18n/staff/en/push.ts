@@ -6,5 +6,7 @@ export const push = {
   readyTitle: (table: string) => `Ready: Table ${table}`,
   readyBody: (orderNo: string, round: number) => `Order ${orderNo} · Round ${round} is ready to serve.`,
   pendingTitle: (table: string) => `New table: ${table}`,
+  parcelReadyTitle: (no: number) => `Ready: Parcel #${no}`,
+  parcelPendingTitle: (no: number) => `New parcel: #${no}`,
   pendingBody: (orderNo: string, round: number) => `Order ${orderNo} · Round ${round} is waiting for your confirmation.`,
 }

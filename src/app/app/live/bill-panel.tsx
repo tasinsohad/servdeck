@@ -18,6 +18,7 @@ import { PlusIcon, XIcon } from '@/components/icons'
 import { useMessage, useStaffLang, useT } from '@/components/staff-text'
 import { localized } from '@/lib/i18n'
 import { formatTaka, takaAmount } from '@/lib/money'
+import { tabName } from '@/lib/orders/labels'
 import { computeBill, type BillFigures } from '@/lib/bill/compute'
 import { TRX_METHODS, changeFor, remaining, type PaymentMethod } from '@/lib/bill/payments'
 import {
@@ -216,7 +217,7 @@ function BillPanel({
   }
 
   return (
-    <FormDialog title={t.bill.panelTitle(tab.tableLabel)} description={t.bill.panelHint} variant="panel" onClose={onClose} opener={opener}>
+    <FormDialog title={t.bill.panelTitle(tabName(t, tab))} description={t.bill.panelHint} variant="panel" onClose={onClose} opener={opener}>
       {paid ? (
         <>
           <DialogBody>

@@ -37,6 +37,8 @@ const GUARDED: string[] = [
   'src/app/app/live/take-order.tsx',
   'src/app/app/live/staff-dish-form.tsx',
   'src/app/app/live/free-tables.tsx',
+  'src/app/app/live/takeaway-section.tsx',
+  'src/app/app/live/parcel-card.tsx',
   'src/app/app/bills/bluetooth-print.tsx',
   'src/app/app/bills/print-bill-button.tsx',
   'src/app/app/bills/receipt-paper.tsx',

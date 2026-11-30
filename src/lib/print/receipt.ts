@@ -3,6 +3,7 @@ import { staffDateFormat, staffText } from '@/lib/i18n/staff'
 import { publicImageUrl } from '@/lib/images'
 import { formatTaka } from '@/lib/money'
 import { bpToPercent, type BillForPrint } from '@/lib/bill/schemas'
+import { tabName } from '@/lib/orders/labels'
 
 export type ReceiptLine =
   | { kind: 'text'; text: string; align?: 'left' | 'center' | 'right'; bold?: boolean; size?: 'normal' | 'large' }
@@ -33,7 +34,7 @@ export function billReceipt(data: BillForPrint, lang: Lang): ReceiptDoc {
   }
   if (restaurant.bin?.trim()) text(t.receiptBin(restaurant.bin.trim()), { align: 'center' })
   divider()
-  text(t.receiptTable(data.tableLabel), { bold: true })
+  text(data.kind === 'takeaway' && data.parcel ? tabName(staffText(lang), data) : t.receiptTable(data.tableLabel), { bold: true })
   if (paid) text(t.receiptBillNo(paid.billNo))
   else text(t.receiptNotPaid, { align: 'center', bold: true })
   text(

@@ -48,7 +48,7 @@ export const bill: StaffText['bill'] = {
   removeQr: 'QR কোড সরান',
   saveMethod: 'সেভ করুন',
   // Live tables → Take payment
-  panelTitle: (table: string) => `পেমেন্ট নিন · টেবিল ${table}`,
+  panelTitle: (name: string) => `পেমেন্ট নিন · ${name}`,
   panelHint: 'বিল দেখে নিন, পেমেন্ট নিন, তারপর টেবিল বন্ধ করুন।',
   loadingBill: 'বিল লোড হচ্ছে…',
   items: 'আইটেম',

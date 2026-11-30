@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { parseTaka, toLatinDigits } from '@/lib/money'
 import { ACCOUNT_TYPES, PAYMENT_METHODS, TRX_METHODS, normalizeMethod } from '@/lib/bill/payments'
 import type { Discount } from '@/lib/bill/compute'
+import { TAB_KINDS } from '@/lib/orders/schemas'
 
 export const MAX_RATE_BP = 3000
 const RATE_MESSAGE = 'Enter a rate like 5 or 7.5 (up to 30 %)'
@@ -210,6 +211,9 @@ export const billForPrintSchema = z.object({
     footer: z.string().nullable(),
   }),
   tableLabel: z.string(),
+  // A parcel (get_bill_for_print, 20261204000100): its receipt is headed "Parcel #7 · Rahim".
+  kind: z.enum(TAB_KINDS).optional(),
+  parcel: z.object({ no: z.number().int().positive(), customerName: z.string() }).nullish(),
   staffName: z.string().nullable(),
   openedAt: z.string(),
   paid: z

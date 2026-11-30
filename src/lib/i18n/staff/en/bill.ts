@@ -47,7 +47,7 @@ export const bill = {
   removeQr: 'Remove QR code',
   saveMethod: 'Save',
   // Live tables → Take payment
-  panelTitle: (table: string) => `Take payment · Table ${table}`,
+  panelTitle: (name: string) => `Take payment · ${name}`,
   panelHint: 'Check the bill, take the payments, then close the table.',
   loadingBill: 'Loading the bill…',
   items: 'Items',
