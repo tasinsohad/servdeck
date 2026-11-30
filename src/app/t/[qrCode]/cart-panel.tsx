@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useModalDialog } from '@/components/use-modal-dialog'
 import type { OrderFailure } from './use-place-order'
 import { dictionaries, localized, type Dictionary, type Lang } from '@/lib/i18n'
@@ -18,9 +18,10 @@ type Props = {
   placing: boolean
   failure: OrderFailure | null
   problems: LineProblem[]
+  mode?: 'table' | 'takeaway'
   onQty: (key: string, qty: number) => void
   onRemove: (key: string) => void
-  onPlaceOrder: () => void
+  onPlaceOrder: (customer?: { name: string; phone: string }) => void
   onClose: () => void
 }
 
@@ -51,6 +52,10 @@ function failureText(t: Dictionary, failure: OrderFailure): string {
       return t.orderRateLimited
     case 'network':
       return t.orderNetwork
+    case 'customer_name':
+      return t.invalidCustomerName
+    case 'customer_phone':
+      return t.invalidCustomerPhone
     case 'invalid':
     case 'failed':
       return t.orderFailed
@@ -58,16 +63,54 @@ function failureText(t: Dictionary, failure: OrderFailure): string {
 }
 
 export function CartPanel(props: Props) {
-  const { lang, opener, lines, total, canOrder, placing, failure, problems, onQty, onRemove, onPlaceOrder, onClose } = props
+  const {
+    lang,
+    opener,
+    lines,
+    total,
+    canOrder,
+    placing,
+    failure,
+    problems,
+    mode = 'table',
+    onQty,
+    onRemove,
+    onPlaceOrder,
+    onClose,
+  } = props
   const t = dictionaries[lang]
   const modal = useModalDialog(onClose, opener)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [customerFailure, setCustomerFailure] = useState<'customer_name' | 'customer_phone' | null>(null)
   const empty = lines.length === 0
 
   // Removing the last line unmounts the focused Remove button: keep focus inside the dialog.
   useEffect(() => {
     if (empty) closeRef.current?.focus()
   }, [empty])
+
+  function submitOrder() {
+    if (mode !== 'takeaway') {
+      onPlaceOrder()
+      return
+    }
+    const name = customerName.trim()
+    if (!name || Array.from(name).length > 60) {
+      setCustomerFailure('customer_name')
+      return
+    }
+    const phone = customerPhone.trim()
+    if (phone && !/^[0-9+ -]{6,20}$/.test(phone)) {
+      setCustomerFailure('customer_phone')
+      return
+    }
+    setCustomerFailure(null)
+    onPlaceOrder({ name, phone })
+  }
+
+  const activeFailure = customerFailure ?? failure
 
   return (
     <dialog
@@ -137,18 +180,57 @@ export function CartPanel(props: Props) {
           </ul>
         )}
 
+        {mode === 'takeaway' && !empty && (
+          <fieldset className="mt-4 space-y-2.5 rounded-lg border border-line p-3">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-neutral-600">{t.counterDetails}</legend>
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-ink">{t.customerName}</span>
+              <input
+                type="text"
+                name="customerName"
+                required
+                maxLength={60}
+                autoComplete="name"
+                value={customerName}
+                onChange={(event) => {
+                  setCustomerFailure(null)
+                  setCustomerName(event.target.value)
+                }}
+                className="input min-h-11"
+              />
+              <span className="mt-1 block text-[11px] text-neutral-600">{t.counterNameHint}</span>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-ink">{t.customerPhone}</span>
+              <input
+                type="tel"
+                name="customerPhone"
+                inputMode="tel"
+                maxLength={20}
+                autoComplete="tel"
+                value={customerPhone}
+                onChange={(event) => {
+                  setCustomerFailure(null)
+                  setCustomerPhone(event.target.value)
+                }}
+                className="input min-h-11"
+              />
+            </label>
+          </fieldset>
+        )}
+
         <div className="mt-4 flex items-center justify-between rounded-lg bg-mist px-3 py-3 text-[15px] font-bold">
           <span>{t.total}</span>
           <span className="whitespace-nowrap tabular-nums">{formatTaka(total)}</span>
         </div>
-        {failure && (
+        {activeFailure && (
           <p role="alert" className="mt-3 text-sm text-red-700">
-            {failureText(t, failure)}
+            {failureText(t, activeFailure)}
           </p>
         )}
         <button
           type="button"
-          onClick={onPlaceOrder}
+          onClick={submitOrder}
           disabled={!canOrder || placing || empty}
           className="btn-action mt-4 min-h-12 w-full justify-center"
         >

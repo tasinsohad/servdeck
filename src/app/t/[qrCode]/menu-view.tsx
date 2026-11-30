@@ -14,6 +14,7 @@ import { DishSheet } from './dish-sheet'
 import { useCustomerLang } from './lang-context'
 import { useCart } from './use-cart'
 import { usePlaceOrder } from './use-place-order'
+import { saveLastParcel } from '@/app/p/[code]/last-parcel-link'
 
 export type MenuViewProps = {
   menu: CustomerMenu
@@ -22,15 +23,18 @@ export type MenuViewProps = {
   /** Rendered inside the sticky top block, above the category tabs. */
   header: ReactNode
   banner?: ReactNode
+  topSlot?: ReactNode
+  mode?: 'table' | 'takeaway'
 }
 
 const ADDED_MS = 3000
 
-export function MenuView({ menu, lang: fallbackLang, qrCode, header, banner }: MenuViewProps) {
+export function MenuView({ menu, lang: fallbackLang, qrCode, header, banner, topSlot, mode = 'table' }: MenuViewProps) {
   const lang = useCustomerLang()?.lang ?? fallbackLang
   const t = dictionaries[lang]
   const router = useRouter()
-  const cart = useCart(qrCode, menu)
+  const cartKey = mode === 'takeaway' ? `counter:${qrCode}` : qrCode
+  const cart = useCart(cartKey, menu)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
   // iOS Safari does not focus buttons on tap, so remember what opened each dialog explicitly.
@@ -38,9 +42,15 @@ export function MenuView({ menu, lang: fallbackLang, qrCode, header, banner }: M
   // Bumped on every add; 0 = nothing to announce. Cleared again after 3 s.
   const [added, setAdded] = useState(0)
   const order = usePlaceOrder(qrCode, {
-    onPlaced: () => {
+    mode,
+    onPlaced: (outcome) => {
       cart.clear()
-      router.push(`/t/${qrCode}/table`)
+      if (mode === 'takeaway' && outcome.token && outcome.parcelNo !== undefined) {
+        saveLastParcel(qrCode, { parcelNo: outcome.parcelNo, token: outcome.token })
+        router.push(`/p/${qrCode}/${outcome.token}`)
+      } else {
+        router.push(`/t/${qrCode}/table`)
+      }
     },
     onStale: () => router.refresh(),
   })
@@ -109,6 +119,7 @@ export function MenuView({ menu, lang: fallbackLang, qrCode, header, banner }: M
             {t.pausedBanner}
           </p>
         ) : null)}
+      {topSlot}
       {cart.dropped > 0 && (
         <p role="status" className="mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {t.cartChanged}
@@ -213,6 +224,7 @@ export function MenuView({ menu, lang: fallbackLang, qrCode, header, banner }: M
           placing={order.placing}
           failure={order.failure}
           problems={order.problems}
+          mode={mode}
           onQty={(key, qty) => {
             order.reset()
             cart.setQty(key, qty)
@@ -221,7 +233,7 @@ export function MenuView({ menu, lang: fallbackLang, qrCode, header, banner }: M
             order.reset()
             cart.remove(key)
           }}
-          onPlaceOrder={() => void order.submit(cart.cart)}
+          onPlaceOrder={(customer) => void order.submit(cart.cart, customer)}
           onClose={() => {
             order.reset()
             setCartOpen(false)

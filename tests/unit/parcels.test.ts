@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { billForPrintSchema } from '@/lib/bill/schemas'
 import { billReceipt } from '@/lib/print/receipt'
-import { parcelState, sortParcels } from '@/lib/orders/parcels'
+import { parcelStage, parcelState, parseParcelSnapshot, sortParcels } from '@/lib/orders/parcels'
 import type { OpenTab, OrderStatus, TabOrder } from '@/lib/orders/schemas'
 
 function order(id: string, status: OrderStatus): TabOrder {
@@ -85,5 +85,17 @@ describe('a parcel receipt', () => {
     expect(texts).toContain('Parcel #7 · Rahim')
     expect(texts).not.toContain('Table P7')
     expect(billReceipt(data, 'bn').lines.some((line) => line.kind === 'text' && line.text === 'পার্সেল #7 · Rahim')).toBe(true)
+  })
+})
+
+describe('guest parcel stage', () => {
+  it('tracks waiting -> placed -> preparing -> ready -> collected', () => {
+    expect(parcelStage({ status: 'open', handedOverAt: null, orders: [order('a', 'pending_confirm')] })).toBe('waiting')
+    expect(parcelStage({ status: 'open', handedOverAt: null, orders: [order('a', 'placed')] })).toBe('placed')
+    expect(parcelStage({ status: 'open', handedOverAt: null, orders: [order('a', 'accepted')] })).toBe('preparing')
+    expect(parcelStage({ status: 'open', handedOverAt: null, orders: [order('a', 'ready')] })).toBe('ready')
+    expect(parcelStage({ status: 'closed', handedOverAt: '2026-12-04T09:00:00Z', orders: [order('a', 'served')] })).toBe('collected')
+    expect(parcelStage({ status: 'closed', handedOverAt: null, orders: [order('a', 'rejected')] })).toBe('rejected')
+    expect(parseParcelSnapshot(null)).toBeNull()
   })
 })

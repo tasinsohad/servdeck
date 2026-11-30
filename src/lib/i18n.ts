@@ -130,6 +130,25 @@ export type Dictionary = {
   orderUpdates: string
   roundNowStatus: (n: number, status: string) => string
   notAccepted: string
+  // Counter takeaway QR (/p/<code> and /p/<code>/<token>)
+  counterDetails: string
+  customerName: string
+  customerPhone: string
+  counterNameHint: string
+  invalidCustomerName: string
+  invalidCustomerPhone: string
+  parcelTitle: (no: number) => string
+  parcelStagePlaced: string
+  parcelStagePreparing: string
+  parcelStageReady: string
+  parcelStageCollected: string
+  parcelPaid: string
+  parcelPayAtCounter: string
+  orderAnotherParcel: string
+  lastParcelLink: (no: number) => string
+  parcelNotFound: string
+  parcelNotFoundHint: string
+  parcelRefreshHint: string
 }
 
 const en: Dictionary = {
@@ -228,6 +247,24 @@ const en: Dictionary = {
   orderUpdates: 'Order updates',
   roundNowStatus: (n, status) => `Round ${n}: ${status}`,
   notAccepted: 'Not accepted',
+  counterDetails: 'Your details',
+  customerName: 'Your name',
+  customerPhone: 'Phone (optional)',
+  counterNameHint: 'So we can call out your parcel.',
+  invalidCustomerName: 'Enter your name (up to 60 characters)',
+  invalidCustomerPhone: 'Enter a phone number of 6 to 20 digits, or leave it empty',
+  parcelTitle: (no) => `Parcel #${no}`,
+  parcelStagePlaced: 'Sent to the kitchen',
+  parcelStagePreparing: 'Preparing',
+  parcelStageReady: 'Ready — collect at the counter',
+  parcelStageCollected: 'Collected — thank you!',
+  parcelPaid: 'Paid',
+  parcelPayAtCounter: 'Pay at the counter',
+  orderAnotherParcel: 'Order another parcel',
+  lastParcelLink: (no) => `Track Parcel #${no}`,
+  parcelNotFound: 'Parcel not found',
+  parcelNotFoundHint: 'Scan the takeaway QR at the counter to start a new order.',
+  parcelRefreshHint: 'Updates automatically.',
 }
 
 const bn: Dictionary = {
@@ -326,6 +363,24 @@ const bn: Dictionary = {
   orderUpdates: 'অর্ডারের আপডেট',
   roundNowStatus: (n, status) => `রাউন্ড ${n}: ${status}`,
   notAccepted: 'গ্রহণ করা হয়নি',
+  counterDetails: 'আপনার তথ্য',
+  customerName: 'আপনার নাম',
+  customerPhone: 'ফোন (ঐচ্ছিক)',
+  counterNameHint: 'যাতে আমরা আপনার পার্সেল ডাকতে পারি।',
+  invalidCustomerName: 'আপনার নাম লিখুন (সর্বোচ্চ 60 অক্ষর)',
+  invalidCustomerPhone: '6 থেকে 20 অঙ্কের ফোন নম্বর লিখুন, অথবা খালি রাখুন',
+  parcelTitle: (no) => `পার্সেল #${no}`,
+  parcelStagePlaced: 'কিচেনে পাঠানো হয়েছে',
+  parcelStagePreparing: 'তৈরি হচ্ছে',
+  parcelStageReady: 'প্রস্তুত — কাউন্টার থেকে সংগ্রহ করুন',
+  parcelStageCollected: 'সংগ্রহ সম্পন্ন — ধন্যবাদ!',
+  parcelPaid: 'পরিশোধিত',
+  parcelPayAtCounter: 'কাউন্টারে পেমেন্ট করুন',
+  orderAnotherParcel: 'আরেকটি পার্সেল অর্ডার করুন',
+  lastParcelLink: (no) => `পার্সেল #${no} দেখুন`,
+  parcelNotFound: 'পার্সেলটি খুঁজে পাওয়া যায়নি',
+  parcelNotFoundHint: 'নতুন অর্ডার করতে কাউন্টারের টেকঅ্যাওয়ে QR স্ক্যান করুন।',
+  parcelRefreshHint: 'স্বয়ংক্রিয়ভাবে আপডেট হয়।',
 }
 
 export const dictionaries: Record<Lang, Dictionary> = { en, bn }
