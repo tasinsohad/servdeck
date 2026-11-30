@@ -2,12 +2,13 @@
 
 import { fail, parseId } from '@/lib/actions'
 import { requireStaff } from '@/lib/auth/staff'
+import { staffText } from '@/lib/i18n/staff'
 import { renderCard } from '@/lib/qr/card'
 import { cardInput } from '@/lib/qr/card-input'
 import { cardFileName } from '@/lib/qr/download'
 import { loadQrSettings, logoDataUri } from '@/lib/qr/settings-server'
 import { showsPoweredBy } from '@/lib/qr/style'
-import { tableUrl } from '@/lib/site'
+import { counterUrl, tableUrl } from '@/lib/site'
 import { requestSiteUrl } from '@/lib/site-server'
 import { createClient } from '@/lib/supabase/server'
 
@@ -47,5 +48,18 @@ export async function loadCardFile(tableId: string): Promise<CardFile> {
     return await cardFile(staff, tableUrl(data.qr_code, await requestSiteUrl()), data.label)
   } catch (cause) {
     return { ok: false, error: fail('render card', cause as { message: string }) }
+  }
+}
+
+/** Part 3's counter (takeaway) QR card for Download PNG / SVG (managers). */
+export async function loadCounterCardFile(): Promise<CardFile> {
+  const staff = await requireStaff(['manager'])
+  try {
+    const settings = await loadQrSettings(staff.restaurantId)
+    if (!settings.counterCode) return { ok: false, error: 'Takeaway QR not found' }
+    const label = staffText('en').tables.qr.counterLabel
+    return await cardFile(staff, counterUrl(settings.counterCode, await requestSiteUrl()), label)
+  } catch (cause) {
+    return { ok: false, error: fail('render counter card', cause as { message: string }) }
   }
 }

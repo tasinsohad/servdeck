@@ -54,7 +54,7 @@ vi.mock('@/lib/qr/settings-server', async () => {
 })
 
 import { resetQrStyle, saveQrStyle } from '@/app/app/tables/qr/actions'
-import { loadCardFile } from '@/app/app/tables/card-actions'
+import { loadCardFile, loadCounterCardFile } from '@/app/app/tables/card-actions'
 import { DEFAULT_QR_STYLE, QR_STYLE_ERRORS } from '@/lib/qr/style'
 
 function form(value: unknown): FormData {
@@ -133,5 +133,20 @@ describe('loadCardFile', () => {
     expect(await loadCardFile('not-a-uuid')).toEqual({ ok: false, error: 'Table not found' })
     state.table = null
     expect(await loadCardFile(TABLE)).toEqual({ ok: false, error: 'Table not found' })
+  })
+})
+
+describe('loadCounterCardFile', () => {
+  it('returns the takeaway card with the same design', async () => {
+    state.counterCode = 'c0dec0dec0dec0dec0dec0dec0dec0de'
+    const file = await loadCounterCardFile()
+    expect(file.ok).toBe(true)
+    if (!file.ok) return
+    expect(file.fileName).toBe('qr-Takeaway')
+    expect(file.svg).toContain('https://servdeck.app/p/c0dec0dec0dec0dec0dec0dec0dec0de')
+    expect(file.svg).toContain('>Takeaway<')
+  })
+  it('says so when the restaurant has no takeaway QR', async () => {
+    expect(await loadCounterCardFile()).toEqual({ ok: false, error: 'Takeaway QR not found' })
   })
 })

@@ -9,7 +9,7 @@ import { cardInput } from '@/lib/qr/card-input'
 import { PAGE_RULE, PRINT_LAYOUTS, layoutGrid, paginate, parseLayout } from '@/lib/qr/layouts'
 import { loadQrSettings } from '@/lib/qr/settings-server'
 import { showsPoweredBy } from '@/lib/qr/style'
-import { tableUrl } from '@/lib/site'
+import { counterUrl, tableUrl } from '@/lib/site'
 import { requestSiteUrl } from '@/lib/site-server'
 import { createClient } from '@/lib/supabase/server'
 import { sortByLabel } from '@/lib/tables'
@@ -38,8 +38,26 @@ export default async function PrintQrCodesPage({ searchParams }: { searchParams:
       poweredBy,
     ),
   }))
+  const counterCard = settings.counterCode
+    ? [
+        {
+          id: 'counter',
+          ...renderCard(
+            cardInput({
+              url: counterUrl(settings.counterCode, base),
+              label: staffText('en').tables.qr.counterLabel,
+              restaurantName: settings.restaurantName,
+              logoHref,
+              lang: staff.lang,
+            }),
+            settings.style,
+            poweredBy,
+          ),
+        },
+      ]
+    : []
   const grid = layoutGrid(layout)
-  const pages = paginate(cards, layout)
+  const pages = paginate([...counterCard, ...cards], layout)
 
   return (
     <div>

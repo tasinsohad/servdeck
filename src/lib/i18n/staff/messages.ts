@@ -71,6 +71,7 @@ const BN: Record<string, string> = {
   'Enter a headline or choose another option': 'একটি শিরোনাম লিখুন অথবা অন্য অপশন বেছে নিন',
   'Keep each line under 80 characters': 'প্রতিটি লাইন 80 অক্ষরের মধ্যে রাখুন',
   'Your plan keeps “Powered by Servdeck” on the cards': 'আপনার প্ল্যানে কার্ডে “Powered by Servdeck” থাকে',
+  'Takeaway QR not found': 'টেকঅ্যাওয়ে QR খুঁজে পাওয়া যায়নি',
   'Another table already uses that label': 'অন্য একটি টেবিলে এই নামটি আগেই ব্যবহার করা হয়েছে',
   'Your role can\'t do that.': 'আপনার রোলে এটি করার অনুমতি নেই।',
   "This restaurant's account is suspended. Ask the owner to contact Servdeck support.":

@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { PrinterIcon, QrIcon } from '@/components/icons'
 import { EmptyState, PageHeader } from '@/components/page-header'
-import { loadCachedCounterQr, loadCachedTables } from '@/lib/app/cached-setup'
+import { loadCachedTables } from '@/lib/app/cached-setup'
 import { requireStaff } from '@/lib/auth/staff'
 import { staffText } from '@/lib/i18n/staff'
 import { publicImageUrl } from '@/lib/images'
 import { renderQr } from '@/lib/qr/render'
 import { loadQrSettings } from '@/lib/qr/settings-server'
-import { tableUrl } from '@/lib/site'
+import { counterUrl, tableUrl } from '@/lib/site'
 import { requestSiteUrl } from '@/lib/site-server'
 import { AddTablesAction } from './add-tables-form'
 import { TableRow } from './table-row'
@@ -17,12 +17,18 @@ export default async function TablesPage() {
   const staff = await requireStaff(['manager'])
   const t = staffText(staff.lang)
   const base = await requestSiteUrl()
-  const [rows, settings, counter] = await Promise.all([
+  const [rows, settings] = await Promise.all([
     loadCachedTables(staff.restaurantId),
     loadQrSettings(staff.restaurantId),
-    loadCachedCounterQr(staff.restaurantId, base),
   ])
   const logoHref = settings.logoPath ? publicImageUrl(settings.logoPath) : null
+  const counter = settings.counterCode
+    ? {
+        code: settings.counterCode,
+        url: counterUrl(settings.counterCode, base),
+        svg: renderQr(counterUrl(settings.counterCode, base), settings.style, logoHref),
+      }
+    : null
   // Drawn per request with the saved design (cheap: one matrix per table), so a new design shows at once.
   const tables = rows.map((table) => {
     const url = tableUrl(table.qr_code, base)
@@ -52,7 +58,7 @@ export default async function TablesPage() {
           </>
         }
       />
-      <TakeawayQrCard lang={staff.lang} code={counter.code} url={counter.url} svg={counter.svg} />
+      {counter && <TakeawayQrCard lang={staff.lang} code={counter.code} url={counter.url} svg={counter.svg} />}
       {tables.length === 0 ? (
         <div className="card">
           <EmptyState icon={<QrIcon className="h-5 w-5" />} action={<AddTablesAction />}>
