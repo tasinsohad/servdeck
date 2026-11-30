@@ -44,4 +44,11 @@ export const tables: StaffText['tables'] = {
   addTablesLink: 'টেবিল যোগ করুন',
   cardScan: 'অর্ডার করতে স্ক্যান করুন',
   cardPoweredBy: 'powered by Servdeck',
+  takeawayQrTitle: 'টেকঅ্যাওয়ে QR',
+  takeawayQrHint: 'কাউন্টারের জন্য একটি কোড। প্রতিবার স্ক্যান করলে গ্রাহকের নামে একটি নতুন পার্সেল শুরু হয়।',
+  openTakeaway: 'টেকঅ্যাওয়ে পেজ খুলুন',
+  newTakeawayCode: 'নতুন কোড',
+  confirmNewTakeawayCode: 'নতুন টেকঅ্যাওয়ে QR কোড তৈরি করবেন? পুরনো প্রিন্ট করা কোডটি আর কাজ করবে না।',
+  cardTakeaway: 'টেকঅ্যাওয়ে',
+  cardScanTakeaway: 'পার্সেল অর্ডার করতে স্ক্যান করুন',
 }

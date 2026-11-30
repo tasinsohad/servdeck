@@ -6,6 +6,11 @@ export function tableUrl(qrCode: string, base: string = siteUrl()): string {
   return `${base.replace(/\/+$/, '')}/t/${qrCode}`
 }
 
+/** The takeaway counter's guest URL: each scan starts a new parcel. */
+export function counterUrl(code: string, base: string = siteUrl()): string {
+  return `${base.replace(/\/+$/, '')}/p/${code}`
+}
+
 // A host header value: a name or IPv4 address, or a bracketed IPv6 address, with an optional port.
 const PLAIN_HOST = /^(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?$/i
 

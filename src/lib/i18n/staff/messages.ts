@@ -92,6 +92,8 @@ const BN: Record<string, string> = {
   "This parcel is already paid, so its rounds can't be rejected.":
     'এই পার্সেলের পেমেন্ট আগেই হয়ে গেছে, তাই এর রাউন্ড ফিরিয়ে দেওয়া যাবে না।',
   'Only a manager can close a parcel without payment': 'শুধু একজন ম্যানেজার পেমেন্ট ছাড়া পার্সেল বন্ধ করতে পারেন',
+  'New takeaway code made. Print the new Takeaway QR card: the old one no longer works.':
+    'নতুন টেকঅ্যাওয়ে কোড তৈরি হয়েছে। নতুন টেকঅ্যাওয়ে QR কার্ড প্রিন্ট করুন: পুরনোটি আর কাজ করবে না।',
 
   // Notifications
   'Notifications are on for this phone.': 'এই ফোনে নোটিফিকেশন চালু আছে।',

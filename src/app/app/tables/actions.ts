@@ -98,3 +98,20 @@ export async function regenerateQrCode(tableId: string, _prev: FormState, _form:
   revalidatePath('/app/tables')
   return { message: `New code made for ${data[0].label}. Print its new QR card: the old one no longer works.` }
 }
+
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function regenerateTakeawayQr(_prev: FormState, _form: FormData): Promise<FormState> {
+  const staff = await requireStaff(['manager'])
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('restaurants')
+    .update({ takeaway_qr_code: newQrCode() })
+    .eq('id', staff.restaurantId)
+    .select('id')
+  if (error) return { error: fail('regenerate takeaway QR code', error) }
+  if (data.length === 0) return { error: fail('regenerate takeaway QR code', { message: 'no row updated' }) }
+  // The old code's cached counter menu goes too.
+  invalidateTag(CUSTOMER_MENU_TAG, STAFF_TABLES_TAG)
+  revalidatePath('/app/tables')
+  return { message: 'New takeaway code made. Print the new Takeaway QR card: the old one no longer works.' }
+}

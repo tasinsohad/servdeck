@@ -44,4 +44,12 @@ export const tables = {
   // The printed card is read by guests, so these stay in both languages whatever the staff language is.
   cardScan: 'Scan to order',
   cardPoweredBy: 'powered by Servdeck',
+  takeawayQrTitle: 'Takeaway QR',
+  takeawayQrHint: "One code for the counter. Every scan starts a new parcel in the guest's name.",
+  openTakeaway: 'Open the takeaway page',
+  newTakeawayCode: 'New code',
+  confirmNewTakeawayCode: 'Make a new takeaway QR code? The old printed code will stop working.',
+  // Printed on the counter card in both languages, like cardScan.
+  cardTakeaway: 'Takeaway',
+  cardScanTakeaway: 'Scan to order a parcel',
 }
