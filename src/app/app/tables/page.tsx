@@ -1,9 +1,13 @@
 import Link from 'next/link'
 import { PrinterIcon, QrIcon } from '@/components/icons'
 import { EmptyState, PageHeader } from '@/components/page-header'
-import { loadCachedCounterQr, loadCachedTablesWithQr } from '@/lib/app/cached-setup'
+import { loadCachedCounterQr, loadCachedTables } from '@/lib/app/cached-setup'
 import { requireStaff } from '@/lib/auth/staff'
 import { staffText } from '@/lib/i18n/staff'
+import { publicImageUrl } from '@/lib/images'
+import { renderQr } from '@/lib/qr/render'
+import { loadQrSettings } from '@/lib/qr/settings-server'
+import { tableUrl } from '@/lib/site'
 import { requestSiteUrl } from '@/lib/site-server'
 import { AddTablesAction } from './add-tables-form'
 import { TableRow } from './table-row'
@@ -13,10 +17,17 @@ export default async function TablesPage() {
   const staff = await requireStaff(['manager'])
   const t = staffText(staff.lang)
   const base = await requestSiteUrl()
-  const [tables, counter] = await Promise.all([
-    loadCachedTablesWithQr(staff.restaurantId, base),
+  const [rows, settings, counter] = await Promise.all([
+    loadCachedTables(staff.restaurantId),
+    loadQrSettings(staff.restaurantId),
     loadCachedCounterQr(staff.restaurantId, base),
   ])
+  const logoHref = settings.logoPath ? publicImageUrl(settings.logoPath) : null
+  // Drawn per request with the saved design (cheap: one matrix per table), so a new design shows at once.
+  const tables = rows.map((table) => {
+    const url = tableUrl(table.qr_code, base)
+    return { ...table, qr: { url, svg: renderQr(url, settings.style, logoHref) } }
+  })
 
   const active = tables.filter((table) => table.active).length
   return (
@@ -27,10 +38,16 @@ export default async function TablesPage() {
         description={t.tables.description(tables.length, active)}
         actions={
           <>
-            <Link href="/app/tables/print" className="btn-secondary min-h-10">
-              <PrinterIcon />
-              {t.tables.printQr}
+            <Link href="/app/tables/qr" className="btn-secondary min-h-10">
+              <QrIcon />
+              {t.tables.qrDesign}
             </Link>
+            {tables.length > 0 && (
+              <Link href="/app/tables/print" className="btn-secondary min-h-10">
+                <PrinterIcon />
+                {t.tables.printQr}
+              </Link>
+            )}
             <AddTablesAction />
           </>
         }

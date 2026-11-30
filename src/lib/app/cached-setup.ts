@@ -1,7 +1,7 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { STAFF_MENU_TAG, STAFF_SETTINGS_TAG, STAFF_TABLES_TAG, STAFF_TEAM_TAG } from '@/lib/cache'
-import { counterQr, tableQr } from '@/lib/site-server'
+import { counterQr } from '@/lib/site-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sortByLabel } from '@/lib/tables'
 
@@ -60,17 +60,17 @@ export const loadCachedKitchenDishes = unstable_cache(
   { tags: [STAFF_MENU_TAG], revalidate: 60 },
 )
 
-export const loadCachedTablesWithQr = unstable_cache(
-  async (restaurantId: string, base: string) => {
+export const loadCachedTables = unstable_cache(
+  async (restaurantId: string) => {
     const admin = createAdminClient()
     const { data, error } = await admin
       .from('tables')
       .select('id, label, qr_code, active')
       .eq('restaurant_id', restaurantId)
     if (error) throw error
-    return Promise.all(sortByLabel(data).map(async (table) => ({ ...table, qr: await tableQr(table.qr_code, base) })))
+    return sortByLabel(data)
   },
-  ['staff-tables'],
+  ['staff-tables-rows'],
   { tags: [STAFF_TABLES_TAG], revalidate: 60 },
 )
 
