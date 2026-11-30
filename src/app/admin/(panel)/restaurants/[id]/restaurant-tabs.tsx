@@ -4,6 +4,9 @@ const TABS = [
   { key: 'overview', label: 'Overview', suffix: '' },
   { key: 'subscription', label: 'Subscription', suffix: '/subscription' },
   { key: 'stats', label: 'Stats', suffix: '/stats' },
+  { key: 'activity', label: 'Activity', suffix: '/activity' },
+  { key: 'usage', label: 'Usage', suffix: '/usage' },
+  { key: 'people', label: 'People', suffix: '/people' },
 ] as const
 
 export type RestaurantTabKey = (typeof TABS)[number]['key']

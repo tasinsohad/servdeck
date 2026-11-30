@@ -1,5 +1,18 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import {
+  activityFeedSchema,
+  personActivitySchema,
+  personListSchema,
+  recordHistorySchema,
+  restaurantUsageSchema,
+  type ActivityFeed,
+  type ActivityQuery,
+  type PersonActivity,
+  type PersonRow,
+  type RecordHistory,
+  type RestaurantUsage,
+} from '@/lib/activity/schemas'
 import { auditRpcArgs, AUDIT_PAGE_SIZE, restaurantRpcArgs, RESTAURANTS_PAGE_SIZE, type AuditQuery, type RestaurantQuery } from './query'
 import {
   adminListSchema,
@@ -100,4 +113,70 @@ export async function loadCompareRestaurants(from: string, to: string): Promise<
   })
   if (error) throw error
   return compareListSchema.parse(data)
+}
+
+export async function loadActivityFeed(
+  query: ActivityQuery,
+  pageSize = 50,
+): Promise<ActivityFeed> {
+  const { data, error } = await createAdminClient().rpc('admin_activity_feed', {
+    p_restaurant_id: query.restaurant ?? undefined,
+    p_staff_id: query.staff ?? undefined,
+    p_action: query.action ?? undefined,
+    p_from: query.from ? `${query.from}T00:00:00+06:00` : undefined,
+    p_to: query.to ? `${query.to}T23:59:59+06:00` : undefined,
+    p_search: query.search || undefined,
+    p_page: query.page,
+    p_page_size: pageSize,
+  })
+  if (error) throw error
+  return activityFeedSchema.parse(data)
+}
+
+export async function loadRecordHistory(
+  restaurantId: string,
+  targetType: string,
+  targetId: string,
+): Promise<RecordHistory | null> {
+  const { data, error } = await createAdminClient().rpc('admin_record_history', {
+    p_restaurant_id: restaurantId,
+    p_target_type: targetType,
+    p_target_id: targetId,
+  })
+  if (error) throw error
+  return data === null ? null : recordHistorySchema.parse(data)
+}
+
+export async function loadRestaurantUsage(
+  restaurantId: string,
+  from: string,
+  to: string,
+): Promise<RestaurantUsage | null> {
+  const { data, error } = await createAdminClient().rpc('admin_restaurant_usage', {
+    p_restaurant_id: restaurantId,
+    p_from: from,
+    p_to: to,
+  })
+  if (error) throw error
+  return data === null ? null : restaurantUsageSchema.parse(data)
+}
+
+export async function loadRestaurantPeople(restaurantId: string): Promise<PersonRow[]> {
+  const { data, error } = await createAdminClient().rpc('admin_restaurant_people', {
+    p_restaurant_id: restaurantId,
+  })
+  if (error) throw error
+  return personListSchema.parse(data ?? [])
+}
+
+export async function loadPersonActivity(
+  restaurantId: string,
+  staffId: string,
+): Promise<PersonActivity | null> {
+  const { data, error } = await createAdminClient().rpc('admin_person_activity', {
+    p_restaurant_id: restaurantId,
+    p_staff_id: staffId,
+  })
+  if (error) throw error
+  return data === null ? null : personActivitySchema.parse(data)
 }

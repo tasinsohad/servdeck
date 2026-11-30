@@ -46,13 +46,35 @@ describe('sortCompareRows', () => {
 
 describe('appUseRows', () => {
   it('formats wait time cleanly and handles null', () => {
-    expect(appUseRows({ daysActive: 3, helpCalls: 2, avgReceiveSeconds: 90, aiImports: 1, activeStaff: 4, lastOrderAt: null })).toEqual([
+    expect(
+      appUseRows({
+        daysActive: 3,
+        helpCalls: 2,
+        avgReceiveSeconds: 90,
+        aiImports: 1,
+        activeStaff: 4,
+        lastOrderAt: null,
+        staffSignIns: 5,
+        guestVisits: 20,
+        guestOrders: 12,
+        prints: 8,
+        printFailures: 1,
+        errors: 0,
+        lastActivityAt: null,
+      }),
+    ).toEqual([
       { label: 'Days active', value: '3' },
       { label: 'Active staff', value: '4' },
+      { label: 'Staff sign-ins', value: '5' },
+      { label: 'Guest visits', value: '20' },
+      { label: 'Guest orders', value: '12' },
       { label: 'Help calls', value: '2' },
       { label: 'Average time to receive call', value: '1m 30s' },
+      { label: 'Prints', value: '8 (1 failed)' },
+      { label: 'Errors logged', value: '0' },
       { label: 'AI menu imports', value: '1' },
       { label: 'Last order', value: '—' },
+      { label: 'Last activity', value: '—' },
     ])
   })
 })

@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChartIcon, ShieldIcon, SlidersIcon, StoreIcon } from '@/components/icons'
+import { ChartIcon, ScrollTextIcon, ShieldIcon, SlidersIcon, StoreIcon } from '@/components/icons'
 
 const ITEMS = [
   { href: '/admin', label: 'Overview', Icon: ChartIcon },
   { href: '/admin/restaurants', label: 'Restaurants', Icon: StoreIcon },
+  { href: '/admin/activity', label: 'Activity', Icon: ScrollTextIcon },
   { href: '/admin/audit', label: 'Audit log', Icon: ShieldIcon },
   { href: '/admin/settings', label: 'Settings', Icon: SlidersIcon },
 ] as const

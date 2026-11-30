@@ -84,6 +84,13 @@ export const appUseSchema = z.object({
   aiImports: count,
   activeStaff: count,
   lastOrderAt: optText,
+  staffSignIns: count.optional().default(0),
+  guestVisits: count.optional().default(0),
+  guestOrders: count.optional().default(0),
+  prints: count.optional().default(0),
+  printFailures: count.optional().default(0),
+  errors: count.optional().default(0),
+  lastActivityAt: optText.optional().default(null),
 })
 export type AppUse = z.infer<typeof appUseSchema>
 
