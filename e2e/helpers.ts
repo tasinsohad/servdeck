@@ -58,6 +58,7 @@ export async function rowAction(page: Page, scope: Page | Locator, name: string,
 /** Opens the "⋯" menu of a row and returns its list (the items are hidden again once it closes). */
 export async function openRowMenu(scope: Page | Locator, name: string) {
   const trigger = scope.getByRole('button', { name: `More actions for ${name}`, exact: true })
+  await trigger.scrollIntoViewIfNeeded()
   await trigger.click()
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   return scope.getByRole('group', { name: `More actions for ${name}`, exact: true })

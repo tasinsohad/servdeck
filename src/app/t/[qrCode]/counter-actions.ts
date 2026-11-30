@@ -12,7 +12,7 @@ import { notifyPendingOrder } from '@/lib/push/notify'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
-export const COUNTER_DEVICE_COOKIE = 'servdeck_counter_device'
+const COUNTER_DEVICE_COOKIE = 'servdeck_counter_device'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 const PHONE_PATTERN = /^[0-9+ -]{6,20}$/
 

@@ -109,6 +109,14 @@ fails when a staff screen has English written into it. Have a native speaker rev
 - The formula, in integer poisha with half-up rounding: subtotal − discount = base; service = base × service rate; VAT on top = (base + service) × VAT rate, or VAT included = total × rate ÷ (1 + rate); total = base + service (+ VAT on top). The same maths runs in TypeScript (`src/lib/bill/compute.ts`) and SQL (`public.bill_figures`).
 - Existing and new databases need `npm run db:push` for migrations `20261203000100`–`20261203000130` before the bill works in production.
 
+## Waiter orders, takeaway & kitchen tickets
+
+- **Waiter-entered table orders**: on **Live tables**, every active table (including **Free tables**) has **Take order**. Waiters and managers pick dishes with options and notes; `place_staff_order` computes prices on the server from dish/option IDs and sends rounds straight to the kitchen (with `placed_by` recorded). Guests scanning that table later join the same open tab.
+- **Takeaway (parcels)**: **New takeaway** on Live tables or a guest scan of the restaurant's **Takeaway QR** (`/p/<code>`, printed with table QR cards and regenerable on **Tables**) opens a `kind = 'takeaway'` session numbered per Asia/Dhaka day (`P1`, `P2`, …). Guests track their parcel at `/p/<code>/<token>`. A parcel can be paid before or after it is marked ready and closes once paid and **Handed over**; unpaid parcels older than 12 hours are closed automatically by the `servdeck-close-stale-parcels` `pg_cron` job (`close_stale_parcels()`).
+- **Kitchen tickets**: every ticket on `/app/kitchen` has **Print ticket** for on-demand reprints. Turning on **This device prints kitchen tickets** makes that browser claim and print each new or preparing order (last 30 minutes, oldest first) exactly once across all stations via `claim_kitchen_ticket`.
+  - **Bluetooth station (recommended on Android)**: pair the receipt printer once in **Printer on this device**.
+  - **Silent browser printing on a PC**: start Chrome with `--kiosk-printing` (`google-chrome --kiosk-printing https://your-host/app/kitchen`) after selecting your receipt printer as the system default so kitchen tickets print without confirmation dialogs.
+
 ## Installing the staff app (PWA)
 
 - `/manifest.webmanifest` and `public/sw.js` make `/app` installable. Waiters open **Live tables**, follow **Phone setup** to add Servdeck to the home screen, then tap **Enable notifications**. App icons are drawn by `node scripts/make-icons.mjs`.
