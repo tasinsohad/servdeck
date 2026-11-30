@@ -43,10 +43,13 @@ export async function notifyDesktop(
     if ('serviceWorker' in navigator) {
       const registration = await navigator.serviceWorker.getRegistration('/').catch(() => undefined)
       if (registration?.active && typeof registration.showNotification === 'function') {
-        const swOptions: NotificationOptions & { renotify?: boolean } = {
+        const isCall = tag.startsWith('help-')
+        const swOptions: NotificationOptions & { renotify?: boolean; vibrate?: number[] } = {
           body,
           tag,
           renotify: true,
+          requireInteraction: isCall,
+          vibrate: isCall ? [500, 200, 500, 200, 500] : [200, 100, 200],
           icon: '/icon-192.png',
           badge: '/icon-192.png',
           data: { url },

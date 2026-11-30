@@ -85,4 +85,9 @@ export const live: StaffText['live'] = {
   enableAlerts: 'অ্যালার্ট চালু করুন',
   kitchenAlertsBody: 'নতুন অর্ডার এলে এই স্ক্রিনে অ্যালার্ট আসবে।',
   onShift: 'ডিউটিতে',
+  incomingCall: 'কল আসছে',
+  pickUpCall: 'রিসিভ করুন',
+  silenceRing: 'নীরব করুন',
+  tapToRing: 'রিং শুনতে ট্যাপ করুন',
+  moreWaitingCalls: (n: number) => `আরও ${n}টি অপেক্ষায়`,
 }

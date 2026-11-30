@@ -89,6 +89,27 @@ test('a customer calls a waiter; the waiter takes the call and finishes it', asy
   await expect(status).toHaveText('', { timeout: 15_000 })
 })
 
+test('a waiter on /app hears/sees an incoming call ring banner and picks it up', async ({ page }) => {
+  await waiter.goto('/app')
+  const ringer = waiter.getByRole('region', { name: 'Incoming call' })
+  // Silence any lingering call from the first test so the new call rings on top.
+  if (await ringer.isVisible()) {
+    await ringer.getByRole('button', { name: 'Silence', exact: true }).click()
+    await expect(ringer).toBeHidden()
+  }
+
+  await page.goto(tables[2])
+  await callHelp(page, 'Water')
+  const status = page.getByRole('status', { name: 'Help requests' })
+  await expect(status).toHaveText('Water: Waiter notified')
+
+  await expect(ringer).toBeVisible({ timeout: 15_000 })
+  await expect(ringer).toContainText('Table T3: Wants water')
+  await ringer.getByRole('button', { name: 'Pick up', exact: true }).click()
+  await expect(ringer).toBeHidden()
+  await expect(status).toHaveText('Water: On the way', { timeout: 15_000 })
+})
+
 test('waiters see how to install the app and turn on notifications; the app files are served', async () => {
   // Headless Chromium reports notifications as denied (and ignores grantPermissions), which would show the
   // "blocked" text instead of the button. Present the undecided state a real phone has; the button is never

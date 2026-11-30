@@ -91,4 +91,9 @@ export const live = {
   enableAlerts: 'Enable alerts',
   kitchenAlertsBody: 'New orders will alert this screen automatically.',
   onShift: 'On shift',
+  incomingCall: 'Incoming call',
+  pickUpCall: 'Pick up',
+  silenceRing: 'Silence',
+  tapToRing: 'Tap to play ring',
+  moreWaitingCalls: (n: number) => `+${n} more waiting`,
 }

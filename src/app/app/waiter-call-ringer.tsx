@@ -1,0 +1,194 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { BellIcon, CheckIcon } from '@/components/icons'
+import { useT } from '@/components/staff-text'
+import { parseStaffCalls, type StaffCall } from '@/lib/help/schemas'
+import { sortStaffCalls } from '@/lib/help/status'
+import { notifyDesktop } from '@/lib/push/desktop-alerts'
+import { claimHelpCall } from './help/actions'
+import { usePhoneRing } from './use-chime'
+
+const FALLBACK_POLL_MS = 15_000
+
+/**
+ * Watches incoming help calls across every staff screen for waiters, ringing like an incoming phone call
+ * (dual-tone ringtone + vibration + floating "Pick up" card) until the waiter picks it up or silences it.
+ */
+export function WaiterCallRinger({
+  restaurantId,
+  initialCalls,
+}: {
+  restaurantId: string
+  initialCalls: StaffCall[]
+}) {
+  const t = useT()
+  const router = useRouter()
+  const [calls, setCalls] = useState<StaffCall[]>(initialCalls)
+  const [prevInitial, setPrevInitial] = useState<StaffCall[]>(initialCalls)
+  const [silencedKeys, setSilencedKeys] = useState<Set<string>>(() => new Set())
+  const [claimingId, setClaimingId] = useState<string | null>(null)
+  const [, startTransition] = useTransition()
+  const notifiedKeys = useRef<Set<string>>(new Set())
+
+  if (prevInitial !== initialCalls) {
+    setPrevInitial(initialCalls)
+    setCalls(initialCalls)
+  }
+
+  const fetchLatest = useCallback(async () => {
+    try {
+      const { createBrowserSupabase } = await import('@/lib/supabase/browser')
+      const supabase = createBrowserSupabase()
+      const { data, error } = await supabase.rpc('get_active_help_calls', { p_restaurant_id: restaurantId })
+      if (!error && data !== null) {
+        setCalls(parseStaffCalls(data))
+      }
+    } catch {
+      // Transient offline state; next poll or Realtime event retries.
+    }
+  }, [restaurantId])
+
+  useEffect(() => {
+    let cancelled = false
+    let cleanup: (() => void) | undefined
+
+    void import('@/lib/supabase/browser')
+      .then(({ createBrowserSupabase }) => {
+        if (cancelled) return
+        const supabase = createBrowserSupabase()
+        const topic = `waiter-ringer:${restaurantId}:${Math.random().toString(36).slice(2)}`
+        const channel = supabase
+          .channel(topic)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'help_calls', filter: `restaurant_id=eq.${restaurantId}` },
+            () => {
+              void fetchLatest()
+            },
+          )
+          .subscribe()
+        cleanup = () => {
+          void supabase.removeChannel(channel)
+        }
+      })
+      .catch(() => undefined)
+
+    const timer = window.setInterval(() => {
+      void fetchLatest()
+    }, FALLBACK_POLL_MS)
+
+    const onFocus = () => void fetchLatest()
+    window.addEventListener('focus', onFocus)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      window.removeEventListener('focus', onFocus)
+      cleanup?.()
+    }
+  }, [restaurantId, fetchLatest])
+
+  const openCalls = useMemo(
+    () => sortStaffCalls(calls.filter((call) => call.status === 'open')),
+    [calls],
+  )
+  const ringingCalls = useMemo(
+    () => openCalls.filter((call) => !silencedKeys.has(`${call.id}:${call.escalationCount}`)),
+    [openCalls, silencedKeys],
+  )
+  const topCall = ringingCalls[0] ?? null
+
+  const { blocked, unlockAndRing } = usePhoneRing(topCall !== null)
+
+  // Fire an OS notification for newly arriving or newly escalated calls.
+  useEffect(() => {
+    for (const call of ringingCalls) {
+      const key = `${call.id}:${call.escalationCount}`
+      if (notifiedKeys.current.has(key)) continue
+      notifiedKeys.current.add(key)
+      const escalated = call.escalationCount > 0
+      void notifyDesktop(
+        {
+          title: escalated
+            ? t.live.stillWaitingTitle(call.tableLabel)
+            : t.live.callLabel(call.tableLabel, t.common.helpTypes[call.type]),
+          body: escalated ? t.live.stillWaitingBody(t.common.helpTypes[call.type]) : t.live.openLiveToRespond,
+          tag: `help-${call.id}`,
+          url: '/app/live',
+        },
+        { dedupe: false },
+      )
+    }
+  }, [ringingCalls, t])
+
+  if (!topCall) return null
+
+  function pickUp(call: StaffCall) {
+    setClaimingId(call.id)
+    setCalls((prev) => prev.map((item) => (item.id === call.id ? { ...item, status: 'claimed' } : item)))
+    startTransition(async () => {
+      await claimHelpCall(call.id, {}, new FormData())
+      setClaimingId(null)
+      await fetchLatest()
+      router.refresh()
+    })
+  }
+
+  function silenceAll() {
+    setSilencedKeys((prev) => {
+      const next = new Set(prev)
+      for (const call of ringingCalls) next.add(`${call.id}:${call.escalationCount}`)
+      return next
+    })
+  }
+
+  return (
+    <aside
+      role="region"
+      aria-label={t.live.incomingCall}
+      aria-live="assertive"
+      className="fixed right-4 bottom-20 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border-2 border-emerald-600 bg-white p-4 shadow-xl ring-4 ring-emerald-500/20 print:hidden lg:bottom-6"
+    >
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 animate-bounce place-items-center rounded-full bg-emerald-600 text-white">
+          <BellIcon className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            {t.live.incomingCall}
+          </p>
+          <p className="mt-0.5 text-base font-bold text-ink">
+            {t.live.callLabel(topCall.tableLabel, t.common.helpTypes[topCall.type])}
+          </p>
+          {ringingCalls.length > 1 && (
+            <p className="mt-0.5 text-xs text-neutral-600">
+              {t.live.moreWaitingCalls(ringingCalls.length - 1)}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => pickUp(topCall)}
+          disabled={claimingId === topCall.id}
+          className="btn-action flex-1 justify-center"
+        >
+          <CheckIcon className="h-4 w-4" />
+          {t.live.pickUpCall}
+        </button>
+        {blocked && (
+          <button type="button" onClick={unlockAndRing} className="btn-secondary">
+            {t.live.tapToRing}
+          </button>
+        )}
+        <button type="button" onClick={silenceAll} className="btn-secondary">
+          {t.live.silenceRing}
+        </button>
+      </div>
+    </aside>
+  )
+}

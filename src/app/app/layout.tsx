@@ -8,7 +8,10 @@ import { loadPublicSettings } from '@/lib/settings-server'
 import { publicImageUrl } from '@/lib/images'
 import { StaffTextProvider } from '@/components/staff-text'
 import { ActivityTracker } from '@/components/activity-tracker'
+import { loadActiveCalls } from '@/lib/help/load'
+import { createClient } from '@/lib/supabase/server'
 import { staffText } from '@/lib/i18n/staff'
+import { WaiterCallRinger } from './waiter-call-ringer'
 import { AnnouncementBanner } from './announcement-banner'
 import { SubscriptionBanner } from './subscription-banner'
 import { signOut } from './actions'
@@ -52,6 +55,10 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const isManager = staff.role === 'manager'
   const cooks = staff.role === 'kitchen' || isManager
   const serves = staff.role === 'waiter' || isManager
+  const initialCalls =
+    staff.role === 'waiter' && staff.restaurantStatus === 'active'
+      ? await loadActiveCalls(await createClient(), staff.restaurantId).catch(() => [])
+      : []
   const navItems: NavKey[] = [
     'home',
     ...(cooks ? (['kitchen'] as const) : []),
@@ -110,6 +117,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       </header>
       <main className="px-4 py-6 max-lg:pb-24 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
         <ActivityTracker restaurantId={staff.restaurantId} actor="staff" />
+        {staff.role === 'waiter' && (
+          <WaiterCallRinger restaurantId={staff.restaurantId} initialCalls={initialCalls} />
+        )}
         <AnnouncementBanner text={settings.banner} />
         <SubscriptionBanner
           lang={staff.lang}

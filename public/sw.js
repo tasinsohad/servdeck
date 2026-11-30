@@ -21,11 +21,14 @@ self.addEventListener('push', (event) => {
   const title = typeof data.title === 'string' && data.title ? data.title : 'Servdeck'
   const tag = typeof data.tag === 'string' && data.tag ? data.tag : undefined
   const url = typeof data.url === 'string' && data.url.startsWith('/app') ? data.url : '/app/live'
+  const isCall = Boolean(tag && tag.startsWith('help-'))
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === 'string' ? data.body : '',
       tag,
       renotify: Boolean(tag), // a replaced notification alerts again
+      requireInteraction: isCall,
+      vibrate: isCall ? [500, 200, 500, 200, 500] : [200, 100, 200],
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       data: { url },

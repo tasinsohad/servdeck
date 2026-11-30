@@ -46,7 +46,10 @@ function reduceCalls(state: OptimisticCall[], action: CallOptimisticAction): Opt
 export function HelpCallsPanel({ calls, staffId, isManager, onShift, orderAlerts = [] }: Props) {
   const t = useT()
   const now = useNow(15_000)
-  const alertKeys = [...callChimeKeys(calls), ...orderAlerts.map((alert) => alert.key)]
+  const alertKeys = [
+    ...(isManager ? callChimeKeys(calls) : []),
+    ...orderAlerts.map((alert) => alert.key),
+  ]
   const chime = useArrivalChime(alertKeys, (freshKeys) => {
     for (const key of freshKeys) {
       const orderAlert = orderAlerts.find((alert) => alert.key === key)
