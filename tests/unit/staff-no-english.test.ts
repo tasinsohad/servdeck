@@ -96,6 +96,7 @@ const GUARDED: string[] = [
   'src/app/app/tables/loading.tsx',
   'src/app/app/tables/add-tables-form.tsx',
   'src/app/app/tables/table-row.tsx',
+  'src/app/app/tables/card-download.tsx',
   'src/app/app/tables/takeaway-qr-card.tsx',
   'src/app/app/tables/regenerate-takeaway-qr.tsx',
   'src/app/app/tables/print/page.tsx',

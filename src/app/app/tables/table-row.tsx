@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState, useEffect, useRef } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { renameTable, setTableActive, regenerateQrCode } from './actions'
+import { CardDownload } from './card-download'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { CreateTrigger, DialogBody, DialogFooter, FormDialog, focusFirstField, useDialogTrigger } from '@/components/form-dialog'
 import { MenuDivider, OverflowMenu, menuItemClass, menuItemDangerClass } from '@/components/overflow-menu'
@@ -29,6 +30,7 @@ export function TableRow({ table }: { table: TableRowData }) {
     regenerateQrCode.bind(null, table.id),
     {},
   )
+  const [downloadState, setDownloadState] = useState<FormState>({})
   const toggleLabel = table.active ? t.tables.disable : t.tables.enable
 
   return (
@@ -60,6 +62,8 @@ export function TableRow({ table }: { table: TableRowData }) {
         <div className="flex items-center justify-end gap-2">
           <CreateTrigger label={t.tables.edit} ariaLabel={t.tables.editAria(table.label)} variant="secondary" onOpen={edit.show} />
           <OverflowMenu label={t.tables.moreFor(table.label)}>
+            <CardDownload tableId={table.id} label={table.label} onResult={setDownloadState} />
+            <MenuDivider />
             <form action={toggleAction}>
               <button disabled={toggling} className={menuItemClass} aria-label={t.tables.toggleAria(toggleLabel, table.label)}>{toggleLabel}</button>
             </form>
@@ -85,6 +89,7 @@ export function TableRow({ table }: { table: TableRowData }) {
         <div className="text-right">
           <FormMessage state={toggleState} />
           <FormMessage state={codeState} />
+          <FormMessage state={downloadState} />
         </div>
       </td>
     </tr>

@@ -54,6 +54,7 @@ vi.mock('@/lib/qr/settings-server', async () => {
 })
 
 import { resetQrStyle, saveQrStyle } from '@/app/app/tables/qr/actions'
+import { loadCardFile } from '@/app/app/tables/card-actions'
 import { DEFAULT_QR_STYLE, QR_STYLE_ERRORS } from '@/lib/qr/style'
 
 function form(value: unknown): FormData {
@@ -112,5 +113,25 @@ describe('resetQrStyle', () => {
       fn: 'save_qr_style',
       args: { p_restaurant_id: '0b0b0b0b-0000-4000-8000-000000000001', p_style: null },
     })
+  })
+})
+
+describe('loadCardFile', () => {
+  const TABLE = '7c0b2a52-6b1e-4c1a-9f3e-2b8c5d7e9a10'
+  it('returns the table\'s card with the saved design and a safe file name', async () => {
+    state.table = { label: 'Roof 2', qr_code: 'abc123' }
+    const file = await loadCardFile(TABLE)
+    expect(file.ok).toBe(true)
+    if (!file.ok) return
+    expect(file.fileName).toBe('qr-Roof-2')
+    expect(file.svg).toContain('https://servdeck.app/t/abc123')
+    expect(file.svg).toContain('Dhaka Grill')
+    expect(file.svg).toContain('powered by Servdeck')
+    expect(file.widthMm).toBe(90)
+  })
+  it('refuses an unknown or malformed table', async () => {
+    expect(await loadCardFile('not-a-uuid')).toEqual({ ok: false, error: 'Table not found' })
+    state.table = null
+    expect(await loadCardFile(TABLE)).toEqual({ ok: false, error: 'Table not found' })
   })
 })
