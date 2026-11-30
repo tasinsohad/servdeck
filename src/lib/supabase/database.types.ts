@@ -1204,6 +1204,7 @@ export type Database = {
           ordering_paused: boolean;
           plan: Database["public"]["Enums"]["restaurant_plan"];
           qr_branding_removable: boolean;
+          qr_style: Json | null;
           service_enabled: boolean;
           service_rate_bp: number;
           slug: string;
@@ -1242,6 +1243,7 @@ export type Database = {
           ordering_paused?: boolean;
           plan?: Database["public"]["Enums"]["restaurant_plan"];
           qr_branding_removable?: boolean;
+          qr_style?: Json | null;
           service_enabled?: boolean;
           service_rate_bp?: number;
           slug: string;
@@ -1279,6 +1281,7 @@ export type Database = {
           ordering_paused?: boolean;
           plan?: Database["public"]["Enums"]["restaurant_plan"];
           qr_branding_removable?: boolean;
+          qr_style?: Json | null;
           service_enabled?: boolean;
           service_rate_bp?: number;
           slug?: string;
@@ -2468,6 +2471,10 @@ export type Database = {
       };
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
+        Returns: undefined;
+      };
+      save_qr_style: {
+        Args: { p_restaurant_id: string; p_style: Json };
         Returns: undefined;
       };
       set_bill_discount: {
