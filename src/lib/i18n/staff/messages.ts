@@ -60,6 +60,17 @@ const BN: Record<string, string> = {
   'Order not found. It may have been removed.': 'অর্ডার খুঁজে পাওয়া যায়নি। হয়তো এটি সরিয়ে ফেলা হয়েছে।',
   'Table not found. It may already be closed.': 'টেবিল খুঁজে পাওয়া যায়নি। হয়তো এটি আগেই বন্ধ হয়ে গেছে।',
   'Table not found': 'টেবিল খুঁজে পাওয়া যায়নি',
+  // QR design (part 10)
+  'QR design saved': 'QR ডিজাইন সেভ হয়েছে',
+  'QR design reset to the Servdeck default': 'QR ডিজাইন Servdeck-এর আগের ডিজাইনে ফিরেছে',
+  'This design is too large to save': 'ডিজাইনটি সেভ করার জন্য অনেক বড়',
+  'Enter colours like #1A2B3C': 'রং লিখুন এভাবে: #1A2B3C',
+  'Phones may not read this code; choose a darker colour': 'ফোন এই কোড পড়তে না-ও পারে; আরও গাঢ় রং বেছে নিন',
+  'Choose a white or light background': 'সাদা বা হালকা পটভূমি বেছে নিন',
+  'Keep the headline under 60 characters': 'শিরোনাম 60 অক্ষরের মধ্যে রাখুন',
+  'Enter a headline or choose another option': 'একটি শিরোনাম লিখুন অথবা অন্য অপশন বেছে নিন',
+  'Keep each line under 80 characters': 'প্রতিটি লাইন 80 অক্ষরের মধ্যে রাখুন',
+  'Your plan keeps “Powered by Servdeck” on the cards': 'আপনার প্ল্যানে কার্ডে “Powered by Servdeck” থাকে',
   'Another table already uses that label': 'অন্য একটি টেবিলে এই নামটি আগেই ব্যবহার করা হয়েছে',
   'Your role can\'t do that.': 'আপনার রোলে এটি করার অনুমতি নেই।',
   "This restaurant's account is suspended. Ask the owner to contact Servdeck support.":

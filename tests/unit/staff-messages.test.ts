@@ -114,6 +114,7 @@ const SOURCES = [
   'src/lib/help/errors.ts',
   'src/lib/staff/accounts.ts',
   'src/lib/tables.ts',
+  'src/lib/qr/style.ts',
   'src/lib/storage.ts',
 ]
 
