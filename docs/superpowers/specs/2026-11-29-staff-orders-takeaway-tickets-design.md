@@ -62,3 +62,18 @@ part 2 (the bill and the shared printing module).
   guest then scans the table and joins the same tab; a staff takeaway goes kitchen → ready → take payment → handed
   over; a counter-QR guest gets a parcel number and a status page that turns to Ready; a printer-station device gets
   each new order once (fake printer).
+
+## 6. Decisions made while planning
+1. Staff-order prices are computed in the database from dish and option ids (`place_staff_order` runs with the staff
+   member's own session); the app checks the cart with the guest menu's rules first, for the same per-line messages.
+2. A parcel can be paid while it is in the kitchen; it closes once paid and handed over. A paid parcel takes no more
+   orders and its rounds can't be rejected, so its bill always matches what was made.
+3. Short label `P7` where one code fits (tiles, overview, push); "Parcel #7 · Rahim" everywhere else.
+4. Counter QR limits per browser (an http-only cookie): a new parcel at most every 30 seconds, at most 3 open; per
+   restaurant at most 30 counter parcels in 10 minutes. Counter orders follow "Confirm first order".
+5. A counter parcel is one order; ordering more means scanning again. Staff can add rounds to an unpaid parcel.
+6. Stations print orders in New or Preparing, placed in the last 30 minutes, not printed yet, oldest first. Orders
+   waiting for confirmation print once confirmed.
+7. "Close without payment" on a parcel with something to pay is manager-only with a reason and cancels rounds still in
+   the kitchen. The 12-hour close counts from opening and never touches a paid parcel.
+8. Pickup time is a clock time today (Asia/Dhaka); the customer phone is optional, 6–20 digits, spaces, + or -.

@@ -838,6 +838,7 @@ export type Database = {
           id: string;
           order_no: number;
           placed_at: string;
+          placed_by: string | null;
           ready_at: string | null;
           reject_reason: string | null;
           rejected_at: string | null;
@@ -847,6 +848,8 @@ export type Database = {
           served_at: string | null;
           session_id: string;
           status: Database["public"]["Enums"]["order_status"];
+          ticket_printed_at: string | null;
+          ticket_printed_by: string | null;
           total: number;
         };
         ComputedFields: never;
@@ -856,6 +859,7 @@ export type Database = {
           id?: string;
           order_no: number;
           placed_at?: string;
+          placed_by?: string | null;
           ready_at?: string | null;
           reject_reason?: string | null;
           rejected_at?: string | null;
@@ -865,6 +869,8 @@ export type Database = {
           served_at?: string | null;
           session_id: string;
           status: Database["public"]["Enums"]["order_status"];
+          ticket_printed_at?: string | null;
+          ticket_printed_by?: string | null;
           total?: number;
         };
         Update: {
@@ -873,6 +879,7 @@ export type Database = {
           id?: string;
           order_no?: number;
           placed_at?: string;
+          placed_by?: string | null;
           ready_at?: string | null;
           reject_reason?: string | null;
           rejected_at?: string | null;
@@ -882,9 +889,18 @@ export type Database = {
           served_at?: string | null;
           session_id?: string;
           status?: Database["public"]["Enums"]["order_status"];
+          ticket_printed_at?: string | null;
+          ticket_printed_by?: string | null;
           total?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: "orders_placed_by_fkey";
+            columns: ["placed_by"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "orders_restaurant_id_fkey";
             columns: ["restaurant_id"];
@@ -898,6 +914,33 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "table_sessions";
             referencedColumns: ["id", "restaurant_id"];
+          },
+        ];
+      };
+      parcel_counters: {
+        Row: {
+          day: string;
+          last_no: number;
+          restaurant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          last_no?: number;
+          restaurant_id: string;
+        };
+        Update: {
+          day?: string;
+          last_no?: number;
+          restaurant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "parcel_counters_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1077,6 +1120,7 @@ export type Database = {
           status_changed_at: string | null;
           status_reason: string | null;
           storage_mb: number;
+          takeaway_qr_code: string;
           vat_enabled: boolean;
           vat_inclusive: boolean;
           vat_rate_bp: number;
@@ -1110,6 +1154,7 @@ export type Database = {
           status_changed_at?: string | null;
           status_reason?: string | null;
           storage_mb?: number;
+          takeaway_qr_code?: string;
           vat_enabled?: boolean;
           vat_inclusive?: boolean;
           vat_rate_bp?: number;
@@ -1142,6 +1187,7 @@ export type Database = {
           status_changed_at?: string | null;
           status_reason?: string | null;
           storage_mb?: number;
+          takeaway_qr_code?: string;
           vat_enabled?: boolean;
           vat_inclusive?: boolean;
           vat_rate_bp?: number;
@@ -1207,16 +1253,25 @@ export type Database = {
           closed_at: string | null;
           closed_by: string | null;
           confirmed_at: string | null;
+          customer_name: string | null;
+          customer_phone: string | null;
           discount_by: string | null;
           discount_kind: string | null;
           discount_reason: string | null;
           discount_value: number | null;
+          guest_device: string | null;
+          guest_token: string | null;
+          handed_over_at: string | null;
           id: string;
+          kind: Database["public"]["Enums"]["tab_kind"];
           opened_at: string;
           paid: boolean;
+          parcel_day: string | null;
+          parcel_no: number | null;
+          pickup_at: string | null;
           restaurant_id: string;
           status: Database["public"]["Enums"]["session_status"];
-          table_id: string;
+          table_id: string | null;
           unpaid_reason: string | null;
         };
         ComputedFields: never;
@@ -1224,32 +1279,50 @@ export type Database = {
           closed_at?: string | null;
           closed_by?: string | null;
           confirmed_at?: string | null;
+          customer_name?: string | null;
+          customer_phone?: string | null;
           discount_by?: string | null;
           discount_kind?: string | null;
           discount_reason?: string | null;
           discount_value?: number | null;
+          guest_device?: string | null;
+          guest_token?: string | null;
+          handed_over_at?: string | null;
           id?: string;
+          kind?: Database["public"]["Enums"]["tab_kind"];
           opened_at?: string;
           paid?: boolean;
+          parcel_day?: string | null;
+          parcel_no?: number | null;
+          pickup_at?: string | null;
           restaurant_id: string;
           status?: Database["public"]["Enums"]["session_status"];
-          table_id: string;
+          table_id?: string | null;
           unpaid_reason?: string | null;
         };
         Update: {
           closed_at?: string | null;
           closed_by?: string | null;
           confirmed_at?: string | null;
+          customer_name?: string | null;
+          customer_phone?: string | null;
           discount_by?: string | null;
           discount_kind?: string | null;
           discount_reason?: string | null;
           discount_value?: number | null;
+          guest_device?: string | null;
+          guest_token?: string | null;
+          handed_over_at?: string | null;
           id?: string;
+          kind?: Database["public"]["Enums"]["tab_kind"];
           opened_at?: string;
           paid?: boolean;
+          parcel_day?: string | null;
+          parcel_no?: number | null;
+          pickup_at?: string | null;
           restaurant_id?: string;
           status?: Database["public"]["Enums"]["session_status"];
-          table_id?: string;
+          table_id?: string | null;
           unpaid_reason?: string | null;
         };
         Relationships: [
@@ -1659,9 +1732,17 @@ export type Database = {
       can_upload_menu_image: { Args: { p_name: string }; Returns: boolean };
       can_upload_menu_import: { Args: { p_name: string }; Returns: boolean };
       claim_help_call: { Args: { p_call_id: string }; Returns: undefined };
+      claim_kitchen_ticket: {
+        Args: { p_device_id: string; p_order_id: string };
+        Returns: boolean;
+      };
       claim_menu_import: { Args: { p_import_id: string }; Returns: Json };
       clear_must_change_password: {
         Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      close_parcel_unpaid: {
+        Args: { p_reason: string; p_session_id: string };
         Returns: undefined;
       };
       close_session: { Args: { p_session_id: string }; Returns: undefined };
@@ -1672,6 +1753,10 @@ export type Database = {
       close_session_walkout: {
         Args: { p_reason: string; p_session_id: string };
         Returns: undefined;
+      };
+      close_stale_parcels: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
       };
       complete_help_call: { Args: { p_call_id: string }; Returns: undefined };
       confirm_order: { Args: { p_order_id: string }; Returns: undefined };
@@ -1716,13 +1801,23 @@ export type Database = {
       get_bill_by_qr: { Args: { p_code: string }; Returns: Json };
       get_bill_for_print: { Args: { p_session_id: string }; Returns: Json };
       get_bill_preview: { Args: { p_session_id: string }; Returns: Json };
+      get_counter_by_qr: {
+        Args: { p_code: string };
+        Returns: {
+          restaurant_name: string;
+          restaurant_status: Database["public"]["Enums"]["restaurant_status"];
+        }[];
+      };
+      get_menu_by_counter_qr: { Args: { p_code: string }; Returns: Json };
       get_menu_by_qr: { Args: { p_code: string }; Returns: Json };
       get_menu_import_quota: {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
       get_open_tabs: { Args: { p_restaurant_id: string }; Returns: Json };
+      get_parcel_by_token: { Args: { p_token: string }; Returns: Json };
       get_public_settings: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_staff_menu: { Args: { p_restaurant_id: string }; Returns: Json };
       get_storage_usage: { Args: { p_restaurant_id: string }; Returns: Json };
       get_tab_by_qr: { Args: { p_code: string }; Returns: Json };
       get_table_by_qr: {
@@ -1737,6 +1832,11 @@ export type Database = {
         }[];
       };
       get_today_overview: { Args: { p_restaurant_id: string }; Returns: Json };
+      hand_over_parcel: { Args: { p_session_id: string }; Returns: Json };
+      insert_order_lines: {
+        Args: { p_order_id: string; p_priced: Json; p_restaurant_id: string };
+        Returns: undefined;
+      };
       is_manager_of: { Args: { r: string }; Returns: boolean };
       is_member_of: { Args: { r: string }; Returns: boolean };
       is_staff_of: { Args: { r: string }; Returns: boolean };
@@ -1747,6 +1847,10 @@ export type Database = {
       manages_storage_folder: { Args: { p_name: string }; Returns: boolean };
       mark_order_ready: { Args: { p_order_id: string }; Returns: undefined };
       mark_order_served: { Args: { p_order_id: string }; Returns: undefined };
+      menu_categories_json: {
+        Args: { p_restaurant_id: string };
+        Returns: Json;
+      };
       menu_import_money_ok: { Args: { p: Json }; Returns: boolean };
       menu_import_paths_ok: {
         Args: { p_paths: string[]; p_restaurant_id: string };
@@ -1761,6 +1865,10 @@ export type Database = {
         Args: { p: Json; p_max: number; p_min: number };
         Returns: boolean;
       };
+      next_parcel_no: {
+        Args: { p_at?: string; p_restaurant_id: string };
+        Returns: number;
+      };
       order_json: { Args: { p_order_id: string }; Returns: Json };
       order_push_context: { Args: { p_order_id: string }; Returns: Json };
       pay_bill: {
@@ -1770,6 +1878,34 @@ export type Database = {
       payment_methods_of: { Args: { p_restaurant_id: string }; Returns: Json };
       place_order: {
         Args: { p_code: string; p_lines: Json; p_request_id: string };
+        Returns: Json;
+      };
+      place_staff_order: {
+        Args: {
+          p_customer_name?: string;
+          p_customer_phone?: string;
+          p_lines: Json;
+          p_pickup_time?: string;
+          p_request_id: string;
+          p_restaurant_id: string;
+          p_session_id?: string;
+          p_table_id?: string;
+        };
+        Returns: Json;
+      };
+      place_takeaway_order: {
+        Args: {
+          p_code: string;
+          p_device: string;
+          p_lines: Json;
+          p_name: string;
+          p_phone: string;
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
+      priced_order_lines: {
+        Args: { p_lines: Json; p_restaurant_id: string };
         Returns: Json;
       };
       push_recipients: {
@@ -1870,6 +2006,7 @@ export type Database = {
       restaurant_status: "active" | "suspended" | "closed";
       session_status: "open" | "closed";
       staff_role: "manager" | "kitchen" | "waiter";
+      tab_kind: "table" | "takeaway";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2032,6 +2169,7 @@ export const Constants = {
       restaurant_status: ["active", "suspended", "closed"],
       session_status: ["open", "closed"],
       staff_role: ["manager", "kitchen", "waiter"],
+      tab_kind: ["table", "takeaway"],
     },
   },
 } as const;
