@@ -22,6 +22,7 @@ export const orderPushContextSchema = z
     roundNo: z.number().int().min(1),
     status: z.enum(ORDER_STATUSES),
     tableLabel: z.string(),
+    parcelNo: z.number().int().positive().nullish(),
   })
   .nullable()
 

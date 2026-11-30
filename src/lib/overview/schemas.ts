@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { staffCallSchema } from '@/lib/help/schemas'
+import { TAB_KINDS } from '@/lib/orders/schemas'
 
 // get_today_overview(): "today" starts at midnight Asia/Dhaka. Money is integer poisha.
 
@@ -26,6 +27,10 @@ export const closedTabSchema = z.object({
   billNo: z.number().int().positive().nullish(),
   paid: z.boolean(),
   items: z.string(),
+  // Parcels (20261204000100): tableLabel is then "P7".
+  kind: z.enum(TAB_KINDS).optional(),
+  parcelNo: z.number().int().positive().nullish(),
+  customerName: z.string().nullish(),
 })
 
 export const overviewSchema = z.object({

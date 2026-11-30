@@ -6,6 +6,8 @@ import { staffDateFormat, staffText } from '@/lib/i18n/staff'
 import { sortStaffCalls } from '@/lib/help/status'
 import { formatTaka } from '@/lib/money'
 import { loadOpenTabs } from '@/lib/orders/load'
+import { tabName } from '@/lib/orders/labels'
+import type { Parcel, TabKind } from '@/lib/orders/schemas'
 import { formatOrderNo, kitchenColumns, type Ticket } from '@/lib/orders/status'
 import { loadTodayOverview } from '@/lib/overview/load'
 import type { Overview } from '@/lib/overview/schemas'
@@ -19,7 +21,15 @@ import { OverviewAlerts } from './overview-alerts'
 type Client = Awaited<ReturnType<typeof createClient>>
 
 type KitchenCounts = { new: number; preparing: number; ready: number }
-type KitchenNowTicket = { id: string; tableLabel: string; orderNo: number; items: string; status: 'accepted' | 'ready' }
+type KitchenNowTicket = {
+  id: string
+  tableLabel: string
+  kind?: TabKind
+  parcel?: Parcel | null
+  orderNo: number
+  items: string
+  status: 'accepted' | 'ready'
+}
 
 export type DashboardData = {
   overview: Overview
@@ -43,6 +53,8 @@ export async function loadDashboard(supabase: Client, restaurantId: string): Pro
     kitchenNow: [...columns.preparing, ...columns.ready].slice(0, 3).map((ticket) => ({
       id: ticket.id,
       tableLabel: ticket.tableLabel,
+      kind: ticket.kind,
+      parcel: ticket.parcel,
       orderNo: ticket.orderNo,
       items: ticketItems(ticket),
       status: ticket.status as 'accepted' | 'ready',
@@ -251,7 +263,13 @@ export function OverviewDashboard({
                   <tbody className="divide-y divide-line">
                     {overview.closedTabs.map((tab) => (
                       <tr key={tab.id}>
-                        <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-ink">{t.common.table(tab.tableLabel)}</td>
+                        <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-ink">
+                          {tabName(t, {
+                            kind: tab.kind,
+                            tableLabel: tab.tableLabel,
+                            parcel: tab.parcelNo ? { no: tab.parcelNo, customerName: tab.customerName ?? '' } : null,
+                          })}
+                        </td>
                         <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-neutral-600">
                           {tab.orderNos.length > 0 ? tab.orderNos.map(formatOrderNo).join(', ') : '—'}
                         </td>
@@ -291,7 +309,7 @@ export function OverviewDashboard({
                   <li key={ticket.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-mist/50 p-3 text-sm">
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">
-                        {t.common.table(ticket.tableLabel)} · {formatOrderNo(ticket.orderNo)}
+                        {tabName(t, ticket)} · {formatOrderNo(ticket.orderNo)}
                       </p>
                       <p className="truncate text-xs text-neutral-600">{ticket.items}</p>
                     </div>

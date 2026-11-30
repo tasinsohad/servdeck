@@ -20,6 +20,7 @@ import { LogoMark } from '@/components/logo'
 import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
 import { staffDateFormat, type StaffText } from '@/lib/i18n/staff'
+import { parcelOf, tabName } from '@/lib/orders/labels'
 import {
   ETA_STEP,
   MAX_ETA,
@@ -115,7 +116,7 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
         if (!ticket) continue
         const summary = ticket.items.map((line) => `${line.qty}× ${line.nameEn}`).join(', ')
         void notifyDesktop({
-          title: t.kitchen.newOrderTitle(ticket.tableLabel),
+          title: parcelOf(ticket) ? t.tickets.newParcelTitle(tabName(t, ticket)) : t.kitchen.newOrderTitle(ticket.tableLabel),
           body: `${formatOrderNo(ticket.orderNo)} · ${summary}`,
           tag: `order-${ticket.id}`,
           url: '/app/kitchen',
@@ -330,6 +331,7 @@ type TicketCardProps = {
 
 function TicketCard({ ticket, now, ready = false, hidden = false, children }: TicketCardProps) {
   const t = useT()
+  const parcel = parcelOf(ticket)
   const due = now === null ? null : dueInfo(ticket, now, t)
   const minutes = now === null ? null : elapsedMinutes(ticket.placedAt, now)
   const level = ready || minutes === null ? 'ok' : minutes >= 20 ? 'red' : minutes >= 10 ? 'amber' : 'ok'
@@ -343,12 +345,21 @@ function TicketCard({ ticket, now, ready = false, hidden = false, children }: Ti
   const border = level === 'red' ? 'border-2 border-red-700' : 'border border-[#1F2937]'
   return (
     <article
-      aria-label={t.kitchen.ticketLabel(ticket.tableLabel, ticket.roundNo)}
+      aria-label={
+        parcel
+          ? t.tickets.parcelTicketLabel(tabName(t, ticket), ticket.roundNo)
+          : t.kitchen.ticketLabel(ticket.tableLabel, ticket.roundNo)
+      }
       className={`${hidden ? 'hidden' : 'space-y-4 rounded-xl bg-[#111827] p-5'} ${border}`}
     >
+      {parcel && (
+        <p className="w-fit rounded-md bg-amber-400 px-2.5 py-0.5 text-sm font-bold uppercase tracking-widest text-slate-950">
+          {t.tickets.takeaway}
+        </p>
+      )}
       <header className="flex items-center gap-2 border-b border-[#1F2937] pb-4">
         <h3 className="flex items-center gap-2.5 text-3xl font-bold text-slate-50">
-          <span className="sr-only">{t.kitchen.tableWord} </span>
+          {!parcel && <span className="sr-only">{t.kitchen.tableWord} </span>}
           {ticket.tableLabel}
           <span className="sr-only"> · </span>
           <span className="rounded-md bg-slate-800 px-2 py-0.5 text-sm font-medium text-slate-300">
@@ -367,6 +378,10 @@ function TicketCard({ ticket, now, ready = false, hidden = false, children }: Ti
           </p>
         )}
       </header>
+      <p className="text-sm text-slate-300">
+        {parcel && <span className="font-semibold text-slate-50">{parcel.customerName} · </span>}
+        {ticket.placedByName ? t.tickets.placedBy(ticket.placedByName) : t.tickets.placedByGuest}
+      </p>
       <OrderLines items={ticket.items} dark />
       {due && (
         <p

@@ -49,11 +49,11 @@ export function escalationMessage(
 
 export function orderReadyMessage(
   lang: Lang,
-  order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number },
+  order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number; parcelNo?: number | null },
 ): PushMessage {
   const t = staffText(lang)
   return {
-    title: t.push.readyTitle(order.tableLabel),
+    title: order.parcelNo ? t.push.parcelReadyTitle(order.parcelNo) : t.push.readyTitle(order.tableLabel),
     body: t.push.readyBody(formatOrderNo(order.orderNo), order.roundNo),
     tag: `order-${order.orderId}`,
     url: LIVE,
@@ -62,11 +62,11 @@ export function orderReadyMessage(
 
 export function pendingOrderMessage(
   lang: Lang,
-  order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number },
+  order: { orderId: string; tableLabel: string; roundNo: number; orderNo: number; parcelNo?: number | null },
 ): PushMessage {
   const t = staffText(lang)
   return {
-    title: t.push.pendingTitle(order.tableLabel),
+    title: order.parcelNo ? t.push.parcelPendingTitle(order.parcelNo) : t.push.pendingTitle(order.tableLabel),
     body: t.push.pendingBody(formatOrderNo(order.orderNo), order.roundNo),
     tag: `order-${order.orderId}`,
     url: LIVE,

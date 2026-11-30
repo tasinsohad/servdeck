@@ -1,5 +1,5 @@
 import { isActiveCall } from '@/lib/help/status'
-import type { OpenTab, OrderStatus, TabOrder, TabSnapshot } from './schemas'
+import type { OpenTab, OrderStatus, Parcel, TabKind, TabOrder, TabSnapshot } from './schemas'
 
 /** The customer's step bar. Orders waiting for confirmation or rejected are not on it. */
 export const PROGRESS_STEPS = ['placed', 'accepted', 'ready', 'served'] as const
@@ -51,12 +51,14 @@ export function clampEta(minutes: number): number {
   return Math.min(MAX_ETA, Math.max(MIN_ETA, Math.round(minutes)))
 }
 
-export type Ticket = TabOrder & { tableLabel: string }
+export type Ticket = TabOrder & { tableLabel: string; kind?: TabKind; parcel?: Parcel | null }
 export type KitchenColumns = { new: Ticket[]; preparing: Ticket[]; ready: Ticket[] }
 
 /** The kitchen board. Orders waiting for a waiter's confirmation never reach the kitchen. */
 export function kitchenColumns(tabs: OpenTab[]): KitchenColumns {
-  const tickets: Ticket[] = tabs.flatMap((tab) => tab.orders.map((order) => ({ ...order, tableLabel: tab.tableLabel })))
+  const tickets: Ticket[] = tabs.flatMap((tab) =>
+    tab.orders.map((order) => ({ ...order, tableLabel: tab.tableLabel, kind: tab.kind, parcel: tab.parcel })),
+  )
   // An unparseable placedAt sorts last, deterministically (no NaN from Infinity - Infinity).
   const placedKey = (ticket: Ticket) => {
     const ms = Date.parse(ticket.placedAt)
