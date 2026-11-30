@@ -30,16 +30,22 @@ export async function pairPrinter(): Promise<{ id: string; name: string }> {
   return { id: device.id, name: device.name?.trim() || device.id }
 }
 
+/** The saved printer when the browser already knows it (for background station printing with no user tap). */
+export async function findSavedPrinter(deviceId: string | null): Promise<BluetoothDevice | null> {
+  if (!deviceId || !bluetoothSupported()) return null
+  const bluetooth = navigator.bluetooth
+  if (typeof bluetooth.getDevices !== 'function') return null
+  const devices = await bluetooth.getDevices()
+  return devices.find((candidate) => candidate.id === deviceId) ?? null
+}
+
 /**
  * The saved printer if the browser can hand it back without asking; otherwise the chooser. Call it first thing in the
  * tap's handler, before any other await (loading the receipt): the chooser needs the tap's user activation.
  */
 export async function findPrinter(deviceId: string | null): Promise<BluetoothDevice> {
-  const bluetooth = navigator.bluetooth
-  if (deviceId && typeof bluetooth.getDevices === 'function') {
-    const device = (await bluetooth.getDevices()).find((candidate) => candidate.id === deviceId)
-    if (device) return device
-  }
+  const saved = await findSavedPrinter(deviceId)
+  if (saved) return saved
   return choose()
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { dictionaries, localized, type Lang } from '@/lib/i18n'
 import { formatTaka } from '@/lib/money'
 import { parcelStage, type ParcelSnapshot, type ParcelStage } from '@/lib/orders/parcels'
@@ -46,37 +46,38 @@ export function ParcelStatus({
   const settled = stage === 'collected' || stage === 'rejected'
   const delay = settled ? IDLE_POLL_MS : POLL_MS
 
-  const refreshRef = useRef<() => Promise<void>>(undefined)
-  refreshRef.current = async () => {
-    const res = await fetchParcel(token)
-    if (!res.ok) {
-      if (res.reason === 'not_found') {
-        clearLastParcel(code)
-        setMissing(true)
-      } else {
-        setFailed(true)
-      }
-      return
-    }
-    setFailed(false)
-    setSnapshot(res.snapshot)
-    setOffsetMs(Date.parse(res.snapshot.now) - Date.now())
-  }
-
   useEffect(() => {
     if (missing) return
+    let active = true
+    const refresh = async () => {
+      const res = await fetchParcel(token)
+      if (!active) return
+      if (!res.ok) {
+        if (res.reason === 'not_found') {
+          clearLastParcel(code)
+          setMissing(true)
+        } else {
+          setFailed(true)
+        }
+        return
+      }
+      setFailed(false)
+      setSnapshot(res.snapshot)
+      setOffsetMs(Date.parse(res.snapshot.now) - Date.now())
+    }
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void refreshRef.current?.()
+      if (document.visibilityState === 'visible') void refresh()
     }, delay)
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void refreshRef.current?.()
+      if (document.visibilityState === 'visible') void refresh()
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
+      active = false
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [delay, missing])
+  }, [code, token, delay, missing])
 
   useEffect(() => {
     if (settled) clearLastParcel(code)

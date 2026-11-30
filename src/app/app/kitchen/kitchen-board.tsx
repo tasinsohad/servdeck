@@ -41,6 +41,8 @@ import { acceptOrder, markOrderReady, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
+import { PrintTicketButton } from './print-ticket-button'
+import { TicketStation } from './ticket-station'
 
 type Props = {
   columns: KitchenColumns
@@ -173,6 +175,7 @@ export function KitchenBoard({ columns, defaultEta, restaurantName, soldOutCount
           </p>
         </div>
       </div>
+      <TicketStation tickets={[...columns.new, ...columns.preparing]} />
 
       <div className="grid items-start gap-6 px-4 py-6 sm:px-6 md:grid-cols-2 xl:grid-cols-3">
         <Column
@@ -394,7 +397,10 @@ function TicketCard({ ticket, now, ready = false, hidden = false, children }: Ti
           <span className="sr-only">{due.label}</span>
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        {children}
+        <PrintTicketButton ticket={ticket} />
+      </div>
     </article>
   )
 }
