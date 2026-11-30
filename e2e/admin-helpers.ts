@@ -13,7 +13,7 @@ try {
   // the variables must then come from the environment
 }
 
-function serviceClient() {
+export function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SECRET_KEY
   if (!url || !key) throw new Error('admin e2e tests need NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local')

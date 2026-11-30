@@ -109,6 +109,23 @@ fails when a staff screen has English written into it. Have a native speaker rev
 - The formula, in integer poisha with half-up rounding: subtotal − discount = base; service = base × service rate; VAT on top = (base + service) × VAT rate, or VAT included = total × rate ÷ (1 + rate); total = base + service (+ VAT on top). The same maths runs in TypeScript (`src/lib/bill/compute.ts`) and SQL (`public.bill_figures`).
 - Existing and new databases need `npm run db:push` for migrations `20261203000100`–`20261203000130` before the bill works in production.
 
+## QR code styles
+
+Tables → **QR design** (managers): code style (square, rounded, round-dot or joined dots; square, rounded or round
+corner eyes; dot, eye and background colours; the restaurant logo in the middle), card template (Classic, Tent,
+Sticker, Minimal, Banner), card text (Scan to order in English, Bangla or both, or your own headline; two lines of
+your own text; show or hide name, logo, table label and link) and ready palettes. Dark-on-light at 4:1 contrast or
+more is required. The design is `restaurants.qr_style` (checked by `src/lib/qr/style.ts`, saved through
+`save_qr_style`) and applies to every table and the takeaway QR.
+
+The code and the card are drawn as SVG by `src/lib/qr/render.ts` and `card.ts` (from the `qrcode` package's
+module matrix); unit tests decode every style back to the URL with jsQR. A logo raises error correction to H and
+covers at most 20 % of the code. "Powered by Servdeck" stays unless the restaurant's plan allows removing it
+(`qr_branding_removable`, part 8).
+
+Print: Tables → Print QR codes, A4 with 1, 2, 4 or 6 cards a page or 50/70/90 mm stickers, printed from that page.
+Download: a table's ⋯ menu → Download PNG (300 dpi) or SVG.
+
 ## Waiter orders, takeaway & kitchen tickets
 
 - **Waiter-entered table orders**: on **Live tables**, every active table (including **Free tables**) has **Take order**. Waiters and managers pick dishes with options and notes; `place_staff_order` computes prices on the server from dish/option IDs and sends rounds straight to the kitchen (with `placed_by` recorded). Guests scanning that table later join the same open tab.
