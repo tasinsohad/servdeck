@@ -19,7 +19,9 @@ import { PlanChip, StatusChip } from '../../chips'
 import { AccountActions } from './account-actions'
 import { addNote } from './actions'
 import { OwnerLogin } from './owner-login'
+import { RestaurantTabs } from './restaurant-tabs'
 import { StaffTable } from './staff-table'
+import { PHASE_CHIP_CLASS, subscriptionPhaseBadge } from '@/lib/admin/subscription-format'
 
 export const metadata: Metadata = { title: 'Restaurant' }
 
@@ -80,6 +82,12 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
           <span className="flex flex-wrap items-center gap-2">
             <StatusChip status={d.status} testId="restaurant-status" />
             <PlanChip plan={d.plan} />
+            <Link
+              href={`/admin/restaurants/${d.id}/subscription`}
+              className={`chip ${PHASE_CHIP_CLASS[d.subscription.phase]}`}
+            >
+              {subscriptionPhaseBadge(d.subscription.phase, d.subscription.kind)}
+            </Link>
             <span>Signed up {formatDhaka(d.createdAt, false)}</span>
           </span>
         }
@@ -90,6 +98,8 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
           </>
         }
       />
+
+      <RestaurantTabs restaurantId={d.id} active="overview" />
 
       {d.status !== 'active' && (
         <p role="note" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

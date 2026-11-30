@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/orders/schemas";
+import { SUBSCRIPTION_PHASES } from "@/lib/subscription/state";
 import { ADMIN_ROLES } from "./permissions";
 
 // What the admin RPCs return (20261130000140_admin_read_rpcs.sql). Timestamps are ISO strings; money is integer
@@ -55,6 +56,30 @@ export const overviewSchema = z.object({
   aiImportsThisMonth: count,
   signups: z.array(z.object({ day: z.string(), count })),
   attention: z.array(attentionSchema),
+  subscriptions: z.object({
+    byPhase: z.object({
+      active: count,
+      endingSoon: count,
+      grace: count,
+      paused: count,
+      none: count,
+      trial: count,
+    }),
+    mrr: count,
+    collectedThisMonth: count,
+    collectedLastMonth: count,
+    trialsEndingThisWeek: z.array(
+      z.object({ restaurantId: z.string(), name: z.string(), endsOn: z.string() }),
+    ),
+    needsRenewal: z.array(
+      z.object({
+        restaurantId: z.string(),
+        name: z.string(),
+        phase: z.enum(SUBSCRIPTION_PHASES),
+        endsOn: z.string(),
+      }),
+    ),
+  }),
 });
 export type Overview = z.infer<typeof overviewSchema>;
 

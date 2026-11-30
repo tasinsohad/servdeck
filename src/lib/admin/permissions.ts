@@ -23,6 +23,8 @@ export const ADMIN_ACTIONS = [
   'sign_out_restaurant',
   'set_limits',
   'set_features',
+  'manage_subscription',
+  'set_plans',
   'add_note',
   'update_settings',
   'sweep_storage',

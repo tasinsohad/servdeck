@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin/auth'
 import { ATTENTION_CHIP, attentionText, averageOrder } from '@/lib/admin/format'
 import { loadOverview, loadPlatformSettings } from '@/lib/admin/load'
+import { formatIsoDay, PHASE_CHIP_CLASS } from '@/lib/admin/subscription-format'
 import type { Totals } from '@/lib/admin/schemas'
 import { formatTaka } from '@/lib/money'
 import { BanIcon, CheckIcon, ListIcon, PlusIcon, ReceiptIcon, StoreIcon } from '@/components/icons'
@@ -108,6 +109,98 @@ export default async function AdminOverviewPage() {
         <TotalsCard title="Today" totals={overview.today} />
         <TotalsCard title="Last 30 days" totals={overview.last30Days} />
       </div>
+
+      <section aria-label="Subscriptions" className="card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-4 sm:px-6">
+          <h2 className="text-base font-semibold text-ink">Subscriptions</h2>
+          <Link href="/admin/settings/plans" className="text-sm font-medium text-brand hover:underline">
+            Plans & prices
+          </Link>
+        </div>
+        <div className="space-y-5 p-4 sm:p-6">
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-neutral-600">Monthly recurring (MRR)</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">{formatTaka(overview.subscriptions.mrr)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-neutral-600">Collected this month</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">
+                {formatTaka(overview.subscriptions.collectedThisMonth)}
+              </dd>
+              <dd className="text-xs tabular-nums text-neutral-600">
+                Last month {formatTaka(overview.subscriptions.collectedLastMonth)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-neutral-600">On trial / Active</dt>
+              <dd className="mt-1 flex flex-wrap gap-2 text-sm">
+                <Link href="/admin/restaurants?subscription=trial" className="chip bg-mist text-ink hover:underline">
+                  {overview.subscriptions.byPhase.trial} Trial
+                </Link>
+                <Link href="/admin/restaurants?subscription=paid" className="chip bg-brand-tint text-brand-strong hover:underline">
+                  {overview.subscriptions.byPhase.active} Active
+                </Link>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-neutral-600">Renewals</dt>
+              <dd className="mt-1 flex flex-wrap gap-2 text-sm">
+                <Link href="/admin/restaurants?subscription=ending" className="chip bg-amber-50 text-amber-800 hover:underline">
+                  {overview.subscriptions.byPhase.endingSoon} Ending soon
+                </Link>
+                <Link href="/admin/restaurants?subscription=grace" className="chip bg-red-50 text-red-700 hover:underline">
+                  {overview.subscriptions.byPhase.grace} Grace
+                </Link>
+                <Link href="/admin/restaurants?subscription=paused" className="chip bg-red-100 text-red-800 hover:underline">
+                  {overview.subscriptions.byPhase.paused} Paused
+                </Link>
+              </dd>
+            </div>
+          </dl>
+
+          {(overview.subscriptions.trialsEndingThisWeek.length > 0 || overview.subscriptions.needsRenewal.length > 0) && (
+            <div className="grid gap-4 border-t border-line pt-4 md:grid-cols-2">
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-600">Trials ending this week</h3>
+                {overview.subscriptions.trialsEndingThisWeek.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted">None ending this week.</p>
+                ) : (
+                  <ul className="mt-2 divide-y divide-line text-sm">
+                    {overview.subscriptions.trialsEndingThisWeek.map((item) => (
+                      <li key={item.restaurantId} className="flex items-center justify-between py-1.5">
+                        <Link href={`/admin/restaurants/${item.restaurantId}/subscription`} className="font-medium text-ink hover:underline">
+                          {item.name}
+                        </Link>
+                        <span className="text-xs tabular-nums text-neutral-600">Ends {formatIsoDay(item.endsOn)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-600">Needs renewal (grace / paused)</h3>
+                {overview.subscriptions.needsRenewal.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted">No overdue subscriptions.</p>
+                ) : (
+                  <ul className="mt-2 divide-y divide-line text-sm">
+                    {overview.subscriptions.needsRenewal.map((item) => (
+                      <li key={item.restaurantId} className="flex items-center justify-between py-1.5">
+                        <Link href={`/admin/restaurants/${item.restaurantId}/subscription`} className="font-medium text-ink hover:underline">
+                          {item.name}
+                        </Link>
+                        <span className={`chip ${PHASE_CHIP_CLASS[item.phase]}`}>
+                          Ended {formatIsoDay(item.endsOn)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-label="Sign-ups, last 30 days" className="card shadow-sm">

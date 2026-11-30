@@ -12,6 +12,7 @@ import { overview } from './overview'
 import { push } from './push'
 import { settings } from './settings'
 import { staffAdmin } from './staffAdmin'
+import { subscription } from './subscription'
 import { tables } from './tables'
 import { takeOrder } from './takeOrder'
 import { takeaway } from './takeaway'
@@ -26,6 +27,7 @@ export const staffEn = {
   bill,
   settings,
   staffAdmin,
+  subscription,
   push,
   kitchen,
   orders,

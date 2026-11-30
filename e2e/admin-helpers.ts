@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import pg from 'pg'
 import { expect, type Page } from '@playwright/test'
 import { PASSWORD, uniqueEmail } from './helpers'
 import { totp } from './totp'
@@ -182,6 +183,25 @@ export async function setAiSettings(
 export async function clearAiKey(owner: SeededAdmin) {
   const { error } = await serviceClient().rpc('admin_clear_ai_key', { p_admin_id: owner.userId, p_reason: 'e2e cleanup' })
   if (error) throw error
+}
+
+/** Part 8 e2e: moves a test restaurant's latest subscription period end date via postgres (table has no API grants). */
+export async function setSubscriptionEndsOn(restaurantName: string, endsOn: string) {
+  const dbUrl = process.env.SUPABASE_DB_URL
+  if (!dbUrl) throw new Error('setSubscriptionEndsOn requires SUPABASE_DB_URL in .env.local')
+  const { data: rows, error: findError } = await serviceClient().from('restaurants').select('id').eq('name', restaurantName)
+  if (findError) throw findError
+  if (rows.length !== 1) throw new Error(`expected one restaurant named ${restaurantName}, found ${rows.length}`)
+  const client = new pg.Client({ connectionString: dbUrl })
+  await client.connect()
+  try {
+    await client.query(
+      'update public.subscription_periods set starts_on = least(starts_on, $2::date), ends_on = $2::date where restaurant_id = $1',
+      [rows[0].id, endsOn],
+    )
+  } finally {
+    await client.end()
+  }
 }
 
 /** Plan 5 e2e: sets a test restaurant's AI-import switch (and monthly limit) directly, as an admin would. */

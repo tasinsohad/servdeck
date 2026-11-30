@@ -129,6 +129,14 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   ai_settings_updated: 'Changed AI menu import settings',
   ai_key_saved: 'Saved the AI API key',
   ai_key_removed: 'Removed the AI API key',
+  subscription_trial_started: 'Started or updated trial',
+  subscription_plan_assigned: 'Assigned subscription plan',
+  subscription_extended: 'Extended subscription',
+  subscription_ended: 'Ended subscription today',
+  subscription_payment_recorded: 'Recorded subscription payment',
+  subscription_payment_corrected: 'Corrected subscription payment',
+  plan_preset_updated: 'Updated plan preset',
+  subscription_settings_updated: 'Changed subscription settings',
 }
 
 export function auditActionLabel(action: string): string {

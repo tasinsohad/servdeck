@@ -42,6 +42,14 @@ const OVERVIEW = {
       max: 30,
     },
   ],
+  subscriptions: {
+    byPhase: { active: 6, endingSoon: 2, grace: 1, paused: 1, none: 0, trial: 3 },
+    mrr: 349800,
+    collectedThisMonth: 199900,
+    collectedLastMonth: 99900,
+    trialsEndingThisWeek: [],
+    needsRenewal: [],
+  },
 };
 
 const ROW = {

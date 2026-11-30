@@ -3,21 +3,32 @@ import { auditQueryString, auditRpcArgs, pageCount, parseAuditQuery, parseRestau
 
 describe('restaurant list query', () => {
   it('defaults to every restaurant, newest sign-ups first, page 1', () => {
-    expect(parseRestaurantQuery({})).toEqual({ q: '', status: null, plan: null, sort: 'signup', page: 1 })
-  })
-
-  it('reads valid values and ignores anything else', () => {
-    expect(parseRestaurantQuery({ q: ['  Dhaka ', 'x'], status: 'suspended', plan: 'pro', sort: 'orders', page: '3' })).toEqual({
-      q: 'Dhaka',
-      status: 'suspended',
-      plan: 'pro',
-      sort: 'orders',
-      page: 3,
-    })
-    expect(parseRestaurantQuery({ status: 'deleted', plan: 'gold', sort: 'random', page: '-2' })).toEqual({
+    expect(parseRestaurantQuery({})).toEqual({
       q: '',
       status: null,
       plan: null,
+      subscription: null,
+      sort: 'signup',
+      page: 1,
+    })
+  })
+
+  it('reads valid values and ignores anything else', () => {
+    expect(
+      parseRestaurantQuery({ q: ['  Dhaka ', 'x'], status: 'suspended', plan: 'pro', subscription: 'ending', sort: 'orders', page: '3' }),
+    ).toEqual({
+      q: 'Dhaka',
+      status: 'suspended',
+      plan: 'pro',
+      subscription: 'ending',
+      sort: 'orders',
+      page: 3,
+    })
+    expect(parseRestaurantQuery({ status: 'deleted', plan: 'gold', subscription: 'free', sort: 'random', page: '-2' })).toEqual({
+      q: '',
+      status: null,
+      plan: null,
+      subscription: null,
       sort: 'signup',
       page: 1,
     })
@@ -38,6 +49,7 @@ describe('restaurant list query', () => {
       p_phone: '+8801712345678',
       p_status: undefined,
       p_plan: undefined,
+      p_subscription: undefined,
       p_sort: 'signup',
       p_page: 1,
       p_page_size: 25,

@@ -7,13 +7,24 @@ import { PLANS, RESTAURANT_STATUSES, type Plan, type RestaurantStatus } from './
 
 export type SearchParams = Record<string, string | string[] | undefined>
 
-export const RESTAURANT_SORTS = ['signup', 'activity', 'orders', 'name'] as const
+export const RESTAURANT_SORTS = ['signup', 'activity', 'orders', 'ends', 'name'] as const
 export type RestaurantSort = (typeof RESTAURANT_SORTS)[number]
 export const SORT_LABEL: Record<RestaurantSort, string> = {
   signup: 'Newest sign-ups',
   activity: 'Last activity',
   orders: 'Most orders (7 days)',
+  ends: 'Subscription ending soonest',
   name: 'Name (A–Z)',
+}
+
+export const SUBSCRIPTION_FILTERS = ['trial', 'ending', 'grace', 'paused', 'paid'] as const
+export type SubscriptionFilter = (typeof SUBSCRIPTION_FILTERS)[number]
+export const SUBSCRIPTION_FILTER_LABEL: Record<SubscriptionFilter, string> = {
+  trial: 'Trial',
+  ending: 'Ending soon',
+  grace: 'Grace',
+  paused: 'Paused',
+  paid: 'Paid',
 }
 
 export const RESTAURANTS_PAGE_SIZE = 25
@@ -23,6 +34,7 @@ export type RestaurantQuery = {
   q: string
   status: RestaurantStatus | null
   plan: Plan | null
+  subscription: SubscriptionFilter | null
   sort: RestaurantSort
   page: number
 }
@@ -45,6 +57,7 @@ export function parseRestaurantQuery(params: SearchParams): RestaurantQuery {
     q: first(params.q).trim().slice(0, 100),
     status: oneOf(first(params.status), RESTAURANT_STATUSES),
     plan: oneOf(first(params.plan), PLANS),
+    subscription: oneOf(first(params.subscription), SUBSCRIPTION_FILTERS),
     sort: oneOf(first(params.sort), RESTAURANT_SORTS) ?? 'signup',
     page: parsePage(first(params.page)),
   }
@@ -57,6 +70,7 @@ export function restaurantQueryString(query: RestaurantQuery, changes: Partial<R
   if (q.q) params.set('q', q.q)
   if (q.status) params.set('status', q.status)
   if (q.plan) params.set('plan', q.plan)
+  if (q.subscription) params.set('subscription', q.subscription)
   if (q.sort !== 'signup') params.set('sort', q.sort)
   if (q.page > 1) params.set('page', String(q.page))
   const text = params.toString()
@@ -70,6 +84,7 @@ export function restaurantRpcArgs(query: RestaurantQuery, pageSize: number) {
     p_phone: (query.q && normalizeBdMobile(query.q)) || undefined,
     p_status: query.status ?? undefined,
     p_plan: query.plan ?? undefined,
+    p_subscription: query.subscription ?? undefined,
     p_sort: query.sort,
     p_page: query.page,
     p_page_size: pageSize,

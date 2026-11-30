@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { loadCachedRestaurantSettings } from '@/lib/app/cached-setup'
 import { staffText } from '@/lib/i18n/staff'
 import { requireStaff } from '@/lib/auth/staff'
@@ -92,6 +93,19 @@ export default async function SettingsPage() {
             restaurantName={restaurant.name}
             logoUrl={restaurant.logo_path ? publicImageUrl(restaurant.logo_path) : null}
           />
+        </div>
+      </section>
+      <section aria-labelledby="subscription-heading" className="card">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div>
+            <h2 id="subscription-heading" className="text-base font-semibold text-ink">
+              {t.subscription.settingsCardTitle}
+            </h2>
+            <p className="mt-0.5 text-sm text-muted">{t.subscription.settingsCardHint}</p>
+          </div>
+          <Link href="/app/settings/subscription" className="btn-secondary">
+            {t.subscription.viewPlan}
+          </Link>
         </div>
       </section>
     </div>

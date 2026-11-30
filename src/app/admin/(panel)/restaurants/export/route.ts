@@ -3,6 +3,7 @@ import { csvFilename, toCsv } from '@/lib/admin/csv'
 import { PLAN_LABEL, STATUS_LABEL } from '@/lib/admin/format'
 import { loadRestaurants } from '@/lib/admin/load'
 import { EXPORT_LIMIT, parseRestaurantQuery } from '@/lib/admin/query'
+import { formatIsoDay, subscriptionPhaseBadge } from '@/lib/admin/subscription-format'
 import { takaAmount } from '@/lib/money'
 
 /** The restaurant list as CSV: same search, filters and sort, first 5000 rows. Admins only; others get a 404. */
@@ -19,6 +20,8 @@ export async function GET(request: Request): Promise<Response> {
       'Owner email',
       'Status',
       'Plan',
+      'Subscription state',
+      'Ends on',
       'Signed up',
       'Tables',
       'Staff',
@@ -33,6 +36,8 @@ export async function GET(request: Request): Promise<Response> {
       row.ownerEmail,
       STATUS_LABEL[row.status],
       PLAN_LABEL[row.plan],
+      subscriptionPhaseBadge(row.phase, row.kind),
+      row.endsOn ? formatIsoDay(row.endsOn) : '',
       row.createdAt,
       row.tables,
       row.staff,

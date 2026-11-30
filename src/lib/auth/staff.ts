@@ -10,6 +10,7 @@ import type { Database } from '@/lib/supabase/database.types'
 
 export type StaffRole = Database['public']['Enums']['staff_role']
 export type RestaurantStatus = Database['public']['Enums']['restaurant_status']
+export type SubscriptionKind = Database['public']['Enums']['subscription_kind']
 
 export type CurrentStaff = {
   userId: string
@@ -23,6 +24,8 @@ export type CurrentStaff = {
   defaultWaitMinutes: number
   /** active, suspended or closed. Only active restaurants get past requireStaff(). */
   restaurantStatus: RestaurantStatus
+  subscriptionEndsOn: string | null
+  subscriptionKind: SubscriptionKind | null
   mustChangePassword: boolean
   onShift: boolean
   /** The language for this person's screens: their own choice, else the restaurant default. */
@@ -39,7 +42,7 @@ async function loadStaffRow(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('staff')
     .select(
-      'id, name, role, active, must_change_password, on_shift, lang, restaurant_id, restaurants(name, logo_path, status, default_wait_minutes, staff_lang)',
+      'id, name, role, active, must_change_password, on_shift, lang, restaurant_id, restaurants(name, logo_path, status, default_wait_minutes, staff_lang, subscription_ends_on, subscription_kind)',
     )
     .eq('user_id', userId)
     .maybeSingle()
@@ -117,6 +120,8 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
       // The restaurant row is readable by its active members whatever its status (is_member_of); if it is somehow
       // missing, treat the restaurant as not active rather than letting the user in.
       restaurantStatus: row.restaurants?.status ?? 'suspended',
+      subscriptionEndsOn: row.restaurants?.subscription_ends_on ?? null,
+      subscriptionKind: row.restaurants?.subscription_kind ?? null,
       mustChangePassword: row.must_change_password,
       onShift: row.on_shift,
       personalLang,

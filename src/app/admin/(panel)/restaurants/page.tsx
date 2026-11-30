@@ -14,9 +14,12 @@ import {
   RESTAURANT_SORTS,
   RESTAURANTS_PAGE_SIZE,
   SORT_LABEL,
+  SUBSCRIPTION_FILTER_LABEL,
+  SUBSCRIPTION_FILTERS,
   type SearchParams,
 } from '@/lib/admin/query'
 import { PLANS, RESTAURANT_STATUSES } from '@/lib/admin/schemas'
+import { formatIsoDay, PHASE_CHIP_CLASS, subscriptionPhaseBadge } from '@/lib/admin/subscription-format'
 import { formatTaka } from '@/lib/money'
 import { PlanChip, StatusChip } from '../chips'
 
@@ -27,6 +30,7 @@ const COLUMNS = [
   'Owner',
   'Status',
   'Plan',
+  'Subscription',
   'Signed up',
   'Tables',
   'Staff',
@@ -51,10 +55,15 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
         title="Restaurants"
         description={`${list.total} restaurant${list.total === 1 ? '' : 's'} on Servdeck. Search, filter and open one to manage it.`}
         actions={
-          <a href={`/admin/restaurants/export${restaurantQueryString(query, { page: 1 })}`} className="btn-secondary">
-            <DownloadIcon />
-            Download CSV
-          </a>
+          <>
+            <Link href="/admin/restaurants/compare" className="btn-secondary">
+              Compare
+            </Link>
+            <a href={`/admin/restaurants/export${restaurantQueryString(query, { page: 1 })}`} className="btn-secondary">
+              <DownloadIcon />
+              Download CSV
+            </a>
+          </>
         }
       />
 
@@ -68,7 +77,7 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
         method="get"
         role="search"
         aria-label="Find restaurants"
-        className="card grid gap-3 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end"
+        className="card grid gap-3 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end"
       >
         <Field label="Search" name="q" defaultValue={query.q} placeholder="Name, owner email or mobile number" />
         <Select
@@ -82,6 +91,15 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
           name="plan"
           defaultValue={query.plan ?? ''}
           options={[{ value: '', label: 'All plans' }, ...PLANS.map((p) => ({ value: p, label: PLAN_LABEL[p] }))]}
+        />
+        <Select
+          label="Subscription"
+          name="subscription"
+          defaultValue={query.subscription ?? ''}
+          options={[
+            { value: '', label: 'All states' },
+            ...SUBSCRIPTION_FILTERS.map((s) => ({ value: s, label: SUBSCRIPTION_FILTER_LABEL[s] })),
+          ]}
         />
         <Select
           label="Sort by"
@@ -135,6 +153,12 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
                   </td>
                   <td className="px-4 py-3">
                     <PlanChip plan={row.plan} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link href={`/admin/restaurants/${row.id}/subscription`} className={`chip ${PHASE_CHIP_CLASS[row.phase]}`}>
+                      {subscriptionPhaseBadge(row.phase, row.kind)}
+                    </Link>
+                    {row.endsOn && <p className="mt-1 text-xs tabular-nums text-neutral-600">{formatIsoDay(row.endsOn)}</p>}
                   </td>
                   <td className="px-4 py-3 tabular-nums">{formatDhaka(row.createdAt, false)}</td>
                   <td className="px-4 py-3 tabular-nums">{row.tables}</td>

@@ -42,6 +42,24 @@ const ADMIN_ERRORS: Record<string, string> = {
   invalid_ai_settings:
     'Check the AI settings: choose a provider, a model name up to 120 characters and an https base URL (a custom provider needs one).',
   invalid_ai_key: 'The API key must be 10–500 characters with no spaces.',
+  invalid_days: 'Enter a trial length from 1 to 90 days.',
+  invalid_subscription_note: 'Keep the note under 500 characters.',
+  invalid_kind: 'Choose Paid or Complimentary.',
+  invalid_price: 'Paid plans require a monthly price between ৳ 1 and ৳ 1,000,000.',
+  invalid_length: 'Check the period length or end date (must be after the start and within 5 years).',
+  invalid_start: 'The period can start today or the day after the current period ends.',
+  invalid_payment: 'Check the payment amount, method, reference and date (today or earlier).',
+  invalid_trial_days: 'Trial length for new sign-ups must be 1–90 days.',
+  invalid_contact: 'Renewal phone, WhatsApp and bKash may use digits, +, spaces and - (up to 40 characters).',
+  invalid_branding: 'Choose whether QR branding may be removed.',
+  invalid_range: 'Choose a date range from 1 to 366 days.',
+  invalid_subscription_filter: 'Unknown subscription filter.',
+  period_overlap: 'That overlaps another subscription period.',
+  no_period: 'This restaurant has no subscription period to extend yet.',
+  no_current_period: 'There is no active subscription period covering today.',
+  later_period_exists: 'Cannot end today while a later subscription period is already booked.',
+  period_not_found: 'Subscription period not found.',
+  payment_not_found: 'Subscription payment not found.',
 }
 
 const LIMIT_NAMES: Record<string, string> = {
