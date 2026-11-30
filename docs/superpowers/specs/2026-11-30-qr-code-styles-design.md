@@ -57,3 +57,14 @@ or image-filled codes.
 - Browser (Playwright): a manager picks the Banner template, rounded dots, a custom headline and one own line, and
   removes the link; the preview and the print view show them; on Starter the "Powered by Servdeck" switch is off and
   locked; downloading a PNG works.
+
+## 7. Decisions made while planning
+
+1. **The designer is its own page, `/app/tables/qr` ("QR design")**, linked from the Tables header and from the print view. The print view stays at `/app/tables/print` (the existing "Print QR codes" link and the "QR codes" page), now with a layout switch. It prints with `window.print()` in that same page: no new tab, nothing else on paper (the staff layout's nav and header are already `print:hidden`). The off-screen portal of Print bill is not needed because the print view already is the page being printed.
+2. **The whole card is one SVG** (text included), not HTML around an SVG code: preview, print and both downloads are then the same drawing. Text is wrapped by an average-glyph-width estimate (0.56 × font size) and a line that could still overflow is squeezed with `textLength`; the link is always one line.
+3. **"Powered by Servdeck" stays on every template while it must** (also Minimal and Sticker, in small type); otherwise a Starter restaurant could drop it by choosing Minimal.
+4. **Function patterns are always drawn as squares** (timing, alignment, format, version modules: `isReserved` in the matrix). Round dots on alignment patterns stopped decoding at some sizes during planning (57 of 288 combinations failed with jsQR); with square function patterns all 288 combinations of URL length × dots × eyes × logo × colours decode at 300–1200 px.
+5. **Logo:** a centred square of `floor(0.34 × modules)` modules (same parity as the code), about 12 % of the code's area, always ≤ 20 %; error correction H only when a logo is drawn (M otherwise, as today). The logo comes from the restaurant logo (Settings → Logo); with no logo uploaded the switch is disabled.
+6. **Background:** "white or a light colour" means relative luminance ≥ 0.6 ("Choose a white or light background"); dots and eyes must each be darker than the background with contrast ≥ 4:1 ("Phones may not read this code; choose a darker colour"). The whole card uses the code's background colour, so the code sits on the same colour as the card.
+7. **Downloads** inline the logo as a 256 px PNG `data:` URI made on the server with sharp (an SVG drawn as an image, as the PNG export does, loads no outside files). Downloaded files are named `qr-<label>.png` / `.svg`.
+8. **Part 3's counter (takeaway) QR** (`restaurants.takeaway_qr_code`, served on `/p/<code>`) uses the same design: its thumbnail, its card on the print view (first, before the tables, labelled "Takeaway") and its downloads.
