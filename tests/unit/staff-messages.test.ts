@@ -110,6 +110,7 @@ const SOURCES = [
   'src/lib/orders/schemas.ts',
   'src/lib/menu-import/apply.ts',
   'src/lib/orders/errors.ts',
+  'src/lib/orders/staff-order.ts',
   'src/lib/help/errors.ts',
   'src/lib/staff/accounts.ts',
   'src/lib/tables.ts',

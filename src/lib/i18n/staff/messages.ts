@@ -80,6 +80,18 @@ const BN: Record<string, string> = {
     'শুধু এই ডাকের ওয়েটার বা ম্যানেজার এটি শেষ করতে পারবেন।',
   'This call is already finished.': 'এই ডাক আগেই শেষ হয়ে গেছে।',
   'Choose on shift or off shift.': 'ডিউটিতে আছেন নাকি নেই, তা বেছে নিন।',
+  "Enter the customer's name (up to 60 characters)": 'গ্রাহকের নাম লিখুন (সর্বোচ্চ 60 অক্ষর)',
+  'Enter a phone number of 6 to 20 digits, or leave it empty': '6 থেকে 20 অঙ্কের ফোন নম্বর লিখুন, অথবা খালি রাখুন',
+  'Enter a pickup time like 18:30, or leave it empty': 'নেওয়ার সময় লিখুন, যেমন 18:30, অথবা খালি রাখুন',
+  'Ordering is paused right now.': 'এখন অর্ডার নেওয়া বন্ধ আছে।',
+  "Some dishes can't be ordered. Remove them and try again.": 'কিছু খাবার অর্ডার করা যাচ্ছে না। সেগুলো সরিয়ে আবার চেষ্টা করুন।',
+  'This table is turned off. Turn it on in Tables to take its orders.':
+    'এই টেবিলটি বন্ধ করা আছে। অর্ডার নিতে টেবিল পেজ থেকে এটি চালু করুন।',
+  'This is not a takeaway parcel.': 'এটি টেকঅ্যাওয়ে পার্সেল নয়।',
+  'Hand it over once every round is ready.': 'প্রতিটি রাউন্ড রেডি হলে তারপর হাতে দিন।',
+  "This parcel is already paid, so its rounds can't be rejected.":
+    'এই পার্সেলের পেমেন্ট আগেই হয়ে গেছে, তাই এর রাউন্ড ফিরিয়ে দেওয়া যাবে না।',
+  'Only a manager can close a parcel without payment': 'শুধু একজন ম্যানেজার পেমেন্ট ছাড়া পার্সেল বন্ধ করতে পারেন',
 
   // Notifications
   'Notifications are on for this phone.': 'এই ফোনে নোটিফিকেশন চালু আছে।',

@@ -28,11 +28,12 @@ export function placeOrderRpcFailure(
   error: DbError,
   lines: BuiltLine[],
 ): { error: PlaceOrderError; problems?: LineProblem[] } | null {
-  if (error.message === 'item_unavailable') {
-    // Sold out (or moved) between reading the menu and placing: the detail is the dish id.
+  if (error.message === 'item_unavailable' || error.message === 'item_options_changed') {
+    // Sold out, moved, or its options changed between reading the menu and placing: the detail is the dish id.
+    const reason = error.message === 'item_unavailable' ? 'unavailable' : 'options'
     const problems: LineProblem[] = lines
       .filter((line) => line.payload.itemId === error.details)
-      .map((line) => ({ key: line.key, itemId: line.payload.itemId, reason: 'unavailable' }))
+      .map((line) => ({ key: line.key, itemId: line.payload.itemId, reason }))
     return problems.length > 0 ? { error: 'lines', problems } : null
   }
   return Object.hasOwn(PLACE_ORDER_ERRORS, error.message) ? { error: PLACE_ORDER_ERRORS[error.message] } : null
@@ -63,6 +64,12 @@ const STAFF_ERRORS: Record<string, string> = {
   call_not_yours: 'Only the waiter on this call or a manager can mark it done.',
   call_finished: 'This call is already finished.',
   invalid_on_shift: 'Choose on shift or off shift.',
+  table_inactive: 'This table is turned off. Turn it on in Tables to take its orders.',
+  ordering_paused: 'Ordering is paused right now.',
+  invalid_customer: "Enter the customer's name (up to 60 characters)",
+  not_a_parcel: 'This is not a takeaway parcel.',
+  parcel_not_ready: 'Hand it over once every round is ready.',
+  parcel_paid: "This parcel is already paid, so its rounds can't be rejected.",
   invalid_subscription: "This phone's notification settings could not be saved. Try again.",
 }
 
