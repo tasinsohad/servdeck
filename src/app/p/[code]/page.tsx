@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ActivityTracker } from '@/components/activity-tracker'
 import { Notice } from '@/components/notice'
 import { getLang } from '@/lib/i18n-server'
 import { CustomerHeader } from '@/app/t/[qrCode]/customer-header'
@@ -22,6 +23,7 @@ export default async function CounterMenuPage({ params }: { params: Promise<{ co
   return (
     <CustomerLangProvider initialLang={lang}>
       <CustomerMain fallbackLang={lang} className="mx-auto min-h-dvh max-w-lg bg-paper pb-40">
+        <ActivityTracker restaurantId={menu.restaurant.id} actor="guest" />
         <MenuView
           menu={menu}
           lang={lang}

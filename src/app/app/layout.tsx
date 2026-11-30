@@ -7,6 +7,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { loadPublicSettings } from '@/lib/settings-server'
 import { publicImageUrl } from '@/lib/images'
 import { StaffTextProvider } from '@/components/staff-text'
+import { ActivityTracker } from '@/components/activity-tracker'
 import { staffText } from '@/lib/i18n/staff'
 import { AnnouncementBanner } from './announcement-banner'
 import { SubscriptionBanner } from './subscription-banner'
@@ -108,6 +109,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </form>
       </header>
       <main className="px-4 py-6 max-lg:pb-24 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
+        <ActivityTracker restaurantId={staff.restaurantId} actor="staff" />
         <AnnouncementBanner text={settings.banner} />
         <SubscriptionBanner
           lang={staff.lang}

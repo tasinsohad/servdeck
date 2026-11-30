@@ -5,6 +5,7 @@ import { useStaffLang } from '@/components/staff-text'
 import { formatOrderNo, type Ticket } from '@/lib/orders/status'
 import { findPrinter, findSavedPrinter, sendToPrinter } from '@/lib/print/bluetooth'
 import { receiptBytes } from '@/lib/print/draw'
+import { trackUsageEvent } from '@/lib/activity/tracker'
 import { PAPER, type ReceiptDoc } from '@/lib/print/receipt'
 import { ticketsToClaim } from '@/lib/print/station-queue'
 import { saveStationSettings, useStationSettings } from '@/lib/print/station-settings'
@@ -62,11 +63,17 @@ export function useTicketPrinter(tickets: Ticket[]) {
               const device = await findSavedPrinter(current.printer.deviceId)
               if (!device) throw new Error('printer not paired or offline')
               await sendToPrinter(device, receiptBytes(doc, PAPER[current.printer.paper].dots))
+              trackUsageEvent({ kind: 'print', name: 'ticket', props: { ok: true, mode: 'bluetooth' } })
             } else {
               await inPagePrint(doc, current.printer.paper)
             }
           } catch (error) {
             console.error('station ticket print failed', error)
+            trackUsageEvent({
+              kind: 'print',
+              name: 'ticket',
+              props: { ok: false, mode: useBt ? 'bluetooth' : 'browser' },
+            })
             if (!cancelled) {
               setFailed((prev) => [
                 ...prev.filter((item) => item.orderId !== ticket.id),

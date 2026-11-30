@@ -1,4 +1,5 @@
 import { checkAdmin } from '@/lib/admin/auth'
+import { recordActivity } from '@/lib/activity/log'
 import { csvFilename, toCsv } from '@/lib/admin/csv'
 import { PLAN_LABEL, STATUS_LABEL } from '@/lib/admin/format'
 import { loadRestaurants } from '@/lib/admin/load'
@@ -46,6 +47,16 @@ export async function GET(request: Request): Promise<Response> {
       row.lastActivityAt,
     ]),
   )
+  await recordActivity({
+    restaurantId: null,
+    actor: 'admin',
+    staffName: gate.admin.email,
+    staffRole: gate.admin.role,
+    action: 'export.restaurants',
+    targetType: 'export',
+    targetLabel: `Restaurants CSV (${list.rows.length} rows)`,
+    details: { rows: list.rows.length },
+  })
   return new Response(csv, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',

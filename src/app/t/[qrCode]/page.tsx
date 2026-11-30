@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ActivityTracker } from '@/components/activity-tracker'
 import { Notice } from '@/components/notice'
 import { dictionaries } from '@/lib/i18n'
 import { getLang } from '@/lib/i18n-server'
@@ -25,6 +26,11 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
   return (
     <CustomerLangProvider initialLang={lang}>
       <CustomerMain fallbackLang={lang} className="mx-auto min-h-dvh max-w-lg bg-paper pb-40">
+        <ActivityTracker
+          restaurantId={menu.restaurant.id}
+          actor="guest"
+          guestSessionId={snapshot?.tab?.id ?? null}
+        />
         <MenuView
           menu={menu}
           lang={lang}

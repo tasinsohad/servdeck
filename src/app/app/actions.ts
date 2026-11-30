@@ -16,6 +16,20 @@ export async function signOut() {
   // A waiter who signs out is off shift, so help calls stop going to this phone. Never blocks signing out.
   try {
     const staff = await getCurrentStaff();
+    if (staff?.restaurantId) {
+      const { recordActivity } = await import("@/lib/activity/log");
+      await recordActivity({
+        restaurantId: staff.restaurantId,
+        actor: "staff",
+        staffId: staff.staffId,
+        staffName: staff.name,
+        staffRole: staff.role,
+        action: "auth.logout",
+        targetType: "auth",
+        targetId: staff.staffId,
+        targetLabel: staff.name,
+      });
+    }
     if (staff?.role === "waiter")
       await supabase.rpc("set_my_on_shift", { p_on_shift: false });
   } catch {

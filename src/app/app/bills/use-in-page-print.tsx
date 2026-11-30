@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PaperWidth, ReceiptDoc } from '@/lib/print/receipt'
+import { trackUsageEvent } from '@/lib/activity/tracker'
 import { ReceiptPaper, pageHeightMm, pageRule } from './receipt-paper'
 
 /** On paper, only the receipt: never the page behind it or an open dialog (a modal dialog sits above the page). */
@@ -22,13 +23,21 @@ export function useInPagePrint() {
 
   useEffect(() => {
     const done = () => {
+      if (job) {
+        const isTicket = typeof window !== 'undefined' && window.location.pathname.includes('/kitchen')
+        trackUsageEvent({
+          kind: 'print',
+          name: isTicket ? 'ticket' : 'bill',
+          props: { ok: true, mode: 'browser' },
+        })
+      }
       setJob(null)
       doneRef.current?.()
       doneRef.current = null
     }
     window.addEventListener('afterprint', done)
     return () => window.removeEventListener('afterprint', done)
-  }, [])
+  }, [job])
 
   useEffect(() => {
     const paper = paperRef.current

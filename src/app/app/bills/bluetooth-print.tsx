@@ -5,6 +5,7 @@ import { CheckIcon, PrinterIcon } from '@/components/icons'
 import { useT } from '@/components/staff-text'
 import { findPrinter, sendToPrinter } from '@/lib/print/bluetooth'
 import { receiptBytes } from '@/lib/print/draw'
+import { trackUsageEvent } from '@/lib/activity/tracker'
 import { PAPER, type ReceiptDoc } from '@/lib/print/receipt'
 import { useBluetoothSupported, usePrinterSettings } from '@/lib/print/use-printer'
 
@@ -46,9 +47,11 @@ export function BluetoothPrintButton({
       const doc = await loadDoc()
       if (!doc) throw new Error('receipt not loaded')
       await sendToPrinter(device, receiptBytes(doc, PAPER[printer.paper].dots))
+      trackUsageEvent({ kind: 'print', name: 'bill', props: { ok: true, mode: 'bluetooth' } })
       setState('sent')
     } catch (error) {
       console.error('bluetooth print failed', error)
+      trackUsageEvent({ kind: 'print', name: 'bill', props: { ok: false, mode: 'bluetooth' } })
       setState('failed')
     }
   }
