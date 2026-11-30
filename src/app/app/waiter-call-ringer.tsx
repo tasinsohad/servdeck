@@ -1,30 +1,42 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react'
 import { BellIcon, CheckIcon } from '@/components/icons'
 import { useT } from '@/components/staff-text'
 import { parseStaffCalls, type StaffCall } from '@/lib/help/schemas'
 import { sortStaffCalls } from '@/lib/help/status'
+import {
+  isNativeApp,
+  keepScreenAwake,
+  startNativeRing,
+  stopNativeRing,
+  syncWaiterShiftService,
+} from '@/lib/mobile/native-bridge'
 import { notifyDesktop } from '@/lib/push/desktop-alerts'
 import { claimHelpCall } from './help/actions'
 import { usePhoneRing } from './use-chime'
 
 const FALLBACK_POLL_MS = 15_000
+const subscribeNothing = () => () => {}
 
 /**
  * Watches incoming help calls across every staff screen for waiters, ringing like an incoming phone call
- * (dual-tone ringtone + vibration + floating "Pick up" card) until the waiter picks it up or silences it.
+ * (native OS ringtone/vibration inside the mobile app or dual-tone Web Audio in browsers + floating "Pick up" card)
+ * until the waiter picks it up or silences it.
  */
 export function WaiterCallRinger({
   restaurantId,
   initialCalls,
+  onShift = false,
 }: {
   restaurantId: string
   initialCalls: StaffCall[]
+  onShift?: boolean
 }) {
   const t = useT()
   const router = useRouter()
+  const nativeApp = useSyncExternalStore(subscribeNothing, isNativeApp, () => false)
   const [calls, setCalls] = useState<StaffCall[]>(initialCalls)
   const [prevInitial, setPrevInitial] = useState<StaffCall[]>(initialCalls)
   const [silencedKeys, setSilencedKeys] = useState<Set<string>>(() => new Set())
@@ -99,8 +111,35 @@ export function WaiterCallRinger({
     [openCalls, silencedKeys],
   )
   const topCall = ringingCalls[0] ?? null
+  const activeCallLabel = topCall ? t.live.callLabel(topCall.tableLabel, t.common.helpTypes[topCall.type]) : null
 
-  const { blocked, unlockAndRing } = usePhoneRing(topCall !== null)
+  const { blocked, unlockAndRing } = usePhoneRing(!nativeApp && topCall !== null)
+
+  // Inside the native mobile app, hold a shift foreground service & use the OS ringtone channel.
+  useEffect(() => {
+    if (!nativeApp) return
+    void syncWaiterShiftService(onShift, t.live.onShift)
+    void keepScreenAwake(onShift)
+    return () => {
+      if (onShift) void keepScreenAwake(false)
+    }
+  }, [nativeApp, onShift, t.live.onShift])
+
+  useEffect(() => {
+    if (!nativeApp) return
+    if (activeCallLabel) {
+      void startNativeRing({
+        title: t.live.incomingCall,
+        body: activeCallLabel,
+        notify: typeof document !== 'undefined' && document.visibilityState === 'hidden',
+      })
+    } else {
+      void stopNativeRing()
+    }
+    return () => {
+      void stopNativeRing()
+    }
+  }, [nativeApp, activeCallLabel, t.live.incomingCall])
 
   // Fire an OS notification for newly arriving or newly escalated calls.
   useEffect(() => {

@@ -96,4 +96,6 @@ export const live = {
   silenceRing: 'Silence',
   tapToRing: 'Tap to play ring',
   moreWaitingCalls: (n: number) => `+${n} more waiting`,
+  mobileAppIntro: 'Allow Servdeck notifications so customer calls ring loudly even if the screen locks.',
+  blockedMobile: 'Notifications are blocked in your phone settings. Allow Servdeck notifications in Settings, then try again.',
 }

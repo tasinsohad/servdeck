@@ -13,10 +13,21 @@
     "db:types": "scripts/supabase-remote.sh gen types typescript > src/lib/supabase/database.types.ts.tmp && mv src/lib/supabase/database.types.ts.tmp src/lib/supabase/database.types.ts || { rm -f src/lib/supabase/database.types.ts.tmp; exit 1; }",
     "db:push": "scripts/supabase-remote.sh db push",
     "cron:target": "node scripts/set-cron-target.mjs",
-    "admin:add": "node scripts/add-admin.mjs"
+    "admin:add": "node scripts/add-admin.mjs",
+    "mobile:assets": "node scripts/generate-mobile-assets.mjs",
+    "cap:sync": "npx cap sync",
+    "android:open": "npx cap open android",
+    "android:apk": "npx cap sync android && cd android && ./gradlew assembleDebug",
+    "ios:open": "npx cap open ios"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/local-notifications": "^8.3.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "next": "16.4.6",
@@ -30,6 +41,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",

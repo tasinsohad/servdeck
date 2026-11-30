@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Logo } from '@/components/logo'
+import { MobileEntryRedirect } from '@/components/mobile-entry-redirect'
 import { BellIcon, FlameIcon, QrIcon } from '@/components/icons'
 
 const FEATURES = [
@@ -23,6 +24,7 @@ const FEATURES = [
 export default function Home() {
   return (
     <div className="min-h-screen">
+      <MobileEntryRedirect />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <Logo />
         <Link href="/login" className="btn-secondary">Log in</Link>

@@ -1,5 +1,7 @@
 'use client'
 
+import { isNativeApp, notifyNative } from '@/lib/mobile/native-bridge'
+
 const shownTags = new Set<string>()
 
 export type DesktopAlertPayload = {
@@ -24,20 +26,26 @@ export async function requestDesktopAlerts(): Promise<NotificationPermission | '
 }
 
 /**
- * Shows an OS/desktop notification using the active Service Worker when available, falling back
- * to the in-page Notification API so desktop browsers still alert even when Web Push is unavailable.
- * Deduplicates within the browser session by tag (re-using server push tags avoids double banners).
+ * Shows an OS/desktop notification using the native Capacitor bridge when inside the mobile app,
+ * otherwise using the active Service Worker or in-page Notification API in web browsers.
+ * Deduplicates within the session by tag (re-using server push tags avoids double banners).
  */
 export async function notifyDesktop(
   { title, body, tag, url }: DesktopAlertPayload,
   options: { dedupe?: boolean } = {},
 ): Promise<boolean> {
-  if (typeof window === 'undefined' || !('Notification' in window)) return false
-  if (Notification.permission !== 'granted') return false
+  if (typeof window === 'undefined') return false
   if (options.dedupe !== false) {
     if (shownTags.has(tag)) return false
     shownTags.add(tag)
   }
+
+  if (isNativeApp()) {
+    const sent = await notifyNative({ title, body, tag, url })
+    if (sent) return true
+  }
+
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false
 
   try {
     if ('serviceWorker' in navigator) {

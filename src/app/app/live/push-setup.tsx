@@ -4,6 +4,12 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { InfoIcon } from "@/components/icons";
 import { useMessage, useT } from "@/components/staff-text";
 import { notifyDesktop } from "@/lib/push/desktop-alerts";
+import {
+  isNativeApp,
+  nativeNotificationStatus,
+  requestNativeNotifications,
+  type NativeNotificationState,
+} from "@/lib/mobile/native-bridge";
 import { urlBase64ToUint8Array } from "@/lib/push/keys";
 import {
   subscribeToPush,
@@ -42,15 +48,28 @@ function readSupport(): Support {
  */
 export function PushSetup() {
   // Browser-only facts: null on the server and during hydration.
+  const nativeApp = useSyncExternalStore(nothingToWatch, isNativeApp, () => null);
   const device = useSyncExternalStore(nothingToWatch, readDevice, () => null);
   const support = useSyncExternalStore(nothingToWatch, readSupport, () => null);
   const [status, setStatus] = useState<Status>("checking");
+  const [nativeState, setNativeState] = useState<NativeNotificationState | "checking">("checking");
   const translate = useMessage();
   const t = useT();
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
-    if (support === null || support === "unsupported") return;
+    if (!nativeApp) return;
+    let cancelled = false;
+    void nativeNotificationStatus().then((state) => {
+      if (!cancelled) setNativeState(state);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [nativeApp]);
+
+  useEffect(() => {
+    if (nativeApp !== false || support === null || support === "unsupported") return;
     let cancelled = false;
     navigator.serviceWorker
       .register("/sw.js", { scope: "/", updateViaCache: "none" })
@@ -74,7 +93,7 @@ export function PushSetup() {
     return () => {
       cancelled = true;
     };
-  }, [support]);
+  }, [nativeApp, support]);
 
   async function enable() {
     setProblem(null);
@@ -149,6 +168,45 @@ export function PushSetup() {
     } catch {
       setStatus("error");
     }
+  }
+
+  async function enableNativeAlerts() {
+    setNativeState("checking");
+    const next = await requestNativeNotifications();
+    setNativeState(next);
+  }
+
+  if (nativeApp === null) return null;
+
+  if (nativeApp) {
+    return (
+      <section
+        aria-label={t.live.phoneSetup}
+        className="flex items-start gap-3 rounded-lg border border-line bg-mist p-4 text-sm text-neutral-700"
+      >
+        <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <h2 className="font-semibold text-ink">{t.live.getCallAlerts}</h2>
+          {nativeState === "granted" ? (
+            <p>{t.live.notificationsOn}</p>
+          ) : nativeState === "denied" ? (
+            <p>{t.live.blockedMobile}</p>
+          ) : (
+            <>
+              <p>{t.live.mobileAppIntro}</p>
+              <button
+                type="button"
+                onClick={() => void enableNativeAlerts()}
+                disabled={nativeState === "checking"}
+                className="btn-action min-h-11"
+              >
+                {t.live.enableNotifications}
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+    );
   }
 
   if (device === null || support === null) return null;

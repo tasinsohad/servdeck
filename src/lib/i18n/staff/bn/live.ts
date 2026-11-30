@@ -90,4 +90,6 @@ export const live: StaffText['live'] = {
   silenceRing: 'নীরব করুন',
   tapToRing: 'রিং শুনতে ট্যাপ করুন',
   moreWaitingCalls: (n: number) => `আরও ${n}টি অপেক্ষায়`,
+  mobileAppIntro: 'স্ক্রিন লক থাকলেও গ্রাহকের কল জোরে বাজতে Servdeck-কে নোটিফিকেশনের অনুমতি দিন।',
+  blockedMobile: 'আপনার ফোনের সেটিংসে নোটিফিকেশন বন্ধ করা আছে। সেটিংস থেকে Servdeck-এর নোটিফিকেশন চালু করে আবার চেষ্টা করুন।',
 }

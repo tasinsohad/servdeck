@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Servdeck — Offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 380px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      p {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #475569;
+      }
+      .actions {
+        display: grid;
+        gap: 10px;
+      }
+      button {
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid #e2e8f0;
+      }
+      .primary {
+        background: #0f172a;
+        border-color: #0f172a;
+        color: #ffffff;
+      }
+      .secondary {
+        background: #ffffff;
+        color: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Can't reach Servdeck</h1>
+      <p>
+        Check your Wi-Fi or mobile data connection, make sure the Servdeck server is running, then try again.
+      </p>
+      <div class="actions">
+        <button class="primary" type="button" onclick="window.location.reload()">Try again</button>
+        <button class="secondary" type="button" id="change-url-btn">Change server URL</button>
+      </div>
+    </main>
+    <script>
+      const changeBtn = document.getElementById('change-url-btn')
+      const ringer = window.Capacitor?.Plugins?.ServdeckRinger
+      if (!ringer?.setServerUrl) {
+        changeBtn.style.display = 'none'
+      } else {
+        changeBtn.addEventListener('click', () => {
+          void ringer.setServerUrl({ url: '' })
+        })
+      }
+    </script>
+  </body>
+</html>

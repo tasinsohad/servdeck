@@ -18,6 +18,7 @@ import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
 import { LanguageMenu } from './language-menu'
 import { GateRedirect } from './gate-redirect'
+import { NativeAppSetup } from './native-app-setup'
 import { OnShiftToggle } from './on-shift-toggle'
 import { StaffNav, type NavKey } from './staff-nav'
 
@@ -117,8 +118,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       </header>
       <main className="px-4 py-6 max-lg:pb-24 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
         <ActivityTracker restaurantId={staff.restaurantId} actor="staff" />
+        <NativeAppSetup keepAwake={staff.role === 'kitchen'} />
         {staff.role === 'waiter' && (
-          <WaiterCallRinger restaurantId={staff.restaurantId} initialCalls={initialCalls} />
+          <WaiterCallRinger restaurantId={staff.restaurantId} initialCalls={initialCalls} onShift={staff.onShift} />
         )}
         <AnnouncementBanner text={settings.banner} />
         <SubscriptionBanner

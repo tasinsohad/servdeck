@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Servdeck</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #0f172a;
+        --muted: #475569;
+        --line: #e2e8f0;
+        --bg: #f8fafc;
+        --brand: #0f172a;
+        --accent: #0d9488;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 400px;
+        background: #ffffff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 20px;
+      }
+      .mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--ink);
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+      }
+      h1 {
+        margin: 18px 0 6px;
+        font-size: 19px;
+      }
+      p {
+        margin: 0 0 16px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-size: 15px;
+        color: var(--ink);
+        background: #fff;
+      }
+      input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      button {
+        width: 100%;
+        margin-top: 12px;
+        padding: 13px 16px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--brand);
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      .error {
+        margin-top: 10px;
+        font-size: 13px;
+        color: #b91c1c;
+        min-height: 18px;
+      }
+      .hint {
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      code {
+        background: #f1f5f9;
+        padding: 2px 5px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">S</span>
+        <span>Servdeck</span>
+      </div>
+      <h1>Connect to your restaurant</h1>
+      <p>
+        Enter your restaurant's Servdeck web address so staff calls, kitchen tickets, and live tables stay synced.
+      </p>
+      <form id="connect-form">
+        <label for="server-url">Servdeck server URL</label>
+        <input
+          id="server-url"
+          name="serverUrl"
+          type="url"
+          inputmode="url"
+          autocomplete="url"
+          placeholder="https://servdeck.example.com"
+          required
+        />
+        <button id="submit-btn" type="submit">Open Servdeck</button>
+        <p id="error" class="error" role="alert"></p>
+      </form>
+      <p class="hint">
+        Testing on local Wi-Fi? Use your computer address such as <code>http://192.168.0.105:3000</code>
+        or <code>http://10.0.2.2:3000</code> in the Android emulator.
+      </p>
+    </main>
+
+    <script>
+      const input = document.getElementById('server-url')
+      const form = document.getElementById('connect-form')
+      const errorEl = document.getElementById('error')
+      const submitBtn = document.getElementById('submit-btn')
+
+      const saved = localStorage.getItem('servdeck:serverUrl')
+      if (saved) input.value = saved
+
+      function normalizeOrigin(raw) {
+        let value = raw.trim()
+        if (!value) throw new Error('Enter your Servdeck URL.')
+        if (!/^https?:\/\//i.test(value)) {
+          const isLocal = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[a-z0-9-]+\.local)/i.test(value)
+          value = `${isLocal ? 'http' : 'https'}://${value}`
+        }
+        const parsed = new URL(value)
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          throw new Error('Use an http:// or https:// address.')
+        }
+        return parsed.origin
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        errorEl.textContent = ''
+        submitBtn.disabled = true
+        try {
+          const origin = normalizeOrigin(input.value)
+          localStorage.setItem('servdeck:serverUrl', origin)
+          const ringer = window.Capacitor?.Plugins?.ServdeckRinger
+          if (ringer?.setServerUrl) {
+            await ringer.setServerUrl({ url: origin })
+            return
+          }
+          window.location.replace(`${origin}/app`)
+        } catch (err) {
+          errorEl.textContent = err instanceof Error ? err.message : 'Invalid server URL.'
+          submitBtn.disabled = false
+        }
+      })
+    </script>
+  </body>
+</html>
