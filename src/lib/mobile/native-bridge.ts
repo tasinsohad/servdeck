@@ -14,6 +14,7 @@ export interface ServdeckRingerNativePlugin {
   }): Promise<void>
   stopRing(): Promise<void>
   syncSilencedKeys(options: { keys: string[] }): Promise<void>
+  getHandledCallIds(): Promise<{ ids: string[] }>
   startShiftService(options: { label?: string; serverUrl?: string }): Promise<{ started: boolean; reason?: string }>
   stopShiftService(): Promise<void>
   getMobileReadiness(): Promise<{ batteryUnrestricted: boolean; fullScreenCallAllowed: boolean }>
@@ -86,6 +87,17 @@ export async function syncNativeSilencedKeys(keys: string[]): Promise<void> {
     await plugin.syncSilencedKeys({ keys })
   } catch {
     // Best-effort sync with background call poller.
+  }
+}
+
+export async function getNativeHandledCallIds(): Promise<string[]> {
+  const plugin = getRingerPlugin()
+  if (!plugin) return []
+  try {
+    const res = await plugin.getHandledCallIds()
+    return Array.isArray(res.ids) ? res.ids : []
+  } catch {
+    return []
   }
 }
 

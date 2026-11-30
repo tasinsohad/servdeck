@@ -8,6 +8,7 @@ import { parseStaffCalls, type StaffCall } from '@/lib/help/schemas'
 import { sortStaffCalls } from '@/lib/help/status'
 import {
   ensureWaiterBackgroundAccess,
+  getNativeHandledCallIds,
   isNativeApp,
   keepScreenAwake,
   startNativeRing,
@@ -42,6 +43,7 @@ export function WaiterCallRinger({
   const [calls, setCalls] = useState<StaffCall[]>(initialCalls)
   const [prevInitial, setPrevInitial] = useState<StaffCall[]>(initialCalls)
   const [silencedKeys, setSilencedKeys] = useState<Set<string>>(() => new Set())
+  const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set())
   const [claimingId, setClaimingId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
   const notifiedKeys = useRef<Set<string>>(new Set())
@@ -89,24 +91,57 @@ export function WaiterCallRinger({
       })
       .catch(() => undefined)
 
+    const syncNativeHandled = () => {
+      if (!nativeApp) return
+      void getNativeHandledCallIds().then((nativeIds) => {
+        if (cancelled || nativeIds.length === 0) return
+        setHandledIds((prev) => {
+          let changed = false
+          const next = new Set(prev)
+          for (const id of nativeIds) {
+            if (!next.has(id)) {
+              next.add(id)
+              changed = true
+            }
+          }
+          return changed ? next : prev
+        })
+      })
+    }
+
     const timer = window.setInterval(() => {
       void fetchLatest()
     }, FALLBACK_POLL_MS)
 
-    const onFocus = () => void fetchLatest()
-    window.addEventListener('focus', onFocus)
+    const onResume = () => {
+      if (document.visibilityState === 'hidden') return
+      syncNativeHandled()
+      void fetchLatest()
+    }
+    syncNativeHandled()
+    window.addEventListener('focus', onResume)
+    document.addEventListener('visibilitychange', onResume)
 
     return () => {
       cancelled = true
       window.clearInterval(timer)
-      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('focus', onResume)
+      document.removeEventListener('visibilitychange', onResume)
       cleanup?.()
     }
-  }, [restaurantId, fetchLatest])
+  }, [restaurantId, nativeApp, fetchLatest])
 
   const openCalls = useMemo(
-    () => sortStaffCalls(calls.filter((call) => call.status === 'open')),
-    [calls],
+    () =>
+      sortStaffCalls(
+        calls.filter(
+          (call) =>
+            call.status === 'open' &&
+            !handledIds.has(call.id) &&
+            !handledIds.has(`${call.id}:${call.escalationCount}`),
+        ),
+      ),
+    [calls, handledIds],
   )
   const ringingCalls = useMemo(
     () => openCalls.filter((call) => !silencedKeys.has(`${call.id}:${call.escalationCount}`)),
@@ -185,7 +220,20 @@ export function WaiterCallRinger({
   if (!topCall) return null
 
   function pickUp(call: StaffCall) {
+    const key = `${call.id}:${call.escalationCount}`
     setClaimingId(call.id)
+    setHandledIds((prev) => {
+      const next = new Set(prev)
+      next.add(call.id)
+      next.add(key)
+      return next
+    })
+    setSilencedKeys((prev) => {
+      if (prev.has(key)) return prev
+      const next = new Set(prev)
+      next.add(key)
+      return next
+    })
     setCalls((prev) => prev.map((item) => (item.id === call.id ? { ...item, status: 'claimed' } : item)))
     startTransition(async () => {
       await claimHelpCall(call.id, {}, new FormData())

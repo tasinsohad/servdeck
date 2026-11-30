@@ -17,6 +17,8 @@ public final class ServdeckPrefs {
     private static final String KEY_MONITOR_ENABLED = "monitor_enabled";
     private static final String KEY_SHIFT_LABEL = "shift_label";
     private static final String KEY_BATTERY_PROMPTED = "battery_prompted";
+    private static final String KEY_HANDLED_CALLS = "handled_calls";
+    private static final int MAX_HANDLED_HISTORY = 40;
 
     private ServdeckPrefs() {}
 
@@ -85,7 +87,49 @@ public final class ServdeckPrefs {
             .putBoolean(KEY_MONITOR_ENABLED, false)
             .remove(KEY_COOKIE_BACKUP)
             .remove(KEY_SHIFT_LABEL)
+            .remove(KEY_HANDLED_CALLS)
             .apply();
+    }
+
+    public static synchronized void markCallHandled(Context context, String callId, String callKey) {
+        String existing = prefs(context).getString(KEY_HANDLED_CALLS, "");
+        java.util.LinkedHashSet<String> items = new java.util.LinkedHashSet<>();
+        if (existing != null && !existing.isEmpty()) {
+            for (String token : existing.split(",")) {
+                if (!token.trim().isEmpty()) items.add(token.trim());
+            }
+        }
+        if (callId != null && !callId.trim().isEmpty()) items.add(callId.trim());
+        if (callKey != null && !callKey.trim().isEmpty()) items.add(callKey.trim());
+        while (items.size() > MAX_HANDLED_HISTORY) {
+            String first = items.iterator().next();
+            items.remove(first);
+        }
+        prefs(context).edit().putString(KEY_HANDLED_CALLS, String.join(",", items)).apply();
+    }
+
+    public static synchronized boolean isCallHandled(Context context, String callId, String callKey) {
+        String existing = prefs(context).getString(KEY_HANDLED_CALLS, "");
+        if (existing == null || existing.isEmpty()) return false;
+        for (String token : existing.split(",")) {
+            String t = token.trim();
+            if (t.isEmpty()) continue;
+            if ((callId != null && t.equals(callId)) || (callKey != null && t.equals(callKey))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static synchronized java.util.List<String> getHandledTokens(Context context) {
+        String existing = prefs(context).getString(KEY_HANDLED_CALLS, "");
+        java.util.List<String> list = new java.util.ArrayList<>();
+        if (existing == null || existing.isEmpty()) return list;
+        for (String token : existing.split(",")) {
+            String t = token.trim();
+            if (!t.isEmpty()) list.add(t);
+        }
+        return list;
     }
 
     public static String resolveCookieHeader(Context context, String baseUrl, String endpoint) {

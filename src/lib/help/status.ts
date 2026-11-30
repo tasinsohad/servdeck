@@ -28,7 +28,13 @@ export function activeCalls(calls: CustomerCall[]): CustomerCall[] {
 /** Polled calls plus calls this page just sent that no poll has returned yet. The polled copy wins. */
 export function mergeCalls(polled: CustomerCall[], sent: CustomerCall[]): CustomerCall[] {
   const known = new Set(polled.map((call) => call.id))
-  return [...polled, ...sent.filter((call) => !known.has(call.id))]
+  const unpolledSent = sent.filter((call) => !known.has(call.id))
+  if (unpolledSent.length === 0) return polled
+  const freshOpenTypes = new Set(unpolledSent.filter((c) => c.status === 'open').map((c) => c.type))
+  const visiblePolled = polled.filter(
+    (call) => !(call.status === 'claimed' && freshOpenTypes.has(call.type)),
+  )
+  return [...visiblePolled, ...unpolledSent]
 }
 
 /** Staff list order: open calls first (escalated ones before the rest), then claimed ones; oldest first. */

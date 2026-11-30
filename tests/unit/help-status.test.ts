@@ -30,6 +30,10 @@ describe('mergeCalls', () => {
   it('prefers the polled copy of a call', () => {
     expect(mergeCalls([call('c1', 'claimed')], [call('c1', 'open')])).toEqual([call('c1', 'claimed')])
   })
+
+  it('replaces an older claimed call of the same type when a fresh call is sent', () => {
+    expect(mergeCalls([call('c1', 'claimed')], [call('c2', 'open')])).toEqual([call('c2', 'open')])
+  })
 })
 
 function staffCall(id: string, status: 'open' | 'claimed', minute: number, escalationCount = 0): StaffCall {

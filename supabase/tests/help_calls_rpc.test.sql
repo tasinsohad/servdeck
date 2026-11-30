@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(65);
+select plan(68);
 
 -- Fixtures (run as postgres, which bypasses RLS)
 insert into auth.users (id, email) values
@@ -438,6 +438,35 @@ select is(
   (select s.paid || ':' || (select count(*) from public.help_calls c where c.session_id = s.id and c.status in ('open', 'claimed'))
    from public.table_sessions s where s.table_id = '5d000000-0000-0000-0000-000000000001'),
   'true:0', 'the tab is paid and none of its calls is left open');
+
+-- A customer can call again even after a waiter picked up the prior call without selecting Done (A4 opens a fresh tab)
+set local request.jwt.claims to '{"role":"service_role"}';
+set local role service_role;
+do $$
+begin
+  perform set_config(
+    'test.a4_recheck',
+    public.call_help('aaaaaaaaaaaaaaaaaaaaaaaaaaaa6004', 'waiter') #>> '{call,id}',
+    true
+  );
+end
+$$;
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"50000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select lives_ok(
+  $$ select public.claim_help_call(current_setting('test.a4_recheck')::uuid) $$,
+  'waiter picks up the first A4 call');
+reset role;
+update public.help_calls set created_at = now() - interval '30 seconds' where id = current_setting('test.a4_recheck')::uuid;
+set local role service_role;
+select is(
+  public.call_help('aaaaaaaaaaaaaaaaaaaaaaaaaaaa6004', 'waiter') ->> 'duplicate',
+  'false', 'calling again after a waiter claimed without Done opens a new call');
+reset role;
+select is(
+  (select status::text from public.help_calls where id = current_setting('test.a4_recheck')::uuid),
+  'done', 'the earlier claimed call is finished cleanly');
 
 select * from finish();
 rollback;

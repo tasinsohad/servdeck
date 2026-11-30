@@ -205,7 +205,7 @@ function CallCard({ call, now, mine, isManager, onClaim, onDone }: CallCardProps
               label={t.live.done}
               disabled={call.optimistic}
               onSubmit={onDone}
-              className={`${call.status === 'claimed' ? 'btn-action' : 'btn-secondary'} min-h-11 w-full`}
+              className="btn-secondary min-h-11 w-full"
               formClassName="w-full"
             />
           )}

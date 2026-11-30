@@ -1,6 +1,5 @@
 package app.servdeck.staff;
 
-import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -179,21 +178,12 @@ public class IncomingCallActivity extends AppCompatActivity {
     }
 
     private void onPickUp() {
+        ServdeckPrefs.markCallHandled(this, callId, callKey);
         Intent serviceIntent = new Intent(this, ServdeckShiftService.class);
         serviceIntent.setAction(ServdeckShiftService.ACTION_CLAIM_CALL);
         serviceIntent.putExtra(ServdeckShiftService.EXTRA_CALL_ID, callId);
         serviceIntent.putExtra(ServdeckShiftService.EXTRA_CALL_KEY, callKey);
         startService(serviceIntent);
-
-        Intent openMain = new Intent(this, MainActivity.class);
-        openMain.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            KeyguardManager km = getSystemService(KeyguardManager.class);
-            if (km != null && km.isKeyguardLocked()) {
-                km.requestDismissKeyguard(this, null);
-            }
-        }
-        startActivity(openMain);
         finish();
     }
 

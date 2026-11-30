@@ -71,6 +71,7 @@ public class ServdeckShiftService extends Service {
         if (ACTION_SILENCE_CALL.equals(action)) {
             String key = intent.getStringExtra(EXTRA_CALL_KEY);
             ServdeckCallAudio.silenceKey(key);
+            ServdeckPrefs.markCallHandled(this, null, key);
             ServdeckCallAudio.stopIncomingCall(this);
             promoteForeground(ServdeckPrefs.getShiftLabel(this));
             return START_STICKY;
@@ -79,6 +80,7 @@ public class ServdeckShiftService extends Service {
         if (ACTION_CLAIM_CALL.equals(action)) {
             String callId = intent.getStringExtra(EXTRA_CALL_ID);
             String callKey = intent.getStringExtra(EXTRA_CALL_KEY);
+            ServdeckPrefs.markCallHandled(this, callId, callKey);
             if (callKey != null) ServdeckCallAudio.silenceKey(callKey);
             ServdeckCallAudio.stopIncomingCall(this);
             promoteForeground(ServdeckPrefs.getShiftLabel(this));
@@ -289,7 +291,7 @@ public class ServdeckShiftService extends Service {
             }
 
             JSONArray calls = json.optJSONArray("calls");
-            JSONObject activeCall = findFirstUnsilenced(calls);
+            JSONObject activeCall = findFirstUnsilenced(this, calls);
             if (activeCall == null) {
                 if (ServdeckCallAudio.getActiveCallId() != null) {
                     ServdeckCallAudio.stopIncomingCall(this);
@@ -359,13 +361,14 @@ public class ServdeckShiftService extends Service {
     }
 
     @Nullable
-    private static JSONObject findFirstUnsilenced(@Nullable JSONArray calls) {
+    private static JSONObject findFirstUnsilenced(Context context, @Nullable JSONArray calls) {
         if (calls == null || calls.length() == 0) return null;
         for (int i = 0; i < calls.length(); i++) {
             JSONObject item = calls.optJSONObject(i);
             if (item == null) continue;
-            String key = item.optString("key", item.optString("id", ""));
-            if (!ServdeckCallAudio.isSilenced(key)) {
+            String id = item.optString("id", "");
+            String key = item.optString("key", id);
+            if (!ServdeckCallAudio.isSilenced(key) && !ServdeckPrefs.isCallHandled(context, id, key)) {
                 return item;
             }
         }

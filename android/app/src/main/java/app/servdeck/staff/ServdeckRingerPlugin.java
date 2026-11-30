@@ -40,10 +40,15 @@ public class ServdeckRingerPlugin extends Plugin {
         boolean notify = call.getBoolean("notify", true);
 
         if (callId != null && !callId.isEmpty()) {
+            String resolvedKey = callKey != null ? callKey : callId;
+            if (ServdeckCallAudio.isSilenced(resolvedKey) || ServdeckPrefs.isCallHandled(getContext(), callId, resolvedKey)) {
+                call.resolve();
+                return;
+            }
             ServdeckCallAudio.startIncomingCall(
                 getContext(),
                 callId,
-                callKey != null ? callKey : callId,
+                resolvedKey,
                 title,
                 body,
                 pickUpLabel,
@@ -54,6 +59,15 @@ public class ServdeckRingerPlugin extends Plugin {
             ServdeckCallAudio.startRingtoneOnly(getContext(), title, body, notify);
         }
         call.resolve();
+    }
+
+    @PluginMethod
+    public void getHandledCallIds(PluginCall call) {
+        JSArray arr = new JSArray();
+        for (String token : ServdeckPrefs.getHandledTokens(getContext())) {
+            arr.put(token);
+        }
+        call.resolve(new JSObject().put("ids", arr));
     }
 
     @PluginMethod
