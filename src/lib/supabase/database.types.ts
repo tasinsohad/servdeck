@@ -34,6 +34,63 @@ export type Database = {
   };
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string;
+          actor: string;
+          at: string;
+          details: NonNullable<Json>;
+          device: string | null;
+          id: number;
+          restaurant_id: string | null;
+          staff_id: string | null;
+          staff_name: string | null;
+          staff_role: string | null;
+          target_id: string | null;
+          target_label: string | null;
+          target_type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor: string;
+          at?: string;
+          details?: NonNullable<Json>;
+          device?: string | null;
+          id?: number;
+          restaurant_id?: string | null;
+          staff_id?: string | null;
+          staff_name?: string | null;
+          staff_role?: string | null;
+          target_id?: string | null;
+          target_label?: string | null;
+          target_type: string;
+        };
+        Update: {
+          action?: string;
+          actor?: string;
+          at?: string;
+          details?: NonNullable<Json>;
+          device?: string | null;
+          id?: number;
+          restaurant_id?: string | null;
+          staff_id?: string | null;
+          staff_name?: string | null;
+          staff_role?: string | null;
+          target_id?: string | null;
+          target_label?: string | null;
+          target_type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       admin_audit_log: {
         Row: {
           action: string;
@@ -1569,6 +1626,105 @@ export type Database = {
           },
         ];
       };
+      usage_daily: {
+        Row: {
+          actor_key: string;
+          day: string;
+          events: number;
+          kind: string;
+          name: string;
+          restaurant_id: string;
+          staff_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_key: string;
+          day: string;
+          events?: number;
+          kind: string;
+          name: string;
+          restaurant_id: string;
+          staff_id?: string | null;
+        };
+        Update: {
+          actor_key?: string;
+          day?: string;
+          events?: number;
+          kind?: string;
+          name?: string;
+          restaurant_id?: string;
+          staff_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "usage_daily_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      usage_events: {
+        Row: {
+          actor: string;
+          at: string;
+          device: string | null;
+          guest_session_id: string | null;
+          id: number;
+          kind: string;
+          name: string;
+          path: string;
+          props: NonNullable<Json>;
+          restaurant_id: string | null;
+          rolled_up: boolean;
+          staff_id: string | null;
+          staff_role: string | null;
+          visit_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor: string;
+          at?: string;
+          device?: string | null;
+          guest_session_id?: string | null;
+          id?: number;
+          kind: string;
+          name: string;
+          path: string;
+          props?: NonNullable<Json>;
+          restaurant_id?: string | null;
+          rolled_up?: boolean;
+          staff_id?: string | null;
+          staff_role?: string | null;
+          visit_id: string;
+        };
+        Update: {
+          actor?: string;
+          at?: string;
+          device?: string | null;
+          guest_session_id?: string | null;
+          id?: number;
+          kind?: string;
+          name?: string;
+          path?: string;
+          props?: NonNullable<Json>;
+          restaurant_id?: string | null;
+          rolled_up?: boolean;
+          staff_id?: string | null;
+          staff_role?: string | null;
+          visit_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "usage_events_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1585,7 +1741,34 @@ export type Database = {
         };
         Returns: string;
       };
+      activity_resolve_actor: {
+        Args: {
+          p_default_actor?: string;
+          p_fallback_staff_id?: string;
+          p_restaurant_id: string;
+        };
+        Returns: {
+          actor: string;
+          staff_id: string;
+          staff_name: string;
+          staff_role: string;
+        }[];
+      };
+      activity_tab_label: { Args: { p_session_id: string }; Returns: string };
       admin_action_role: { Args: { p_action: string }; Returns: string };
+      admin_activity_feed: {
+        Args: {
+          p_action?: string;
+          p_from?: string;
+          p_page?: number;
+          p_page_size?: number;
+          p_restaurant_id?: string;
+          p_search?: string;
+          p_staff_id?: string;
+          p_to?: string;
+        };
+        Returns: Json;
+      };
       admin_actor: {
         Args: { p_admin_id: string; p_owner_only: boolean };
         Returns: {
@@ -1747,6 +1930,10 @@ export type Database = {
       };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_overview_base: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_person_activity: {
+        Args: { p_restaurant_id: string; p_staff_id: string };
+        Returns: Json;
+      };
       admin_record: {
         Args: {
           p_action: string;
@@ -1774,6 +1961,14 @@ export type Database = {
         Args: { p_email: string; p_ip?: unknown; p_stage: string };
         Returns: boolean;
       };
+      admin_record_history: {
+        Args: {
+          p_restaurant_id: string;
+          p_target_id: string;
+          p_target_type: string;
+        };
+        Returns: Json;
+      };
       admin_record_login: {
         Args: { p_admin_id: string; p_ip?: unknown };
         Returns: undefined;
@@ -1799,12 +1994,20 @@ export type Database = {
         Args: { p_restaurant_id: string };
         Returns: Json;
       };
+      admin_restaurant_people: {
+        Args: { p_restaurant_id: string };
+        Returns: Json;
+      };
       admin_restaurant_stats: {
         Args: { p_from: string; p_restaurant_id: string; p_to: string };
         Returns: Json;
       };
       admin_restaurant_subscription: {
         Args: { p_restaurant_id: string };
+        Returns: Json;
+      };
+      admin_restaurant_usage: {
+        Args: { p_from: string; p_restaurant_id: string; p_to: string };
         Returns: Json;
       };
       admin_revoke_user_sessions: {
@@ -2107,6 +2310,19 @@ export type Database = {
       };
       get_today_overview: { Args: { p_restaurant_id: string }; Returns: Json };
       hand_over_parcel: { Args: { p_session_id: string }; Returns: Json };
+      ingest_usage_events: {
+        Args: {
+          p_actor: string;
+          p_device?: string;
+          p_events: Json;
+          p_guest_session_id?: string;
+          p_restaurant_id: string;
+          p_staff_id?: string;
+          p_staff_role?: string;
+          p_visit_id: string;
+        };
+        Returns: number;
+      };
       insert_order_lines: {
         Args: { p_order_id: string; p_priced: Json; p_restaurant_id: string };
         Returns: undefined;
@@ -2186,6 +2402,22 @@ export type Database = {
         Args: { p_audience: string; p_restaurant_id: string };
         Returns: Json;
       };
+      record_activity: {
+        Args: {
+          p_action?: string;
+          p_actor: string;
+          p_details?: Json;
+          p_device?: string;
+          p_restaurant_id: string;
+          p_staff_id?: string;
+          p_staff_name?: string;
+          p_staff_role?: string;
+          p_target_id?: string;
+          p_target_label?: string;
+          p_target_type?: string;
+        };
+        Returns: undefined;
+      };
       reject_order: {
         Args: { p_order_id: string; p_reason: string };
         Returns: undefined;
@@ -2202,6 +2434,10 @@ export type Database = {
         }[];
       };
       revoke_staff_sessions: { Args: { p_staff_id: string }; Returns: number };
+      rollup_and_prune_activity: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       round_div: { Args: { d: number; n: number }; Returns: number };
       run_help_call_escalation: {
         Args: Record<PropertyKey, never>;
@@ -2281,6 +2517,22 @@ export type Database = {
       };
       take_escalations: { Args: Record<PropertyKey, never>; Returns: Json };
       take_upload_slot: { Args: { p_restaurant_id: string }; Returns: boolean };
+      write_activity: {
+        Args: {
+          p_action: string;
+          p_actor: string;
+          p_details?: Json;
+          p_device?: string;
+          p_restaurant_id: string;
+          p_staff_id: string;
+          p_staff_name: string;
+          p_staff_role: string;
+          p_target_id: string;
+          p_target_label: string;
+          p_target_type: string;
+        };
+        Returns: undefined;
+      };
       write_admin_audit: {
         Args: {
           p_action: string;
