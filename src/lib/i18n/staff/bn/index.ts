@@ -14,6 +14,9 @@ import { push } from './push'
 import { settings } from './settings'
 import { staffAdmin } from './staffAdmin'
 import { tables } from './tables'
+import { takeOrder } from './takeOrder'
+import { takeaway } from './takeaway'
+import { tickets } from './tickets'
 
 export const staffBn: StaffText = {
   common,
@@ -31,4 +34,7 @@ export const staffBn: StaffText = {
   menu,
   import: importScreens,
   tables,
+  takeOrder,
+  takeaway,
+  tickets,
 }

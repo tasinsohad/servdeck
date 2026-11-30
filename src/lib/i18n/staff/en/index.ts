@@ -13,6 +13,9 @@ import { push } from './push'
 import { settings } from './settings'
 import { staffAdmin } from './staffAdmin'
 import { tables } from './tables'
+import { takeOrder } from './takeOrder'
+import { takeaway } from './takeaway'
+import { tickets } from './tickets'
 
 // The English staff texts. Its type is the shape every language must match (src/lib/i18n/staff/bn).
 export const staffEn = {
@@ -31,6 +34,9 @@ export const staffEn = {
   menu,
   import: importScreens,
   tables,
+  takeOrder,
+  takeaway,
+  tickets,
 }
 
 export type StaffText = typeof staffEn

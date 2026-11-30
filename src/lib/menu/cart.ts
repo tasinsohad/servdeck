@@ -114,7 +114,7 @@ export function parseCart(raw: string | null | undefined): Cart {
 }
 
 /** Re-prices a stored cart from the current menu and drops lines the menu can no longer serve. */
-export function reconcileCart(cart: Cart, menu: CustomerMenu): ReconciledCart {
+export function reconcileCart(cart: Cart, menu: Pick<CustomerMenu, 'categories'>): ReconciledCart {
   const items = new Map(menu.categories.flatMap((category) => category.items.map((item) => [item.id, item] as const)))
   const lines: PricedLine[] = []
   let dropped = 0

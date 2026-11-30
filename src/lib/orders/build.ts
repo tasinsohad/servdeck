@@ -57,7 +57,7 @@ function qtyWithinLimits(qty: number): boolean {
  * Turns submitted cart lines into priced order lines from the current menu. Unlike reconcileCart it
  * never drops a line: any line the menu cannot serve fails the whole order with a reason per line.
  */
-export function buildOrder(menu: CustomerMenu, input: unknown): BuildResult {
+export function buildOrder(menu: Pick<CustomerMenu, 'categories'>, input: unknown): BuildResult {
   const parsed = submittedLines.safeParse(input)
   if (!parsed.success) return { ok: false, reason: 'invalid' }
 
@@ -112,4 +112,14 @@ function priceLine(item: MenuItem | undefined, line: MergedLine): BuiltLine | { 
       options: optionsOf(item, optionIds).map(({ id, nameEn, nameBn, priceDelta }) => ({ id, nameEn, nameBn, priceDelta })),
     },
   }
+}
+
+/** A built order as the takeaway and staff order RPCs take it: ids, quantities and notes. They price it themselves. */
+export function rpcLines(lines: BuiltLine[]): { itemId: string; optionIds: string[]; qty: number; note: string }[] {
+  return lines.map(({ payload }) => ({
+    itemId: payload.itemId,
+    optionIds: payload.options.map((option) => option.id),
+    qty: payload.qty,
+    note: payload.note,
+  }))
 }

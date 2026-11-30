@@ -29,9 +29,9 @@ const menuItemSchema = z.object({
 
 const menuCategorySchema = z.object({ id, nameEn: z.string(), nameBn: z.string(), items: z.array(menuItemSchema) })
 
-/** public.get_menu_by_qr()'s JSON. Prices are computed from it, so it is parsed, never cast. */
+/** The menu JSON of get_menu_by_qr(), get_menu_by_counter_qr() and get_staff_menu(). Prices are computed from it, so it is parsed, never cast. */
 export const customerMenuSchema = z.object({
-  table: z.object({ id, label: z.string() }),
+  table: z.object({ id, label: z.string() }).nullable(),
   restaurant: z.object({
     id,
     name: z.string(),

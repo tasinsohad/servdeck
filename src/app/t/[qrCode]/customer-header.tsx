@@ -13,7 +13,7 @@ import { LanguageToggle } from './language-toggle'
 type Props = {
   menu: CustomerMenu
   lang: Lang
-  link: { href: string; label: string; kind?: 'table' | 'menu' }
+  link?: { href: string; label: string; kind?: 'table' | 'menu' }
   /** The menu page makes the header and its category tabs sticky together, so it turns this off. */
   sticky?: boolean
 }
@@ -22,7 +22,7 @@ type Props = {
 export function CustomerHeader({ menu, lang: fallbackLang, link, sticky = true }: Props) {
   const lang = useCustomerLang()?.lang ?? fallbackLang
   const t = dictionaries[lang]
-  const linkLabel = link.kind === 'table' ? t.myTable : link.kind === 'menu' ? t.menuLink : link.label
+  const linkLabel = !link ? null : link.kind === 'table' ? t.myTable : link.kind === 'menu' ? t.menuLink : link.label
   const { restaurant, table } = menu
   return (
     <header className={`border-b border-line bg-white ${sticky ? 'sticky top-0 z-30' : ''}`}>
@@ -48,13 +48,13 @@ export function CustomerHeader({ menu, lang: fallbackLang, link, sticky = true }
               <h1 className="truncate text-[14px] font-bold leading-tight tracking-tight text-ink">{restaurant.name}</h1>
               <p className="mt-0.5 flex items-center gap-1 text-[11px] leading-none text-neutral-600">
                 <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-brand" />
-                {t.dineIn}
+                {table ? t.dineIn : t.takeaway}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="inline-flex items-center rounded-full border border-line bg-mist px-2.5 py-1 text-[11px] font-semibold tracking-wide text-ink">
-              {t.table(table.label)}
+              {table ? t.table(table.label) : t.takeaway}
             </span>
             <LanguageToggle lang={lang} label={t.languageLabel} />
           </div>
@@ -72,9 +72,11 @@ export function CustomerHeader({ menu, lang: fallbackLang, link, sticky = true }
           )}
           <div className="flex items-center gap-2">
             <span className="rounded border border-line bg-white px-1.5 py-0.5 text-[11px]">{t.noLogin}</span>
-            <Link href={link.href} className="inline-flex min-h-6 items-center text-[12px] font-semibold text-brand underline">
-              {linkLabel}
-            </Link>
+            {link && (
+              <Link href={link.href} className="inline-flex min-h-6 items-center text-[12px] font-semibold text-brand underline">
+                {linkLabel}
+              </Link>
+            )}
           </div>
         </div>
       </div>

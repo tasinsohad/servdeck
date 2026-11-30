@@ -35,6 +35,7 @@ export type Dictionary = {
   languageLabel: string
   sections: string
   dineIn: string
+  takeaway: string
   averageWait: string
   waitMinutes: (n: number) => string
   noLogin: string
@@ -135,6 +136,7 @@ const en: Dictionary = {
   languageLabel: 'Language',
   sections: 'Menu sections',
   dineIn: 'Servdeck Dine-in',
+  takeaway: 'Takeaway',
   averageWait: 'Average wait',
   waitMinutes: (n) => `~${n} min`,
   noLogin: 'No login required',
@@ -232,6 +234,7 @@ const bn: Dictionary = {
   languageLabel: 'ভাষা',
   sections: 'মেনুর বিভাগ',
   dineIn: 'Servdeck ডাইন-ইন',
+  takeaway: 'টেকঅ্যাওয়ে',
   averageWait: 'গড় অপেক্ষা',
   waitMinutes: (n) => `~${n} মিনিট`,
   noLogin: 'লগইন লাগবে না',

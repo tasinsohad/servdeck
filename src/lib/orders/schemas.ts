@@ -7,6 +7,9 @@ import { customerCallSchema } from '@/lib/help/schemas'
 export const ORDER_STATUSES = ['pending_confirm', 'placed', 'accepted', 'ready', 'served', 'rejected'] as const
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
+export const TAB_KINDS = ['table', 'takeaway'] as const
+export type TabKind = (typeof TAB_KINDS)[number]
+
 const poisha = z.number().int().min(0)
 const timestamp = z.string()
 
@@ -40,6 +43,9 @@ export const tabOrderSchema = z.object({
   servedAt: timestamp.nullable(),
   rejectReason: z.string().nullable(),
   items: z.array(orderLineSchema),
+  // Staff screens only (get_open_tabs): who placed the round (null: the guest) and when a kitchen station printed it.
+  placedByName: z.string().nullish(),
+  ticketPrintedAt: timestamp.nullish(),
 })
 
 export const customerTabSchema = z.object({
@@ -68,10 +74,25 @@ export const tabSnapshotSchema = z.object({
   bill: guestBillSchema.nullable().optional(),
 })
 
+/** A takeaway tab's parcel (get_open_tabs). billNo: paid already (a parcel can be paid before it is handed over). */
+export const parcelSchema = z.object({
+  no: z.number().int().positive(),
+  customerName: z.string(),
+  customerPhone: z.string().nullable(),
+  pickupAt: timestamp.nullable(),
+  handedOverAt: timestamp.nullable(),
+  fromCounter: z.boolean(),
+  billNo: z.number().int().positive().nullable(),
+})
+
 export const openTabSchema = z.object({
   id: z.string(),
+  // Missing on a tab read before part 3: a table.
+  kind: z.enum(TAB_KINDS).optional(),
+  /** A table's label, or "P7" for parcel #7. */
   tableLabel: z.string(),
   openedAt: timestamp,
+  parcel: parcelSchema.nullish(),
   orders: z.array(tabOrderSchema),
 })
 
@@ -82,9 +103,25 @@ export const placedOrderSchema = z.object({
   duplicate: z.boolean(),
 })
 
+/** place_staff_order(): the order and the tab it went on. */
+export const staffPlacedOrderSchema = z.object({
+  orderId: z.string(),
+  orderNo: z.number().int().positive(),
+  status: z.enum(ORDER_STATUSES),
+  sessionId: z.string(),
+  duplicate: z.boolean(),
+})
+
+/** place_takeaway_order(): the order, plus the guest's parcel number and the status page's token. */
+export const takeawayPlacedSchema = placedOrderSchema.extend({
+  parcelNo: z.number().int().positive(),
+  token: z.string(),
+})
+
 export type OptionSnapshot = z.infer<typeof optionSnapshotSchema>
 export type OrderLine = z.infer<typeof orderLineSchema>
 export type TabOrder = z.infer<typeof tabOrderSchema>
+export type Parcel = z.infer<typeof parcelSchema>
 export type CustomerTab = z.infer<typeof customerTabSchema>
 export type GuestBill = z.infer<typeof guestBillSchema>
 export type TabSnapshot = z.infer<typeof tabSnapshotSchema>

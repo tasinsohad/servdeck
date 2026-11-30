@@ -29,7 +29,8 @@ export type MenuItem = {
 export type MenuCategory = { id: string; nameEn: string; nameBn: string; items: MenuItem[] }
 
 export type CustomerMenu = {
-  table: { id: string; label: string }
+  /** The table behind the QR code; null for the counter (takeaway) QR and the staff picker. */
+  table: { id: string; label: string } | null
   restaurant: { id: string; name: string; logoPath: string | null; orderingPaused: boolean; defaultWaitMinutes?: number }
   categories: MenuCategory[]
 }
