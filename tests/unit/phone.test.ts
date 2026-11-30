@@ -8,6 +8,7 @@ describe('normalizeBdMobile', () => {
     ['+880 1712 345678', '+8801712345678'],
     ['8801912345678', '+8801912345678'],
     ['1312345678', '+8801312345678'],
+    ['০১৭১২-৩৪৫৬৭৮', '+8801712345678'],
   ])('normalises %s', (input, expected) => {
     expect(normalizeBdMobile(input)).toBe(expected)
   })
