@@ -35,6 +35,12 @@ export function SignUpForm({ lang }: { lang: Lang }) {
         <Field label={t.auth.password} name="password" type="password" autoComplete="new-password" required />
         <FormMessage state={state} />
         <button disabled={pending} className="btn w-full">{t.auth.createRestaurant}</button>
+        <p className="text-center text-xs text-neutral-600">
+          {t.auth.activityNotice}{' '}
+          <Link href="/terms" className="font-medium text-brand underline-offset-4 hover:underline">
+            {t.auth.termsLink}
+          </Link>
+        </p>
       </form>
     </AuthShell>
   )

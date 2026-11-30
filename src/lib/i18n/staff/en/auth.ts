@@ -34,4 +34,6 @@ export const auth = {
   suspendedBody: "Servdeck is paused for this restaurant, so staff can't use the app or take orders right now.",
   contactSupport: 'The restaurant owner can contact Servdeck support to find out more.',
   logOut: 'Log out',
+  activityNotice: 'Servdeck records what is done on this account.',
+  termsLink: 'Terms & Privacy',
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 import { logIn } from './actions'
 import { Field } from '@/components/field'
@@ -16,6 +17,12 @@ export function LoginForm() {
       <Field label={t.auth.password} name="password" type="password" autoComplete="current-password" required />
       <FormMessage state={state} />
       <button disabled={pending} className="btn w-full">{t.auth.logIn}</button>
+      <p className="text-center text-xs text-neutral-600">
+        {t.auth.activityNotice}{' '}
+        <Link href="/terms" className="font-medium text-brand underline-offset-4 hover:underline">
+          {t.auth.termsLink}
+        </Link>
+      </p>
     </form>
   )
 }

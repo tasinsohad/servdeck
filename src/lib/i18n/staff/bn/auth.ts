@@ -35,4 +35,6 @@ export const auth: StaffText['auth'] = {
   suspendedBody: 'এই রেস্টুরেন্টের জন্য Servdeck আপাতত বন্ধ আছে, তাই স্টাফরা এখন অ্যাপ ব্যবহার করতে বা অর্ডার নিতে পারবেন না।',
   contactSupport: 'আরও জানতে রেস্টুরেন্টের মালিক Servdeck সাপোর্টের সাথে যোগাযোগ করতে পারেন।',
   logOut: 'লগ আউট',
+  activityNotice: 'এই অ্যাকাউন্টে যা করা হয় তা Servdeck সংরক্ষণ করে।',
+  termsLink: 'শর্তাবলী ও গোপনীয়তা',
 }

@@ -54,6 +54,11 @@ export default function Home() {
           ))}
         </section>
       </main>
+      <footer className="border-t border-line py-6 text-center text-xs text-neutral-600">
+        <Link href="/terms" className="font-medium text-brand underline-offset-4 hover:underline">
+          Terms &amp; Privacy
+        </Link>
+      </footer>
     </div>
   )
 }
