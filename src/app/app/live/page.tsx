@@ -5,25 +5,33 @@ import { staffText } from '@/lib/i18n/staff'
 import { loadActiveCalls } from '@/lib/help/load'
 import { loadOpenTabs } from '@/lib/orders/load'
 import { formatOrderNo } from '@/lib/orders/status'
+import { sortByLabel } from '@/lib/tables'
 import { LiveUpdates } from '../live-updates'
 import { HelpCallsPanel, type WaiterArrivalAlert } from './help-calls-panel'
 import { ReadyList } from './ready-list'
 import { PushSetup } from './push-setup'
 import { TabCard } from './tab-card'
 import { BillPanelHost } from './bill-panel'
+import { TakeOrderHost } from './take-order'
+import { FreeTables } from './free-tables'
 
 export default async function LiveTablesPage() {
   const staff = await requireStaff(['waiter', 'manager'])
   const t = staffText(staff.lang)
   const supabase = await createClient()
-  const [tabs, calls] = await Promise.all([
+  const [tabs, calls, tables] = await Promise.all([
     loadOpenTabs(supabase, staff.restaurantId),
     loadActiveCalls(supabase, staff.restaurantId),
+    supabase.from('tables').select('id, label').eq('restaurant_id', staff.restaurantId).eq('active', true),
   ])
+  if (tables.error) throw tables.error
   const renderedAt = serverTimestamp()
   // New tables waiting for confirmation first; otherwise in the order they opened (sort is stable).
   const waits = (tab: (typeof tabs)[number]) => tab.orders.some((order) => order.status === 'pending_confirm')
   const sorted = [...tabs].sort((a, b) => Number(waits(b)) - Number(waits(a)))
+  // Labels are unique per restaurant: a table with an open tab is not free.
+  const busy = new Set(tabs.filter((tab) => tab.kind !== 'takeaway').map((tab) => tab.tableLabel))
+  const free = sortByLabel(tables.data.filter((table) => !busy.has(table.label)))
   const orderAlerts: WaiterArrivalAlert[] = sorted.flatMap((tab) =>
     tab.orders.flatMap((order) => {
       if (order.status === 'pending_confirm') {
@@ -68,26 +76,29 @@ export default async function LiveTablesPage() {
         onShift={staff.onShift}
         orderAlerts={orderAlerts}
       />
-      <ReadyList tabs={sorted} />
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink">
-          {t.live.tables}
-          <span className="text-xs font-semibold normal-case tracking-normal text-neutral-600">
-            {t.live.activeCount(sorted.length)}
-          </span>
-        </h2>
-      </div>
-      <BillPanelHost tabs={sorted} isManager={staff.role === 'manager'}>
-        {sorted.length === 0 ? (
-          <p className="card p-4 text-sm text-neutral-500">{t.live.noOpenTables}</p>
-        ) : (
-          <div className="grid items-start gap-3 md:grid-cols-2">
-            {sorted.map((tab) => (
-              <TabCard key={tab.id} tab={tab} isManager={staff.role === 'manager'} />
-            ))}
-          </div>
-        )}
-      </BillPanelHost>
+      <TakeOrderHost>
+        <ReadyList tabs={sorted} />
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-ink">
+            {t.live.tables}
+            <span className="text-xs font-semibold normal-case tracking-normal text-neutral-600">
+              {t.live.activeCount(sorted.length)}
+            </span>
+          </h2>
+        </div>
+        <BillPanelHost tabs={sorted} isManager={staff.role === 'manager'}>
+          {sorted.length === 0 ? (
+            <p className="card p-4 text-sm text-neutral-500">{t.live.noOpenTables}</p>
+          ) : (
+            <div className="grid items-start gap-3 md:grid-cols-2">
+              {sorted.map((tab) => (
+                <TabCard key={tab.id} tab={tab} isManager={staff.role === 'manager'} />
+              ))}
+            </div>
+          )}
+        </BillPanelHost>
+        <FreeTables tables={free} />
+      </TakeOrderHost>
     </div>
   )
 }

@@ -11,17 +11,19 @@ import type { FormState } from '@/lib/forms'
 import { formatTaka } from '@/lib/money'
 import type { OpenTab, TabOrder } from '@/lib/orders/schemas'
 import { canCloseTab, formatOrderNo, hasPayableOrders, tabTotal } from '@/lib/orders/status'
+import { tabName } from '@/lib/orders/labels'
 import { closeTabUnpaid, closeWalkout, confirmOrder, markOrderServed } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
 import { PrintBillButton } from '../bills/print-bill-button'
 import { useOpenBill } from './bill-panel'
+import { useTakeOrder } from './take-order'
 
-type OptimisticOrder = TabOrder & { optimistic?: boolean }
-type OrderOptimisticAction = { type: 'confirm' | 'served' | 'reject'; id: string }
+export type OptimisticOrder = TabOrder & { optimistic?: boolean }
+export type OrderOptimisticAction = { type: 'confirm' | 'served' | 'reject'; id: string }
 
-function reduceTabOrders(state: OptimisticOrder[], action: OrderOptimisticAction): OptimisticOrder[] {
+export function reduceTabOrders(state: OptimisticOrder[], action: OrderOptimisticAction): OptimisticOrder[] {
   const nextStatus = action.type === 'confirm' ? 'placed' : action.type === 'served' ? 'served' : 'rejected'
   return state.map((order) => (order.id === action.id ? { ...order, status: nextStatus, optimistic: true } : order))
 }
@@ -30,6 +32,8 @@ function reduceTabOrders(state: OptimisticOrder[], action: OrderOptimisticAction
 export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: boolean }) {
   const t = useT()
   const openBill = useOpenBill()
+  const openTakeOrder = useTakeOrder()
+  const name = tabName(t, tab)
   const [unpaidState, unpaidAction, closingUnpaid] = useActionState<FormState, FormData>(
     closeTabUnpaid.bind(null, tab.id),
     {},
@@ -112,6 +116,16 @@ export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: 
         <RoundRow key={order.id} order={order} onAction={applyOrderAction} />
       ))}
       {orders.length === 0 && <p className="text-sm text-neutral-500">{t.live.noOrders}</p>}
+      {openTakeOrder && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={(event) => openTakeOrder({ target: { kind: 'tab', sessionId: tab.id }, name }, event.currentTarget)}
+          className="btn-secondary min-h-11 w-full sm:w-auto"
+        >
+          {t.takeOrder.takeOrder}
+        </button>
+      )}
       {payable ? (
         <div className="flex flex-wrap gap-2">
           <button
@@ -204,7 +218,7 @@ const STATUS_CHIP: Record<string, string> = {
   rejected: 'bg-red-50 text-red-700',
 }
 
-function RoundRow({
+export function RoundRow({
   order,
   onAction,
 }: {
