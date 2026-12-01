@@ -59,6 +59,8 @@ const GUARDED: string[] = [
   'src/app/app/waiter-call-ringer.tsx',
   'src/app/app/native-app-setup.tsx',
   'src/app/app/desktop-alert-button.tsx',
+  'src/app/app/profile-menu.tsx',
+  'src/app/app/account/page.tsx',
   'src/app/app/shift-settings-card.tsx',
   'src/app/app/page.tsx',
   'src/app/app/overview/page.tsx',

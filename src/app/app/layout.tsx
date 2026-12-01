@@ -20,6 +20,7 @@ import { LanguageMenu } from './language-menu'
 import { GateRedirect } from './gate-redirect'
 import { NativeAppSetup } from './native-app-setup'
 import { OnShiftToggle } from './on-shift-toggle'
+import { ProfileMenu } from './profile-menu'
 import { StaffNav, type NavKey } from './staff-nav'
 
 // "Add to Home Screen" on iPhone opens the staff app full screen with its own icon.
@@ -97,12 +98,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           )}
           <span className="truncate">{staff.restaurantName}</span>
         </span>
-        <span className="ml-auto flex items-center gap-2 text-sm text-neutral-600">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-mist text-xs font-semibold text-ink" aria-hidden>
-            {initials(staff.name)}
-          </span>
-          <span>{staff.name} · {t.common.roles[staff.role]}</span>
-        </span>
+        <ProfileMenu name={staff.name} role={staff.role} />
         {staff.role === 'waiter' && (
           <OnShiftToggle
             onShift={staff.onShift}
@@ -148,9 +144,4 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     </div>
     </StaffTextProvider>
   )
-}
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
 }
