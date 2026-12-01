@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CameraIcon, LockIcon } from '@/components/icons'
 import { dictionaries, type Lang } from '@/lib/i18n'
 import { cartStorageKey, emptyCart, serializeCart } from '@/lib/menu/cart'
@@ -13,14 +13,17 @@ type Props = {
   qrCode: string
   lang: Lang
   lock: VisitLock
+  /** Set on My table so scanning to start a new order navigates directly back to the menu. */
+  redirectToMenuOnUnlock?: boolean
 }
 
 /** Shown when a settled/closed or idle-locked phone tries to view or order until they scan a table QR again. */
-export function VisitLockCard({ qrCode, lang: fallbackLang, lock }: Props) {
+export function VisitLockCard({ qrCode, lang: fallbackLang, lock, redirectToMenuOnUnlock = false }: Props) {
   const lang = useCustomerLang()?.lang ?? fallbackLang
   const t = dictionaries[lang]
   const [scannerOpen, setScannerOpen] = useState(false)
   const [opener, setOpener] = useState<HTMLElement | null>(null)
+  const closeScanner = useCallback(() => setScannerOpen(false), [])
 
   useEffect(() => {
     // Discard lingering cart items once the bill is closed so the next scan starts clean.
@@ -63,7 +66,13 @@ export function VisitLockCard({ qrCode, lang: fallbackLang, lock }: Props) {
         </button>
       </div>
       {scannerOpen && (
-        <QrUnlockDialog qrCode={qrCode} lang={lang} opener={opener} onClose={() => setScannerOpen(false)} />
+        <QrUnlockDialog
+          qrCode={qrCode}
+          lang={lang}
+          opener={opener}
+          redirectOnUnlock={redirectToMenuOnUnlock && lock.reason !== 'idle'}
+          onClose={closeScanner}
+        />
       )}
     </section>
   )

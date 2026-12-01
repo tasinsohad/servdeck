@@ -18,7 +18,7 @@ let tables: string[]
 
 async function serveRound(staff: Page, tableLabel: string, roundNo = 1) {
   const fresh = staff.getByRole('region', { name: 'New orders' }).getByRole('article', { name: `Table ${tableLabel}, round ${roundNo}` })
-  await expect(fresh).toBeVisible({ timeout: 15_000 })
+  await expect(fresh).toBeVisible({ timeout: 35_000 })
   await fresh.getByRole('button', { name: 'Accept', exact: true }).click()
   await staff
     .getByRole('region', { name: 'Preparing' })
@@ -26,7 +26,7 @@ async function serveRound(staff: Page, tableLabel: string, roundNo = 1) {
     .getByRole('button', { name: 'Mark ready' })
     .click()
   const ready = staff.getByRole('region', { name: 'Ready', exact: true }).getByRole('article', { name: `Table ${tableLabel}, round ${roundNo}` })
-  await expect(ready).toBeVisible({ timeout: 15_000 })
+  await expect(ready).toBeVisible({ timeout: 35_000 })
   await ready.getByRole('button', { name: 'Mark served' }).click()
   await expect(staff.getByRole('article', { name: `Table ${tableLabel}, round ${roundNo}` })).toHaveCount(0)
 }

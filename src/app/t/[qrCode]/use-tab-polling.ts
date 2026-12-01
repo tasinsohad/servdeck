@@ -32,9 +32,22 @@ export function useTabPolling(qrCode: string, initial: TabSnapshot, { idleMs }: 
   const [inactive, setInactive] = useState(false)
   const [changes, setChanges] = useState<StatusChange[]>([])
 
-  const initialRef = useRef(initial)
+  const snapshotRef = useRef(initial)
   const pendingSent = useRef(0)
   const pollNow = useRef<() => void>(() => {})
+
+  useEffect(() => {
+    snapshotRef.current = initial
+    const receivedAt = Date.now()
+    const id = setTimeout(() => {
+      setView((prev) => {
+        const next = applySnapshot(prev, initial, receivedAt)
+        return prev.snapshot.lock && !initial.lock ? { ...next, settled: false } : next
+      })
+      setSent([])
+    }, 0)
+    return () => clearTimeout(id)
+  }, [initial])
 
   useEffect(() => {
     let cancelled = false
@@ -43,16 +56,17 @@ export function useTabPolling(qrCode: string, initial: TabSnapshot, { idleMs }: 
     let queued = false
     let latestSeq = 0
     let timer: ReturnType<typeof setTimeout> | undefined
-    let snapshot = initialRef.current
 
     // Seed the server-clock offset from the page's own snapshot (after render, from a timer).
     const seed = setTimeout(() => {
-      if (!cancelled) setView((prev) => ({ ...prev, offsetMs: applySnapshot(prev, initialRef.current, Date.now()).offsetMs }))
+      if (!cancelled) setView((prev) => ({ ...prev, offsetMs: applySnapshot(prev, snapshotRef.current, Date.now()).offsetMs }))
     }, 0)
 
     function schedule() {
       clearTimeout(timer)
-      const delay = nextPollDelay(snapshot, pendingSent.current, idleMs)
+      const current = snapshotRef.current
+      if (current.lock && current.lock.reason !== 'idle') return
+      const delay = nextPollDelay(current, pendingSent.current, idleMs)
       if (delay !== null) timer = setTimeout(() => void poll(), delay)
     }
 
@@ -71,8 +85,8 @@ export function useTabPolling(qrCode: string, initial: TabSnapshot, { idleMs }: 
         if (cancelled || seq !== latestSeq) return
         if (result.ok) {
           const receivedAt = Date.now()
-          const found = statusChanges(snapshot.tab?.orders ?? [], result.snapshot.tab?.orders ?? [])
-          snapshot = result.snapshot
+          const found = statusChanges(snapshotRef.current.tab?.orders ?? [], result.snapshot.tab?.orders ?? [])
+          snapshotRef.current = result.snapshot
           pendingSent.current = 0
           setView((prev) => applySnapshot(prev, result.snapshot, receivedAt))
           setSent([])
@@ -105,8 +119,11 @@ export function useTabPolling(qrCode: string, initial: TabSnapshot, { idleMs }: 
     }
 
     // Avoid a duplicate request right after SSR; only poll immediately if initial came from a stale router cache.
-    const initialAgeMs = Date.now() - Date.parse(snapshot.now)
-    const shouldPoll = idleMs !== null || nextPollDelay(snapshot, 0, null) !== null
+    const initialSnap = snapshotRef.current
+    const initialAgeMs = Date.now() - Date.parse(initialSnap.now)
+    const shouldPoll =
+      !(initialSnap.lock && initialSnap.lock.reason !== 'idle') &&
+      (idleMs !== null || nextPollDelay(initialSnap, 0, null) !== null)
     if (shouldPoll) {
       if (!Number.isFinite(initialAgeMs) || initialAgeMs > 3000) void poll()
       else schedule()
@@ -114,8 +131,9 @@ export function useTabPolling(qrCode: string, initial: TabSnapshot, { idleMs }: 
 
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      if (snapshot.lock && snapshot.lock.reason !== 'idle') return
-      if (idleMs !== null || snapshot.tab !== null || nextPollDelay(snapshot, pendingSent.current, null) !== null) {
+      const current = snapshotRef.current
+      if (current.lock && current.lock.reason !== 'idle') return
+      if (idleMs !== null || current.tab !== null || nextPollDelay(current, pendingSent.current, null) !== null) {
         void poll()
       }
     }

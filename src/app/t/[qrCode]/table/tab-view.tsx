@@ -65,7 +65,7 @@ export function TabView({ qrCode, lang: fallbackLang, initial }: Props) {
       {lock ? (
         <>
           <div className="-mx-4">
-            <VisitLockCard qrCode={qrCode} lang={lang} lock={lock} />
+            <VisitLockCard qrCode={qrCode} lang={lang} lock={lock} redirectToMenuOnUnlock />
           </div>
           {lock.reason === 'idle' && tab && tab.orders.length > 0 && (
             <>

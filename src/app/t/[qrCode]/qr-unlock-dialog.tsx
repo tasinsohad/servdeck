@@ -13,6 +13,7 @@ type Props = {
   qrCode: string
   lang: Lang
   opener: HTMLElement | null
+  redirectOnUnlock?: boolean
   onClose: () => void
 }
 
@@ -30,11 +31,26 @@ function scanErrorText(t: (typeof dictionaries)[Lang], err: 'invalid_qr' | 'inac
   }
 }
 
+async function openRearCamera(): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    })
+  } catch (err) {
+    // Some devices/drivers reject resolution hints; retry with minimal environment constraints.
+    if (err instanceof DOMException && err.name === 'OverconstrainedError') {
+      return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+    }
+    throw err
+  }
+}
+
 /**
  * In-page camera QR scanner that verifies a customer is physically at a Servdeck table
  * before unlocking a settled or idle-locked visit.
  */
-export function QrUnlockDialog({ qrCode, lang, opener, onClose }: Props) {
+export function QrUnlockDialog({ qrCode, lang, opener, redirectOnUnlock = false, onClose }: Props) {
   const t = dictionaries[lang]
   const router = useRouter()
   const modal = useModalDialog(onClose, opener)
@@ -45,6 +61,18 @@ export function QrUnlockDialog({ qrCode, lang, opener, onClose }: Props) {
   const mountedRef = useRef(true)
   const unlockingRef = useRef(false)
   const lastInvalidRef = useRef(0)
+
+  // Keep volatile callbacks/text in refs so periodic parent renders (e.g. TabView clock) never restart the camera.
+  const onCloseRef = useRef(onClose)
+  const routerRef = useRef(router)
+  const tRef = useRef(t)
+  const redirectRef = useRef(redirectOnUnlock)
+  useEffect(() => {
+    onCloseRef.current = onClose
+    routerRef.current = router
+    tRef.current = t
+    redirectRef.current = redirectOnUnlock
+  })
 
   useEffect(() => {
     mountedRef.current = true
@@ -67,7 +95,7 @@ export function QrUnlockDialog({ qrCode, lang, opener, onClose }: Props) {
         const now = Date.now()
         if (now - lastInvalidRef.current > 2000) {
           lastInvalidRef.current = now
-          setError(t.scanQrInvalid)
+          setError(tRef.current.scanQrInvalid)
         }
         return
       }
@@ -80,19 +108,19 @@ export function QrUnlockDialog({ qrCode, lang, opener, onClose }: Props) {
         if (!mountedRef.current) return
         if (result.ok) {
           stopCamera()
-          onClose()
-          if (result.switched) router.push(`/t/${result.code}`)
-          else router.refresh()
+          onCloseRef.current()
+          if (result.switched || redirectRef.current) routerRef.current.push(`/t/${result.code}`)
+          else routerRef.current.refresh()
           return
         }
         unlockingRef.current = false
         setStatus('scanning')
-        setError(scanErrorText(t, result.error))
+        setError(scanErrorText(tRef.current, result.error))
       } catch {
         if (!mountedRef.current) return
         unlockingRef.current = false
         setStatus('scanning')
-        setError(t.scanQrFailed)
+        setError(tRef.current.scanQrFailed)
       }
     }
 
@@ -102,10 +130,7 @@ export function QrUnlockDialog({ qrCode, lang, opener, onClose }: Props) {
         return
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false,
-        })
+        stream = await openRearCamera()
       } catch (err) {
         if (!mountedRef.current) return
         const name = err instanceof DOMException ? err.name : ''
@@ -145,10 +170,14 @@ export function QrUnlockDialog({ qrCode, lang, opener, onClose }: Props) {
         }
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
         if (!ctx) return
-        ctx.drawImage(videoRef.current, 0, 0, w, h)
-        const frame = ctx.getImageData(0, 0, w, h)
-        const found = jsQR(frame.data, w, h, { inversionAttempts: 'attemptBoth' })
-        if (found?.data) void handleDecoded(found.data)
+        try {
+          ctx.drawImage(videoRef.current, 0, 0, w, h)
+          const frame = ctx.getImageData(0, 0, w, h)
+          const found = jsQR(frame.data, w, h, { inversionAttempts: 'attemptBoth' })
+          if (found?.data) void handleDecoded(found.data)
+        } catch {
+          // Transient canvas read failure while camera stream is initializing or stopping.
+        }
       }, SCAN_INTERVAL_MS)
     }
 
@@ -158,7 +187,7 @@ export function QrUnlockDialog({ qrCode, lang, opener, onClose }: Props) {
       mountedRef.current = false
       stopCamera()
     }
-  }, [qrCode, onClose, router, t])
+  }, [qrCode])
 
   return (
     <dialog
