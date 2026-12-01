@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -7,12 +8,14 @@ import { fail, parseId, parseQrCode } from '@/lib/actions'
 import { customerMenuSchema } from '@/lib/menu/parse'
 import { buildOrder } from '@/lib/orders/build'
 import { placeOrderRpcFailure, type FetchTabResult, type PlaceOrderResult } from '@/lib/orders/errors'
+import { ensureGuestDeviceId } from '@/lib/orders/guest-device'
 import { placedOrderSchema } from '@/lib/orders/schemas'
 import { notifyPendingOrder } from '@/lib/push/notify'
+import { extractQrCodeFromScan } from '@/lib/qr/scan'
 import { loadTab } from './load'
 
 /** What the retry probe (no lines) normally hears for a request that never placed an order. */
-const PROBE_REFUSALS = new Set(['invalid_lines', 'ordering_paused', 'table_inactive'])
+const PROBE_REFUSALS = new Set(['invalid_lines', 'ordering_paused', 'table_inactive', 'visit_locked'])
 
 /**
  * Places the cart as an order for the table behind qrCode. Every price comes from the menu read here,
@@ -51,10 +54,12 @@ export async function placeOrder(qrCode: string, requestId: string, lines: unkno
     return { ok: false, error: 'lines', problems: built.reason === 'lines' ? built.problems : [] }
   }
 
+  const deviceId = await ensureGuestDeviceId()
   const { data: placed, error: placeError } = await createAdminClient().rpc('place_order', {
     p_code: code,
     p_request_id: id,
     p_lines: built.lines.map((line) => line.payload),
+    ...(deviceId ? { p_device_id: deviceId } : {}),
   })
   if (placeError) {
     const failure = placeOrderRpcFailure(placeError, built.lines)
@@ -106,4 +111,38 @@ export async function fetchTab(qrCode: string): Promise<FetchTabResult> {
     fail('read tab', error instanceof Error ? error : { message: String(error) })
     return { ok: false, reason: 'failed' }
   }
+}
+
+export type UnlockQrResult =
+  | { ok: true; code: string; switched: boolean }
+  | { ok: false; error: 'invalid_qr' | 'inactive' | 'failed' }
+
+/**
+ * Unlocks a closed or idle-locked visit using a QR code scanned inside the web portal's built-in camera scanner.
+ * Grants a fresh unlock window for the scanned table and clears any idle lock on an open tab at that table.
+ */
+export async function unlockTableWithQr(scannedText: unknown, currentQrCode?: string): Promise<UnlockQrResult> {
+  const scannedCode = typeof scannedText === 'string' ? extractQrCodeFromScan(scannedText) : null
+  if (!scannedCode) return { ok: false, error: 'invalid_qr' }
+
+  const deviceId = await ensureGuestDeviceId()
+  if (!deviceId) return { ok: false, error: 'failed' }
+
+  const { data, error } = await createAdminClient().rpc('unlock_table_with_qr', {
+    p_code: scannedCode,
+    p_device_id: deviceId,
+  })
+  if (error) {
+    if (error.message === 'table_inactive') return { ok: false, error: 'inactive' }
+    fail('unlock table with qr', error)
+    return { ok: false, error: 'failed' }
+  }
+  const code = typeof (data as { code?: unknown } | null)?.code === 'string' ? (data as { code: string }).code : scannedCode
+  revalidatePath(`/t/${code}`)
+  revalidatePath(`/t/${code}/table`)
+  if (currentQrCode && currentQrCode !== code) {
+    revalidatePath(`/t/${currentQrCode}`)
+    revalidatePath(`/t/${currentQrCode}/table`)
+  }
+  return { ok: true, code, switched: Boolean(currentQrCode && currentQrCode !== code) }
 }

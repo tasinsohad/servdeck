@@ -68,10 +68,19 @@ export const guestBillSchema = z.object({
   serviceBp: z.number().int(),
 })
 
+export const visitLockSchema = z.object({
+  reason: z.enum(['settled', 'closed', 'idle']),
+  closedAt: timestamp.nullish(),
+  lockedAt: timestamp.nullish(),
+})
+
+export type VisitLock = z.infer<typeof visitLockSchema>
+
 export const tabSnapshotSchema = z.object({
   now: timestamp,
   tab: customerTabSchema.nullable(),
   bill: guestBillSchema.nullable().optional(),
+  lock: visitLockSchema.nullable().optional(),
 })
 
 /** A takeaway tab's parcel (get_open_tabs). billNo: paid already (a parcel can be paid before it is handed over). */
@@ -92,6 +101,9 @@ export const openTabSchema = z.object({
   /** A table's label, or "P7" for parcel #7. */
   tableLabel: z.string(),
   openedAt: timestamp,
+  orderingLocked: z.boolean().optional(),
+  lockedAt: timestamp.nullable().optional(),
+  maxGuestVisits: z.number().int().min(0).optional(),
   parcel: parcelSchema.nullish(),
   orders: z.array(tabOrderSchema),
 })

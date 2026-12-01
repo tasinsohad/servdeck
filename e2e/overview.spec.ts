@@ -70,8 +70,9 @@ test("home is the overview: today's numbers count a paid table and leave out a t
   manager.once('dialog', (dialog) => dialog.accept())
   await card.getByRole('button', { name: 'Close without payment' }).click()
   await expect(card).toHaveCount(0)
-  // Closing the tab cancelled the call: the customer's note clears.
-  await expect(page.getByRole('status', { name: 'Help requests' })).toHaveText('', { timeout: 15_000 })
+  // Closing the tab cancelled the call and locks the guest's visit until they re-scan.
+  await expect(page.getByText('Water: Waiter notified')).toHaveCount(0, { timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: 'This table visit has ended' })).toBeVisible({ timeout: 15_000 })
 
   await manager.goto('/app')
   await expect(stat('Closed without payment')).toHaveText('1')

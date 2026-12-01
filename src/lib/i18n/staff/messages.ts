@@ -17,6 +17,8 @@ const BN: Record<string, string> = {
   'Pick a role': 'একটি রোল বেছে নিন',
   'Enter a Bangladeshi mobile number like 01712-345678': 'বাংলাদেশি মোবাইল নম্বর লিখুন, যেমন 01712-345678',
   'Wait time must be 1–180 whole minutes': 'অপেক্ষার সময় 1 থেকে 180 মিনিটের মধ্যে পূর্ণ সংখ্যা হতে হবে',
+  'Idle lock time must be Off or 15–480 whole minutes':
+    'নিষ্ক্রিয় অটো-লক সময় বন্ধ অথবা 15 থেকে 480 মিনিটের মধ্যে পূর্ণ সংখ্যা হতে হবে',
   'Enter a reason': 'একটি কারণ লিখুন',
   'Enter a reason of up to 140 characters': 'সর্বোচ্চ 140 অক্ষরে একটি কারণ লিখুন',
   'This email can\'t be used to sign up': 'এই ইমেইল দিয়ে সাইন আপ করা যাবে না',

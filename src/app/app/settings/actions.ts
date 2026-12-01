@@ -28,6 +28,7 @@ export async function updateSettings(_prev: FormState, form: FormData): Promise<
       confirm_first_order: settings.confirmFirstOrder,
       ordering_paused: settings.orderingPaused,
       staff_lang: settings.staffLang,
+      auto_lock_idle_minutes: settings.autoLockIdleMinutes,
     })
     .eq('id', staff.restaurantId)
   if (error) return { error: limitMessage(error) ?? fail('update settings', error), values: formValues(form) }

@@ -76,4 +76,12 @@ export const overview: StaffText['overview'] = {
   pushNotEnabled: 'চালু নেই',
   pushOn: (devices) => (devices === 1 ? 'চালু (1টি ফোন)' : `চালু (${devices}টি ফোন)`),
   pushFootnote: 'নোটিফিকেশন না থাকলেও ওয়েটাররা ফোনে লাইভ টেবিল খোলা থাকলে ডাক দেখতে ও শব্দ শুনতে পাবেন।',
+  repeatCustomersTitle: 'নিয়মিত অতিথি',
+  repeatCustomersHint: 'ফোনের মাধ্যমে বেনামে চেনা হয় — কোনো গ্রাহক লগইনের প্রয়োজন নেই।',
+  returningToday: 'আজ ফিরে আসা অতিথি',
+  returningTodayNote: (returning, total) =>
+    total === 0 ? 'আজ এখনো কোনো অতিথির অর্ডার নেই' : `আজকের ${total} জন অতিথির মধ্যে ${returning} জন আগেও এসেছেন`,
+  repeatRate30d: '30 দিনের পুনরাবৃত্তি হার',
+  repeatRate30dNote: (repeat, unique) =>
+    unique === 0 ? 'গত 30 দিনে কোনো অতিথির ভিজিট নেই' : `${unique}টি ফোনের মধ্যে ${repeat}টি 2 বা তার বেশি বার অর্ডার করেছে`,
 }

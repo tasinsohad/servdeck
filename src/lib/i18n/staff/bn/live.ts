@@ -106,4 +106,7 @@ export const live: StaffText['live'] = {
   shiftStatusAutoOn: (range) => `অটো ${range}`,
   shiftStatusOffOverride: 'অনুপস্থিত (বন্ধ)',
   shiftStatusManualOn: 'ম্যানুয়ালি চালু',
+  idleLockedBadge: 'নিষ্ক্রিয় · অর্ডার লক',
+  repeatGuestBadge: (visits: number) => `নিয়মিত অতিথি · ${visits}তম ভিজিট`,
+  unlockOrdering: 'অর্ডার চালু করুন',
 }

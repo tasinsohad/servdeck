@@ -1,6 +1,7 @@
 import { fail } from '@/lib/actions'
 import { unstable_cache } from 'next/cache'
 import { CUSTOMER_MENU_TAG } from '@/lib/cache'
+import { readGuestDeviceId } from '@/lib/orders/guest-device'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { dictionaries, type Lang } from '@/lib/i18n'
@@ -40,14 +41,24 @@ export async function loadCustomerMenu(qrCode: string, lang: Lang): Promise<Cust
 
 /** The open tab of the table behind a QR code, its running bill and the server clock; null for an unknown or disabled code. */
 export async function loadTab(qrCode: string): Promise<TabSnapshot | null> {
-  const supabase = await createClient()
+  const [supabase, deviceId] = await Promise.all([createClient(), readGuestDeviceId()])
   const [tab, bill] = await Promise.all([
-    supabase.rpc('get_tab_by_qr', { p_code: qrCode }),
+    supabase.rpc('get_tab_by_qr', deviceId ? { p_code: qrCode, p_device_id: deviceId } : { p_code: qrCode }),
     supabase.rpc('get_bill_by_qr', { p_code: qrCode }),
   ])
   if (tab.error) throw tab.error
   const snapshot = parseTabSnapshot(tab.data)
   if (!snapshot) return null
+  // Closed/settled visits hide any new party's open tab and bill at the same table.
+  if (!snapshot.tab) return { ...snapshot, bill: null }
+  if (deviceId && !snapshot.lock) {
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const { error: attachError } = await createAdminClient().rpc('attach_device_to_tab', {
+      p_code: qrCode,
+      p_device_id: deviceId,
+    })
+    if (attachError) fail('attach guest device', attachError)
+  }
   // The bill is an extra: if it fails or is malformed the guest still sees the tab (with the plain total).
   if (bill.error) {
     fail('read bill', bill.error)

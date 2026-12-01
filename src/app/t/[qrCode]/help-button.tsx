@@ -37,6 +37,8 @@ function errorText(t: Dictionary, error: CallHelpError | 'network'): string {
       return t.helpRateLimited
     case 'inactive':
       return t.helpInactive
+    case 'locked':
+      return t.helpLocked
     case 'invalid':
     case 'failed':
     case 'network':

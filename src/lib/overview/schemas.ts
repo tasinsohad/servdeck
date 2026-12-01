@@ -33,6 +33,14 @@ export const closedTabSchema = z.object({
   customerName: z.string().nullish(),
 })
 
+export const customerInsightsSchema = z.object({
+  guestsToday: count,
+  returningToday: count,
+  uniqueGuests30d: count,
+  repeatGuests30d: count,
+  repeatRatePct: count,
+})
+
 export const overviewSchema = z.object({
   dayStart: z.string(),
   ordersToday: count,
@@ -43,11 +51,13 @@ export const overviewSchema = z.object({
   paidTabsToday: count,
   unpaidTabsToday: count,
   openTabs: count,
+  customerInsights: customerInsightsSchema.optional(),
   calls: z.array(staffCallSchema),
   staff: z.array(overviewStaffSchema),
 })
 
 export type Overview = z.infer<typeof overviewSchema>
+export type CustomerInsights = z.infer<typeof customerInsightsSchema>
 export type ClosedTab = z.infer<typeof closedTabSchema>
 export type OverviewStaff = z.infer<typeof overviewStaffSchema>
 

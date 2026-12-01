@@ -189,6 +189,32 @@ isOneToOne: false
       referencedColumns: ["id","restaurant_id"]
     }
                   ]
+                },"device_qr_unlocks": {
+                  Row: {
+                    "device_id": string,"restaurant_id": string,"table_id": string,"unlocked_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "device_id": string,"restaurant_id": string,"table_id": string,"unlocked_at"?: string
+                  }
+                  Update: {
+                    "device_id"?: string,"restaurant_id"?: string,"table_id"?: string,"unlocked_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "device_qr_unlocks_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "device_qr_unlocks_table_id_fkey"
+      columns: ["table_id"]
+isOneToOne: false
+      referencedRelation: "tables"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"help_calls": {
                   Row: {
                     "claimed_at": string | null,"claimed_by": string | null,"created_at": string,"done_at": string | null,"escalated_at": string | null,"escalation_count": number,"escalation_pushed_at": string | null,"id": string,"restaurant_id": string,"session_id": string,"status": Database["public"]['Enums']["help_call_status"],"table_id": string,"type": Database["public"]['Enums']["help_call_type"]
@@ -551,14 +577,14 @@ isOneToOne: false
                   ]
                 },"restaurants": {
                   Row: {
-                    "ai_import_enabled": boolean,"ai_imports_per_month": number,"bill_address": string,"bill_bin": string,"bill_footer": string,"bill_phone": string,"confirm_first_order": boolean,"created_at": string,"currency": string,"default_shift_end": string | null,"default_shift_start": string | null,"default_wait_minutes": number,"id": string,"logo_path": string | null,"max_dishes": number,"max_staff": number,"max_tables": number,"name": string,"ordering_locked": boolean,"ordering_paused": boolean,"plan": Database["public"]['Enums']["restaurant_plan"],"qr_branding_removable": boolean,"qr_style": Json | null,"service_enabled": boolean,"service_rate_bp": number,"slug": string,"staff_lang": string,"status": Database["public"]['Enums']["restaurant_status"],"status_changed_at": string | null,"status_reason": string | null,"storage_mb": number,"subscription_ends_on": string | null,"subscription_kind": Database["public"]['Enums']["subscription_kind"] | null,"takeaway_qr_code": string,"vat_enabled": boolean,"vat_inclusive": boolean,"vat_rate_bp": number
+                    "ai_import_enabled": boolean,"ai_imports_per_month": number,"auto_lock_idle_minutes": number | null,"bill_address": string,"bill_bin": string,"bill_footer": string,"bill_phone": string,"confirm_first_order": boolean,"created_at": string,"currency": string,"default_shift_end": string | null,"default_shift_start": string | null,"default_wait_minutes": number,"id": string,"logo_path": string | null,"max_dishes": number,"max_staff": number,"max_tables": number,"name": string,"ordering_locked": boolean,"ordering_paused": boolean,"plan": Database["public"]['Enums']["restaurant_plan"],"qr_branding_removable": boolean,"qr_style": Json | null,"service_enabled": boolean,"service_rate_bp": number,"slug": string,"staff_lang": string,"status": Database["public"]['Enums']["restaurant_status"],"status_changed_at": string | null,"status_reason": string | null,"storage_mb": number,"subscription_ends_on": string | null,"subscription_kind": Database["public"]['Enums']["subscription_kind"] | null,"takeaway_qr_code": string,"vat_enabled": boolean,"vat_inclusive": boolean,"vat_rate_bp": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_import_enabled"?: boolean,"ai_imports_per_month"?: number,"bill_address"?: string,"bill_bin"?: string,"bill_footer"?: string,"bill_phone"?: string,"confirm_first_order"?: boolean,"created_at"?: string,"currency"?: string,"default_shift_end"?: string | null,"default_shift_start"?: string | null,"default_wait_minutes"?: number,"id"?: string,"logo_path"?: string | null,"max_dishes"?: number,"max_staff"?: number,"max_tables"?: number,"name": string,"ordering_locked"?: boolean,"ordering_paused"?: boolean,"plan"?: Database["public"]['Enums']["restaurant_plan"],"qr_branding_removable"?: boolean,"qr_style"?: Json | null,"service_enabled"?: boolean,"service_rate_bp"?: number,"slug": string,"staff_lang"?: string,"status"?: Database["public"]['Enums']["restaurant_status"],"status_changed_at"?: string | null,"status_reason"?: string | null,"storage_mb"?: number,"subscription_ends_on"?: string | null,"subscription_kind"?: Database["public"]['Enums']["subscription_kind"] | null,"takeaway_qr_code"?: string,"vat_enabled"?: boolean,"vat_inclusive"?: boolean,"vat_rate_bp"?: number
+                    "ai_import_enabled"?: boolean,"ai_imports_per_month"?: number,"auto_lock_idle_minutes"?: number | null,"bill_address"?: string,"bill_bin"?: string,"bill_footer"?: string,"bill_phone"?: string,"confirm_first_order"?: boolean,"created_at"?: string,"currency"?: string,"default_shift_end"?: string | null,"default_shift_start"?: string | null,"default_wait_minutes"?: number,"id"?: string,"logo_path"?: string | null,"max_dishes"?: number,"max_staff"?: number,"max_tables"?: number,"name": string,"ordering_locked"?: boolean,"ordering_paused"?: boolean,"plan"?: Database["public"]['Enums']["restaurant_plan"],"qr_branding_removable"?: boolean,"qr_style"?: Json | null,"service_enabled"?: boolean,"service_rate_bp"?: number,"slug": string,"staff_lang"?: string,"status"?: Database["public"]['Enums']["restaurant_status"],"status_changed_at"?: string | null,"status_reason"?: string | null,"storage_mb"?: number,"subscription_ends_on"?: string | null,"subscription_kind"?: Database["public"]['Enums']["subscription_kind"] | null,"takeaway_qr_code"?: string,"vat_enabled"?: boolean,"vat_inclusive"?: boolean,"vat_rate_bp"?: number
                   }
                   Update: {
-                    "ai_import_enabled"?: boolean,"ai_imports_per_month"?: number,"bill_address"?: string,"bill_bin"?: string,"bill_footer"?: string,"bill_phone"?: string,"confirm_first_order"?: boolean,"created_at"?: string,"currency"?: string,"default_shift_end"?: string | null,"default_shift_start"?: string | null,"default_wait_minutes"?: number,"id"?: string,"logo_path"?: string | null,"max_dishes"?: number,"max_staff"?: number,"max_tables"?: number,"name"?: string,"ordering_locked"?: boolean,"ordering_paused"?: boolean,"plan"?: Database["public"]['Enums']["restaurant_plan"],"qr_branding_removable"?: boolean,"qr_style"?: Json | null,"service_enabled"?: boolean,"service_rate_bp"?: number,"slug"?: string,"staff_lang"?: string,"status"?: Database["public"]['Enums']["restaurant_status"],"status_changed_at"?: string | null,"status_reason"?: string | null,"storage_mb"?: number,"subscription_ends_on"?: string | null,"subscription_kind"?: Database["public"]['Enums']["subscription_kind"] | null,"takeaway_qr_code"?: string,"vat_enabled"?: boolean,"vat_inclusive"?: boolean,"vat_rate_bp"?: number
+                    "ai_import_enabled"?: boolean,"ai_imports_per_month"?: number,"auto_lock_idle_minutes"?: number | null,"bill_address"?: string,"bill_bin"?: string,"bill_footer"?: string,"bill_phone"?: string,"confirm_first_order"?: boolean,"created_at"?: string,"currency"?: string,"default_shift_end"?: string | null,"default_shift_start"?: string | null,"default_wait_minutes"?: number,"id"?: string,"logo_path"?: string | null,"max_dishes"?: number,"max_staff"?: number,"max_tables"?: number,"name"?: string,"ordering_locked"?: boolean,"ordering_paused"?: boolean,"plan"?: Database["public"]['Enums']["restaurant_plan"],"qr_branding_removable"?: boolean,"qr_style"?: Json | null,"service_enabled"?: boolean,"service_rate_bp"?: number,"slug"?: string,"staff_lang"?: string,"status"?: Database["public"]['Enums']["restaurant_status"],"status_changed_at"?: string | null,"status_reason"?: string | null,"storage_mb"?: number,"subscription_ends_on"?: string | null,"subscription_kind"?: Database["public"]['Enums']["subscription_kind"] | null,"takeaway_qr_code"?: string,"vat_enabled"?: boolean,"vat_inclusive"?: boolean,"vat_rate_bp"?: number
                   }
                   Relationships: [
                     
@@ -629,16 +655,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"table_sessions": {
+                },"table_session_devices": {
                   Row: {
-                    "closed_at": string | null,"closed_by": string | null,"confirmed_at": string | null,"customer_name": string | null,"customer_phone": string | null,"discount_by": string | null,"discount_kind": string | null,"discount_reason": string | null,"discount_value": number | null,"guest_device": string | null,"guest_token": string | null,"handed_over_at": string | null,"id": string,"kind": Database["public"]['Enums']["tab_kind"],"opened_at": string,"paid": boolean,"parcel_day": string | null,"parcel_no": number | null,"pickup_at": string | null,"restaurant_id": string,"status": Database["public"]['Enums']["session_status"],"table_id": string | null,"unpaid_reason": string | null
+                    "device_id": string,"joined_at": string,"restaurant_id": string,"session_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "closed_at"?: string | null,"closed_by"?: string | null,"confirmed_at"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"discount_by"?: string | null,"discount_kind"?: string | null,"discount_reason"?: string | null,"discount_value"?: number | null,"guest_device"?: string | null,"guest_token"?: string | null,"handed_over_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["tab_kind"],"opened_at"?: string,"paid"?: boolean,"parcel_day"?: string | null,"parcel_no"?: number | null,"pickup_at"?: string | null,"restaurant_id": string,"status"?: Database["public"]['Enums']["session_status"],"table_id"?: string | null,"unpaid_reason"?: string | null
+                    "device_id": string,"joined_at"?: string,"restaurant_id": string,"session_id": string
                   }
                   Update: {
-                    "closed_at"?: string | null,"closed_by"?: string | null,"confirmed_at"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"discount_by"?: string | null,"discount_kind"?: string | null,"discount_reason"?: string | null,"discount_value"?: number | null,"guest_device"?: string | null,"guest_token"?: string | null,"handed_over_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["tab_kind"],"opened_at"?: string,"paid"?: boolean,"parcel_day"?: string | null,"parcel_no"?: number | null,"pickup_at"?: string | null,"restaurant_id"?: string,"status"?: Database["public"]['Enums']["session_status"],"table_id"?: string | null,"unpaid_reason"?: string | null
+                    "device_id"?: string,"joined_at"?: string,"restaurant_id"?: string,"session_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "table_session_devices_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "table_session_devices_session_id_restaurant_id_fkey"
+      columns: ["session_id","restaurant_id"]
+isOneToOne: false
+      referencedRelation: "table_sessions"
+      referencedColumns: ["id","restaurant_id"]
+    }
+                  ]
+                },"table_sessions": {
+                  Row: {
+                    "closed_at": string | null,"closed_by": string | null,"confirmed_at": string | null,"customer_name": string | null,"customer_phone": string | null,"discount_by": string | null,"discount_kind": string | null,"discount_reason": string | null,"discount_value": number | null,"guest_device": string | null,"guest_token": string | null,"handed_over_at": string | null,"id": string,"kind": Database["public"]['Enums']["tab_kind"],"last_activity_at": string,"opened_at": string,"ordering_locked_at": string | null,"paid": boolean,"parcel_day": string | null,"parcel_no": number | null,"pickup_at": string | null,"restaurant_id": string,"status": Database["public"]['Enums']["session_status"],"table_id": string | null,"unpaid_reason": string | null,"session_effective_activity_at": string | null
+                  }
+                  ComputedFields: "session_effective_activity_at"
+                  Insert: {
+                    "closed_at"?: string | null,"closed_by"?: string | null,"confirmed_at"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"discount_by"?: string | null,"discount_kind"?: string | null,"discount_reason"?: string | null,"discount_value"?: number | null,"guest_device"?: string | null,"guest_token"?: string | null,"handed_over_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["tab_kind"],"last_activity_at"?: string,"opened_at"?: string,"ordering_locked_at"?: string | null,"paid"?: boolean,"parcel_day"?: string | null,"parcel_no"?: number | null,"pickup_at"?: string | null,"restaurant_id": string,"status"?: Database["public"]['Enums']["session_status"],"table_id"?: string | null,"unpaid_reason"?: string | null
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"closed_by"?: string | null,"confirmed_at"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"discount_by"?: string | null,"discount_kind"?: string | null,"discount_reason"?: string | null,"discount_value"?: number | null,"guest_device"?: string | null,"guest_token"?: string | null,"handed_over_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["tab_kind"],"last_activity_at"?: string,"opened_at"?: string,"ordering_locked_at"?: string | null,"paid"?: boolean,"parcel_day"?: string | null,"parcel_no"?: number | null,"pickup_at"?: string | null,"restaurant_id"?: string,"status"?: Database["public"]['Enums']["session_status"],"table_id"?: string | null,"unpaid_reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -968,11 +1020,14 @@ isOneToOne: false
 "apply_plan_preset":
 { Args: { "p_plan": Database["public"]['Enums']["restaurant_plan"],"p_restaurant_id": string }; Returns: undefined
                            },
+"attach_device_to_tab":
+{ Args: { "p_code": string,"p_device_id": string }; Returns: undefined
+                           },
 "bill_figures":
 { Args: { "p_session_id": string }; Returns: Json
                            },
 "call_help":
-{ Args: { "p_code": string,"p_type": string }; Returns: Json
+{ Args: { "p_code": string,"p_device_id"?: string,"p_type": string }; Returns: Json
                            },
 "can_upload_menu_image":
 { Args: { "p_name": string }; Returns: boolean
@@ -1024,6 +1079,9 @@ isOneToOne: false
                            },
 "delete_push_subscription":
 { Args: { "p_endpoint": string }; Returns: undefined
+                           },
+"device_visit_lock_reason":
+{ Args: { "p_device_id": string,"p_idle_minutes": number,"p_table_id": string }; Returns: Json
                            },
 "dhaka_today":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1091,7 +1149,7 @@ isOneToOne: false
 { Args: { "p_restaurant_id": string }; Returns: Json
                            },
 "get_tab_by_qr":
-{ Args: { "p_code": string }; Returns: Json
+{ Args: { "p_code": string,"p_device_id"?: string }; Returns: Json
                            },
 "get_table_by_qr":
 { Args: { "p_code": string }; Returns: {
@@ -1124,6 +1182,9 @@ isOneToOne: false
                            },
 "join_or_open_tab":
 { Args: { "p_restaurant_id": string,"p_table_id": string }; Returns: string
+                           },
+"lock_idle_table_sessions":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "manages_storage_folder":
 { Args: { "p_name": string }; Returns: boolean
@@ -1171,7 +1232,7 @@ isOneToOne: false
 { Args: { "p_restaurant_id": string }; Returns: Json
                            },
 "place_order":
-{ Args: { "p_code": string,"p_lines": Json,"p_request_id": string }; Returns: Json
+{ Args: { "p_code": string,"p_device_id"?: string,"p_lines": Json,"p_request_id": string }; Returns: Json
                            },
 "place_staff_order":
 { Args: { "p_customer_name"?: string,"p_customer_phone"?: string,"p_lines": Json,"p_pickup_time"?: string,"p_request_id": string,"p_restaurant_id": string,"p_session_id"?: string,"p_table_id"?: string }; Returns: Json
@@ -1187,6 +1248,9 @@ isOneToOne: false
                            },
 "record_activity":
 { Args: { "p_action"?: string,"p_actor": string,"p_details"?: Json,"p_device"?: string,"p_restaurant_id": string,"p_staff_id"?: string,"p_staff_name"?: string,"p_staff_role"?: string,"p_target_id"?: string,"p_target_label"?: string,"p_target_type"?: string }; Returns: undefined
+                           },
+"record_tab_device":
+{ Args: { "p_device_id": string,"p_restaurant_id": string,"p_session_id": string }; Returns: undefined
                            },
 "reject_order":
 { Args: { "p_order_id": string,"p_reason": string }; Returns: undefined
@@ -1228,6 +1292,15 @@ isOneToOne: false
                            },
 "save_qr_style":
 { Args: { "p_restaurant_id": string,"p_style": Json }; Returns: undefined
+                           },
+"session_effective_activity_at":
+{ Args: { "p_session": Omit<Database["public"]['Tables']["table_sessions"]['Row'], Database["public"]['Tables']["table_sessions"]['ComputedFields']> }; Returns: string
+                           },
+"session_has_pending_work":
+{ Args: { "p_session_id": string }; Returns: boolean
+                           },
+"session_is_idle_locked":
+{ Args: { "p_idle_minutes": number,"p_session": Omit<Database["public"]['Tables']["table_sessions"]['Row'], Database["public"]['Tables']["table_sessions"]['ComputedFields']> }; Returns: boolean
                            },
 "set_bill_discount":
 { Args: { "p_kind": string,"p_reason": string,"p_session_id": string,"p_value": number }; Returns: Json
@@ -1273,6 +1346,12 @@ isOneToOne: false
                            },
 "take_upload_slot":
 { Args: { "p_restaurant_id": string }; Returns: boolean
+                           },
+"unlock_session_ordering":
+{ Args: { "p_session_id": string }; Returns: undefined
+                           },
+"unlock_table_with_qr":
+{ Args: { "p_code": string,"p_device_id": string }; Returns: Json
                            },
 "write_activity":
 { Args: { "p_action": string,"p_actor": string,"p_details"?: Json,"p_device"?: string,"p_restaurant_id": string,"p_staff_id": string,"p_staff_name": string,"p_staff_role": string,"p_target_id": string,"p_target_label": string,"p_target_type": string }; Returns: undefined

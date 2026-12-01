@@ -1,7 +1,7 @@
 import type { BuiltLine, LineProblem } from './build'
 import type { TabSnapshot } from './schemas'
 
-export type PlaceOrderError = 'invalid' | 'inactive' | 'paused' | 'lines' | 'too_soon' | 'rate_limited' | 'failed'
+export type PlaceOrderError = 'invalid' | 'inactive' | 'paused' | 'locked' | 'lines' | 'too_soon' | 'rate_limited' | 'failed'
 
 export type PlaceOrderResult =
   | { ok: true; orderId: string }
@@ -13,10 +13,11 @@ export type FetchTabResult = { ok: true; snapshot: TabSnapshot } | { ok: false; 
 /** A failed RPC as Supabase reports it (PostgrestError). */
 type DbError = { code?: string; message: string; details?: string | null }
 
-// place_order() raises these messages (see 20261128000110_ordering_rpcs.sql).
+// place_order() raises these messages (see 20261128000110_ordering_rpcs.sql and 20261210000100_table_visit_lock_and_repeat_guests.sql).
 const PLACE_ORDER_ERRORS: Record<string, PlaceOrderError> = {
   table_inactive: 'inactive',
   ordering_paused: 'paused',
+  visit_locked: 'locked',
   too_soon: 'too_soon',
   rate_limited: 'rate_limited',
   invalid_lines: 'invalid',

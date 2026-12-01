@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useId, useOptimistic, useState } from 'react'
-import { ChevronDownIcon } from '@/components/icons'
+import { ChevronDownIcon, LockIcon, UnlockIcon } from '@/components/icons'
 import { useT } from '@/components/staff-text'
 import { ConfirmSubmit } from '@/components/confirm-submit'
 import { FormMessage } from '@/components/form-message'
@@ -12,7 +12,7 @@ import { formatTaka } from '@/lib/money'
 import type { OpenTab, TabOrder } from '@/lib/orders/schemas'
 import { canCloseTab, formatOrderNo, hasPayableOrders, tabTotal } from '@/lib/orders/status'
 import { tabName } from '@/lib/orders/labels'
-import { closeTabUnpaid, closeWalkout, confirmOrder, markOrderServed } from '../orders/actions'
+import { closeTabUnpaid, closeWalkout, confirmOrder, markOrderServed, unlockSessionOrdering } from '../orders/actions'
 import { OrderActionButton } from '../orders/order-action-button'
 import { OrderLines } from '../orders/order-lines'
 import { RejectOrderForm } from '../orders/reject-order-form'
@@ -48,8 +48,10 @@ export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: 
   const cooking = orders.some((order) => order.status === 'accepted' || order.status === 'placed')
   const [chosen, setChosen] = useState<boolean | null>(null)
   const bodyId = useId()
-  // Rows that need the waiter (or can be closed) open by themselves; a tap on the row overrides that.
-  const open = chosen ?? (waiting || ready || closable || !payable)
+  const idleLocked = Boolean(tab.orderingLocked)
+  const repeatVisits = (tab.maxGuestVisits ?? 0) >= 2 ? tab.maxGuestVisits! : null
+  // Rows that need the waiter (or are idle-locked / closable) open by themselves; a tap overrides that.
+  const open = chosen ?? (waiting || ready || closable || !payable || idleLocked)
   const rounds = orders.length
   const status = waiting
     ? { text: t.live.newTableConfirm, cls: 'bg-amber-50 text-amber-800' }
@@ -94,7 +96,18 @@ export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: 
               </span>
               <span className="tabular-nums">{t.live.cardSubtotal(formatTaka(total))}</span>
             </span>
-            <span className={`chip mt-1 ${status.cls}`}>{status.text}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+              <span className={`chip ${status.cls}`}>{status.text}</span>
+              {idleLocked && (
+                <span className="chip bg-amber-50 text-amber-800">
+                  <LockIcon className="h-3 w-3" />
+                  {t.live.idleLockedBadge}
+                </span>
+              )}
+              {repeatVisits && (
+                <span className="chip bg-brand-tint text-brand-strong">{t.live.repeatGuestBadge(repeatVisits)}</span>
+              )}
+            </span>
           </span>
           {action && (
             <span
@@ -116,6 +129,14 @@ export function TabCard({ tab, isManager = false }: { tab: OpenTab; isManager?: 
         <RoundRow key={order.id} order={order} onAction={applyOrderAction} />
       ))}
       {orders.length === 0 && <p className="text-sm text-neutral-500">{t.live.noOrders}</p>}
+      {idleLocked && (
+        <OrderActionButton
+          action={unlockSessionOrdering.bind(null, tab.id)}
+          label={t.live.unlockOrdering}
+          className="btn-secondary min-h-11 w-full sm:w-auto"
+          icon={<UnlockIcon className="h-4 w-4" />}
+        />
+      )}
       {openTakeOrder && (
         <button
           type="button"

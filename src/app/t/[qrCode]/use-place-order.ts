@@ -52,7 +52,7 @@ export function usePlaceOrder(qrCode: string, { onPlaced, onStale, mode = 'table
       return
     }
     setState({ placing: false, failure: result.error, problems: result.problems ?? [] })
-    if (result.error === 'paused' || result.error === 'inactive') onStale()
+    if (result.error === 'paused' || result.error === 'inactive' || result.error === 'locked') onStale()
   }
 
   /** Forgets the last failure and its per-line problems (the cart changed or the panel closed). */

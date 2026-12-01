@@ -82,5 +82,13 @@ export const overview = {
   pushNotEnabled: 'Not enabled',
   pushOn: (devices: number) => (devices === 1 ? 'On (1 phone)' : `On (${devices} phones)`),
   pushFootnote: 'Without push, waiters still see calls and hear the sound while live tables is open on their phone.',
+  repeatCustomersTitle: 'Repeat customers',
+  repeatCustomersHint: 'Recognised anonymously by phone — no guest login required.',
+  returningToday: 'Returning today',
+  returningTodayNote: (returning: number, total: number) =>
+    total === 0 ? 'No guests with orders yet today' : `${returning} of ${total} guests today visited before`,
+  repeatRate30d: '30-day repeat rate',
+  repeatRate30dNote: (repeat: number, unique: number) =>
+    unique === 0 ? 'No guest visits in the last 30 days' : `${repeat} of ${unique} phones ordered 2+ times`,
   // Minutes waited ("3 min") comes from common.minutes
 }

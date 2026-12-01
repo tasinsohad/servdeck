@@ -46,6 +46,8 @@ function failureText(t: Dictionary, failure: OrderFailure): string {
       return t.pausedBanner
     case 'inactive':
       return t.orderInactive
+    case 'locked':
+      return t.orderLocked
     case 'too_soon':
       return t.orderTooSoon
     case 'rate_limited':

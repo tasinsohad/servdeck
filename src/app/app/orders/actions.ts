@@ -120,6 +120,15 @@ export async function handOverParcel(sessionId: string, _prev: FormState, _form:
   return transition('hand over parcel', supabase.rpc('hand_over_parcel', { p_session_id: id }))
 }
 
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function unlockSessionOrdering(sessionId: string, _prev: FormState, _form: FormData): Promise<FormState> {
+  await requireStaff(['waiter', 'manager'])
+  const id = parseId(sessionId)
+  if (!id) return { error: TAB_NOT_FOUND }
+  const supabase = await createClient()
+  return transition('unlock session ordering', supabase.rpc('unlock_session_ordering', { p_session_id: id }))
+}
+
 /** A no-show (managers): a parcel with something to pay that nobody collected. Rounds in the kitchen are cancelled. */
 export async function closeParcelUnpaid(sessionId: string, _prev: FormState, form: FormData): Promise<FormState> {
   const staff = await requireStaff(['waiter', 'manager'])

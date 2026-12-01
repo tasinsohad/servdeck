@@ -47,7 +47,16 @@ describe('parseSettingsForm', () => {
       confirmFirstOrder: false,
       orderingPaused: true,
       staffLang: 'en',
+      autoLockIdleMinutes: 60,
     })
+  })
+  it('parses autoLockIdleMinutes as off (null) or a valid minute count, rejecting out-of-range values', () => {
+    const off = parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25', autoLockIdleMinutes: 'off' }))
+    expect(off.success && off.data.autoLockIdleMinutes).toBeNull()
+    const custom = parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25', autoLockIdleMinutes: '120' }))
+    expect(custom.success && custom.data.autoLockIdleMinutes).toBe(120)
+    expect(parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25', autoLockIdleMinutes: '10' })).success).toBe(false)
+    expect(parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25', autoLockIdleMinutes: '481' })).success).toBe(false)
   })
   it('reads the staff language default, English when missing', () => {
     const bn = parseSettingsForm(form({ name: 'Cafe', defaultWaitMinutes: '25', staffLang: 'bn' }))

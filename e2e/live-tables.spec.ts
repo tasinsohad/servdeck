@@ -29,7 +29,7 @@ test.afterAll(async () => {
   await managerContext.close()
 })
 
-test('full loop: order, cook, serve, take payment; the next order opens a new tab', async ({ page }) => {
+test('full loop: order, cook, serve, take payment; the next guest opens a new tab', async ({ browser, page }) => {
   await manager.goto('/app')
   await expect(manager.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Kitchen', exact: true })).toBeVisible()
   await expect(manager.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Live tables', exact: true })).toBeVisible()
@@ -110,12 +110,16 @@ test('full loop: order, cook, serve, take payment; the next order opens a new ta
   await panel.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(panel).toHaveCount(0)
   await expect(page.getByText('Your bill is settled. Thank you!')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Scan table QR to order again' })).toBeVisible()
 
-  // The next order at T1 starts a new tab: round 1 again, and only the new amount on the bill.
-  await orderDishes(page, tables[0], ['Mango Lassi'])
-  await expect(page.getByRole('region', { name: /^Round \d+$/ })).toHaveCount(1)
-  await expect(page.getByRole('region', { name: 'Round 1', exact: true })).toContainText('1 × Mango Lassi')
-  await expect(page.getByText('Total so far: ৳ 120')).toBeVisible()
+  // The settled phone cannot order again by refreshing; a new guest at T1 opens a new tab (round 1 again).
+  const nextContext = await browser.newContext()
+  const nextGuest = await nextContext.newPage()
+  await orderDishes(nextGuest, tables[0], ['Mango Lassi'])
+  await expect(nextGuest.getByRole('region', { name: /^Round \d+$/ })).toHaveCount(1)
+  await expect(nextGuest.getByRole('region', { name: 'Round 1', exact: true })).toContainText('1 × Mango Lassi')
+  await expect(nextGuest.getByText('Total so far: ৳ 120')).toBeVisible()
+  await nextContext.close()
   await expect(waiter.getByRole('region', { name: 'Table T1', exact: true })).toContainText('৳ 120', { timeout: 15_000 })
 })
 
@@ -209,7 +213,7 @@ test('a double tap on Pay & close makes one bill: the next table gets the next n
   expect(await payTable(waiter, 'T1')).toBe(3)
 })
 
-test('a manager closes a served table as a walk-out with a reason; a waiter cannot; the table is free again', async ({ page }) => {
+test('a manager closes a served table as a walk-out with a reason; a waiter cannot; the table is free again', async ({ browser, page }) => {
   await openLiveScreen(kitchen, '/app/kitchen')
   await openLiveScreen(waiter, '/app/live')
   await orderDishes(page, tables[2], ['Fish Curry'])
@@ -241,9 +245,12 @@ test('a manager closes a served table as a walk-out with a reason; a waiter cann
   await expect(card).toHaveCount(0)
   await expect(waiterCard).toHaveCount(0, { timeout: 15_000 })
 
-  // The table is free: the next order opens a new tab with only its own amount.
-  await orderDishes(page, tables[2], ['Mango Lassi'])
-  await expect(page.getByRole('region', { name: /^Round \d+$/ })).toHaveCount(1)
-  await expect(page.getByText('Total so far: ৳ 120')).toBeVisible()
+  // The table is free: the next guest opens a new tab with only its own amount.
+  const nextContext = await browser.newContext()
+  const nextGuest = await nextContext.newPage()
+  await orderDishes(nextGuest, tables[2], ['Mango Lassi'])
+  await expect(nextGuest.getByRole('region', { name: /^Round \d+$/ })).toHaveCount(1)
+  await expect(nextGuest.getByText('Total so far: ৳ 120')).toBeVisible()
+  await nextContext.close()
   await expect(waiter.getByRole('region', { name: 'Table T3', exact: true })).toContainText('৳ 120', { timeout: 15_000 })
 })

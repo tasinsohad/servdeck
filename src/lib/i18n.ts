@@ -149,6 +149,25 @@ export type Dictionary = {
   parcelNotFound: string
   parcelNotFoundHint: string
   parcelRefreshHint: string
+  // Visit safety lock & built-in QR unlock scanner
+  visitLockedSettledTitle: string
+  visitLockedSettledBody: string
+  visitLockedClosedTitle: string
+  visitLockedIdleTitle: string
+  visitLockedIdleBody: string
+  scanQrToUnlock: string
+  scanQrContinue: string
+  scanQrModalTitle: string
+  scanQrHint: string
+  scanQrReading: string
+  scanQrUnlocking: string
+  scanQrInvalid: string
+  scanQrInactive: string
+  scanQrCameraDenied: string
+  scanQrNoCamera: string
+  scanQrFailed: string
+  orderLocked: string
+  helpLocked: string
 }
 
 const en: Dictionary = {
@@ -265,6 +284,26 @@ const en: Dictionary = {
   parcelNotFound: 'Parcel not found',
   parcelNotFoundHint: 'Scan the takeaway QR at the counter to start a new order.',
   parcelRefreshHint: 'Updates automatically.',
+  visitLockedSettledTitle: 'Your bill is settled. Thank you!',
+  visitLockedSettledBody:
+    'To prevent accidental orders after you leave, ordering is closed for this visit. Scan the QR code on your table to start a new order.',
+  visitLockedClosedTitle: 'This table visit has ended',
+  visitLockedIdleTitle: 'Ordering paused after inactivity',
+  visitLockedIdleBody:
+    'This table has been quiet for a while. Scan the QR code on your table to continue ordering, or ask a waiter for help.',
+  scanQrToUnlock: 'Scan table QR to order again',
+  scanQrContinue: 'Scan table QR to continue',
+  scanQrModalTitle: 'Scan table QR code',
+  scanQrHint: 'Point your camera at the QR card on your table.',
+  scanQrReading: 'Scanning for a table QR code…',
+  scanQrUnlocking: 'Unlocking table…',
+  scanQrInvalid: "That isn't a Servdeck table QR code. Point at the sticker on your table.",
+  scanQrInactive: 'That table QR code is no longer active. Please ask a staff member.',
+  scanQrCameraDenied: 'Camera permission is needed to scan the table QR. Allow camera access or ask a waiter for help.',
+  scanQrNoCamera: 'Camera scanning is unavailable in this browser. Please open in Safari/Chrome or ask a staff member.',
+  scanQrFailed: "Couldn't unlock right now. Please try again.",
+  orderLocked: 'Ordering is locked for this visit. Scan the table QR code to start a new order.',
+  helpLocked: 'This visit is locked. Scan the table QR code or ask a staff member.',
 }
 
 const bn: Dictionary = {
@@ -381,6 +420,26 @@ const bn: Dictionary = {
   parcelNotFound: 'পার্সেলটি খুঁজে পাওয়া যায়নি',
   parcelNotFoundHint: 'নতুন অর্ডার করতে কাউন্টারের টেকঅ্যাওয়ে QR স্ক্যান করুন।',
   parcelRefreshHint: 'স্বয়ংক্রিয়ভাবে আপডেট হয়।',
+  visitLockedSettledTitle: 'আপনার বিল পরিশোধ হয়েছে। ধন্যবাদ!',
+  visitLockedSettledBody:
+    'রেস্টুরেন্ট ছেড়ে যাওয়ার পর ভুল অর্ডার এড়াতে এই ভিজিটের অর্ডার বন্ধ করা হয়েছে। নতুন অর্ডার করতে টেবিলের QR কোড আবার স্ক্যান করুন।',
+  visitLockedClosedTitle: 'এই টেবিলের ভিজিট শেষ হয়েছে',
+  visitLockedIdleTitle: 'নিষ্ক্রিয় থাকার কারণে অর্ডার বন্ধ আছে',
+  visitLockedIdleBody:
+    'কিছুক্ষণ কোনো অর্ডার না থাকায় এটি লক করা হয়েছে। চালিয়ে যেতে টেবিলের QR কোড স্ক্যান করুন অথবা ওয়েটারকে বলুন।',
+  scanQrToUnlock: 'আবার অর্ডার করতে টেবিল QR স্ক্যান করুন',
+  scanQrContinue: 'চালিয়ে যেতে টেবিল QR স্ক্যান করুন',
+  scanQrModalTitle: 'টেবিল QR কোড স্ক্যান করুন',
+  scanQrHint: 'আপনার ক্যামেরা টেবিলের QR কার্ডের দিকে ধরুন।',
+  scanQrReading: 'টেবিলের QR কোড খোঁজা হচ্ছে…',
+  scanQrUnlocking: 'টেবিল আনলক করা হচ্ছে…',
+  scanQrInvalid: 'এটি Servdeck টেবিলের QR কোড নয়। টেবিলের স্টিকারে ধরুন।',
+  scanQrInactive: 'এই টেবিলের QR কোডটি এখন চালু নেই। একজন কর্মীকে বলুন।',
+  scanQrCameraDenied: 'QR স্ক্যান করতে ক্যামেরার অনুমতি দিন অথবা ওয়েটারকে সাহায্য করতে বলুন।',
+  scanQrNoCamera: 'এই ব্রাউজারে ক্যামেরা স্ক্যান করা যাচ্ছে না। অনুগ্রহ করে একজন কর্মীকে বলুন।',
+  scanQrFailed: 'এখনই আনলক করা যায়নি। আবার চেষ্টা করুন।',
+  orderLocked: 'এই ভিজিটের অর্ডার লক করা হয়েছে। নতুন অর্ডার করতে টেবিল QR স্ক্যান করুন।',
+  helpLocked: 'এই ভিজিটটি লক করা আছে। টেবিলের QR স্ক্যান করুন অথবা কর্মীকে বলুন।',
 }
 
 export const dictionaries: Record<Lang, Dictionary> = { en, bn }

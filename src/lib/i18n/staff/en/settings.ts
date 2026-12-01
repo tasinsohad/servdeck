@@ -6,6 +6,11 @@ export const settings = {
   staffLanguage: 'Staff screens default to',
   staffLanguageHint: 'Each person can change their own language from their name at the top.',
   confirmFirstOrder: "Waiter confirms a new table's first order",
+  autoLockIdle: 'Auto-lock idle table ordering',
+  autoLockIdleHint:
+    'Stops accidental orders from a phone after all food is served with no activity. Waiters can still unlock the table.',
+  autoLockOff: 'Off',
+  autoLockMinutes: (n: number) => (n === 60 ? '1 hour (recommended)' : n % 60 === 0 ? `${n / 60} hours` : `${n} minutes`),
   orderingIsPaused: 'Ordering is paused',
   pauseOrdering: 'Pause ordering (menu stays visible)',
   save: 'Save settings',

@@ -9,11 +9,23 @@ import { formKey, type FormState } from '@/lib/forms'
 import { ORDERING_LOCKED_MESSAGE } from '@/lib/limits'
 import type { Settings } from '@/lib/validation'
 
+const IDLE_LOCK_CHOICES = [30, 60, 90, 120, 180] as const
+
 export function SettingsForm({ initial, orderingLocked }: { initial: Settings; orderingLocked: boolean }) {
   const t = useT()
   const message = useMessage()
   const [state, formAction, pending] = useActionState<FormState, FormData>(updateSettings, {})
   const v = state.values
+  const idleDefault =
+    v?.autoLockIdleMinutes !== undefined
+      ? v.autoLockIdleMinutes
+      : initial.autoLockIdleMinutes === null
+        ? 'off'
+        : String(initial.autoLockIdleMinutes)
+  const idleOptions =
+    initial.autoLockIdleMinutes !== null && !(IDLE_LOCK_CHOICES as readonly number[]).includes(initial.autoLockIdleMinutes)
+      ? [...IDLE_LOCK_CHOICES, initial.autoLockIdleMinutes].sort((a, b) => a - b)
+      : [...IDLE_LOCK_CHOICES]
   return (
     <form key={formKey(state, initial)} action={formAction} aria-label={t.settings.formLabel} className="space-y-5">
       <Field label={t.settings.restaurantName} name="name" defaultValue={v?.name ?? initial.name} required />
@@ -38,6 +50,21 @@ export function SettingsForm({ initial, orderingLocked }: { initial: Settings; o
           ]}
         />
         <p className="mt-1 text-sm text-muted">{t.settings.staffLanguageHint}</p>
+      </div>
+      <div>
+        <Select
+          label={t.settings.autoLockIdle}
+          name="autoLockIdleMinutes"
+          defaultValue={idleDefault}
+          options={[
+            { value: 'off', label: t.settings.autoLockOff },
+            ...idleOptions.map((minutes) => ({
+              value: String(minutes),
+              label: t.settings.autoLockMinutes(minutes),
+            })),
+          ]}
+        />
+        <p className="mt-1 text-sm text-muted">{t.settings.autoLockIdleHint}</p>
       </div>
       <div className="space-y-1 rounded-lg border border-line bg-mist/50 p-3">
       <Checkbox

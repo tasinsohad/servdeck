@@ -8,6 +8,7 @@ import { IDLE_POLL_MS, PROGRESS_STEPS, formatCountdown, progressIndex, remaining
 import { useNow } from '@/lib/use-now'
 import { HelpButton } from '../help-button'
 import { useCustomerLang } from '../lang-context'
+import { VisitLockCard } from '../visit-lock-card'
 import { BillBreakdown } from './bill-breakdown'
 import { useTabPolling } from '../use-tab-polling'
 
@@ -38,6 +39,7 @@ export function TabView({ qrCode, lang: fallbackLang, initial }: Props) {
   const { view, calls, failed, inactive, changes, addSentCall } = useTabPolling(qrCode, initial, { idleMs: IDLE_POLL_MS })
   const now = useNow(1000)
   const tab = view.snapshot.tab
+  const lock = view.snapshot.lock ?? null
   const serverNow = now === null ? null : now + view.offsetMs
 
   if (inactive) {
@@ -60,20 +62,38 @@ export function TabView({ qrCode, lang: fallbackLang, initial }: Props) {
         {changes.map((change) => t.roundNowStatus(change.roundNo, statusText(t, change.status))).join('. ')}
       </p>
       {failed && <p className="text-sm text-amber-800">{t.refreshFailed}</p>}
-      {!tab || tab.orders.length === 0 ? (
-        <p className="card p-4 text-[14px] text-neutral-600 shadow-xs">{view.settled ? t.billSettled : t.noOrdersYet}</p>
+      {lock ? (
+        <>
+          <div className="-mx-4">
+            <VisitLockCard qrCode={qrCode} lang={lang} lock={lock} />
+          </div>
+          {lock.reason === 'idle' && tab && tab.orders.length > 0 && (
+            <>
+              {tab.orders.map((order) => (
+                <Round key={order.id} order={order} lang={lang} serverNow={serverNow} />
+              ))}
+              <BillBreakdown bill={view.snapshot.bill ?? null} fallbackTotal={tabTotal(tab.orders)} lang={lang} />
+            </>
+          )}
+        </>
       ) : (
         <>
-          {tab.orders.map((order) => (
-            <Round key={order.id} order={order} lang={lang} serverNow={serverNow} />
-          ))}
-          <BillBreakdown bill={view.snapshot.bill ?? null} fallbackTotal={tabTotal(tab.orders)} lang={lang} />
+          {!tab || tab.orders.length === 0 ? (
+            <p className="card p-4 text-[14px] text-neutral-600 shadow-xs">{view.settled ? t.billSettled : t.noOrdersYet}</p>
+          ) : (
+            <>
+              {tab.orders.map((order) => (
+                <Round key={order.id} order={order} lang={lang} serverNow={serverNow} />
+              ))}
+              <BillBreakdown bill={view.snapshot.bill ?? null} fallbackTotal={tabTotal(tab.orders)} lang={lang} />
+            </>
+          )}
+          <Link href={`/t/${qrCode}`} className="btn-secondary min-h-12 w-full justify-center">
+            {t.orderMore}
+          </Link>
+          <HelpButton qrCode={qrCode} lang={lang} calls={calls} onSent={addSentCall} />
         </>
       )}
-      <Link href={`/t/${qrCode}`} className="btn-secondary min-h-12 w-full justify-center">
-        {t.orderMore}
-      </Link>
-      <HelpButton qrCode={qrCode} lang={lang} calls={calls} onSent={addSentCall} />
     </section>
   )
 }

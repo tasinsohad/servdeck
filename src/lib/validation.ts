@@ -23,6 +23,11 @@ export const loginSchema = z.object({
 })
 
 const waitMessage = 'Wait time must be 1–180 whole minutes'
+const idleLockMessage = 'Idle lock time must be Off or 15–480 whole minutes'
+
+const autoLockIdleMinutes = z
+  .union([z.literal(''), z.literal('off'), z.null(), z.coerce.number().int(idleLockMessage).min(15, idleLockMessage).max(480, idleLockMessage)])
+  .transform((v) => (v === '' || v === 'off' || v === null ? null : v))
 
 export const settingsSchema = z.object({
   name: name('Restaurant name', 120),
@@ -30,17 +35,20 @@ export const settingsSchema = z.object({
   confirmFirstOrder: z.boolean(),
   orderingPaused: z.boolean(),
   staffLang: z.enum(['en', 'bn'], { error: 'Choose English or Bangla' }),
+  autoLockIdleMinutes: autoLockIdleMinutes.default(60),
 })
 
 export type Settings = z.infer<typeof settingsSchema>
 
 export function parseSettingsForm(form: FormData) {
+  const rawIdle = form.get('autoLockIdleMinutes')
   return settingsSchema.safeParse({
     name: form.get('name') ?? '',
     defaultWaitMinutes: form.get('defaultWaitMinutes') ?? '',
     confirmFirstOrder: form.get('confirmFirstOrder') === 'on',
     orderingPaused: form.get('orderingPaused') === 'on',
     staffLang: form.get('staffLang') ?? 'en',
+    ...(rawIdle !== null ? { autoLockIdleMinutes: rawIdle } : {}),
   })
 }
 

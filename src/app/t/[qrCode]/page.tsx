@@ -7,6 +7,7 @@ import { CustomerHeader } from './customer-header'
 import { CustomerLangProvider, CustomerMain } from './lang-context'
 import { MenuView } from './menu-view'
 import { MenuHelp } from './menu-help'
+import { VisitLockCard } from './visit-lock-card'
 import { loadCustomerMenu, loadTab } from './load'
 
 // Table pages are reached by scanning a QR code; they must never show up in search results.
@@ -23,6 +24,14 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
   if (loaded.kind === 'notice') return <Notice title={loaded.title} body={loaded.body} lang={lang} />
 
   const { menu } = loaded
+  const header = (
+    <CustomerHeader
+      menu={menu}
+      lang={lang}
+      link={{ href: `/t/${qrCode}/table`, label: t.myTable, kind: 'table' }}
+      sticky={Boolean(snapshot?.lock)}
+    />
+  )
   return (
     <CustomerLangProvider initialLang={lang}>
       <CustomerMain fallbackLang={lang} className="mx-auto min-h-dvh max-w-lg bg-paper pb-40">
@@ -31,20 +40,17 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
           actor="guest"
           guestSessionId={snapshot?.tab?.id ?? null}
         />
-        <MenuView
-          menu={menu}
-          lang={lang}
-          qrCode={qrCode}
-          header={
-            <CustomerHeader
-              menu={menu}
-              lang={lang}
-              link={{ href: `/t/${qrCode}/table`, label: t.myTable, kind: 'table' }}
-              sticky={false}
-            />
-          }
-        />
-        {snapshot && <MenuHelp qrCode={qrCode} lang={lang} initial={snapshot} />}
+        {snapshot?.lock ? (
+          <>
+            {header}
+            <VisitLockCard qrCode={qrCode} lang={lang} lock={snapshot.lock} />
+          </>
+        ) : (
+          <>
+            <MenuView menu={menu} lang={lang} qrCode={qrCode} header={header} />
+            {snapshot && <MenuHelp qrCode={qrCode} lang={lang} initial={snapshot} />}
+          </>
+        )}
       </CustomerMain>
     </CustomerLangProvider>
   )

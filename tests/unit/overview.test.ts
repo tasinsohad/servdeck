@@ -60,6 +60,20 @@ describe('parseOverview', () => {
   it('refuses revenue that is not whole poisha', () => {
     expect(() => parseOverview({ ...overview, revenueToday: 1.5 })).toThrow()
   })
+
+  it('reads customerInsights for repeat guest tracking', () => {
+    const parsed = parseOverview({
+      ...overview,
+      customerInsights: { guestsToday: 5, returningToday: 2, uniqueGuests30d: 18, repeatGuests30d: 7, repeatRatePct: 39 },
+    })
+    expect(parsed.customerInsights).toEqual({
+      guestsToday: 5,
+      returningToday: 2,
+      uniqueGuests30d: 18,
+      repeatGuests30d: 7,
+      repeatRatePct: 39,
+    })
+  })
 })
 
 describe('pushStatusLabel', () => {

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AlertIcon, CheckIcon, HandIcon, PrinterIcon, ReceiptIcon, ChartIcon, TableIcon, TimerIcon } from '@/components/icons'
+import { AlertIcon, CheckIcon, HandIcon, PrinterIcon, ReceiptIcon, ChartIcon, TableIcon, TimerIcon, UsersIcon } from '@/components/icons'
 import { serverTimestamp } from '@/lib/cache'
 import type { Lang } from '@/lib/i18n'
 import { staffDateFormat, staffText } from '@/lib/i18n/staff'
@@ -377,6 +377,38 @@ export function OverviewDashboard({
               {o.pushFootnote}
             </p>
           </section>
+
+          {overview.customerInsights && (
+            <section aria-labelledby="repeat-customers-heading" className="card p-4 sm:p-6">
+              <div className="flex items-start gap-3">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand-strong">
+                  <UsersIcon className="h-[18px] w-[18px]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 id="repeat-customers-heading" className="text-base font-semibold text-ink">
+                    {o.repeatCustomersTitle}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-neutral-600">{o.repeatCustomersHint}</p>
+                </div>
+              </div>
+              <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="rounded-lg border border-line bg-mist/40 p-3">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{o.returningToday}</dt>
+                  <dd className="mt-1 text-2xl font-bold tabular-nums text-ink">{overview.customerInsights.returningToday}</dd>
+                  <p className="mt-0.5 text-xs text-neutral-600">
+                    {o.returningTodayNote(overview.customerInsights.returningToday, overview.customerInsights.guestsToday)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-line bg-mist/40 p-3">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{o.repeatRate30d}</dt>
+                  <dd className="mt-1 text-2xl font-bold tabular-nums text-ink">{overview.customerInsights.repeatRatePct}%</dd>
+                  <p className="mt-0.5 text-xs text-neutral-600">
+                    {o.repeatRate30dNote(overview.customerInsights.repeatGuests30d, overview.customerInsights.uniqueGuests30d)}
+                  </p>
+                </div>
+              </dl>
+            </section>
+          )}
         </div>
       </div>
     </div>

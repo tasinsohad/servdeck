@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { fail, parseQrCode } from '@/lib/actions'
 import { callHelpRpcFailure, type CallHelpResult } from '@/lib/help/errors'
 import { helpCallResultSchema, helpTypeSchema } from '@/lib/help/schemas'
+import { ensureGuestDeviceId } from '@/lib/orders/guest-device'
 import { notifyHelpCall } from '@/lib/push/notify'
 
 /**
@@ -18,7 +19,12 @@ export async function callHelp(qrCode: unknown, type: unknown): Promise<CallHelp
   const helpType = helpTypeSchema.safeParse(type)
   if (!helpType.success) return { ok: false, error: 'invalid' }
 
-  const { data, error } = await createAdminClient().rpc('call_help', { p_code: code, p_type: helpType.data })
+  const deviceId = await ensureGuestDeviceId()
+  const { data, error } = await createAdminClient().rpc('call_help', {
+    p_code: code,
+    p_type: helpType.data,
+    ...(deviceId ? { p_device_id: deviceId } : {}),
+  })
   if (error) {
     const failure = callHelpRpcFailure(error)
     if (failure) return { ok: false, error: failure }

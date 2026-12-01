@@ -49,6 +49,7 @@ export default async function SettingsPage() {
               confirmFirstOrder: restaurant.confirm_first_order,
               orderingPaused: restaurant.ordering_paused,
               staffLang: isLang(restaurant.staff_lang) ? restaurant.staff_lang : 'en',
+              autoLockIdleMinutes: restaurant.auto_lock_idle_minutes,
             }}
             orderingLocked={restaurant.ordering_locked}
           />

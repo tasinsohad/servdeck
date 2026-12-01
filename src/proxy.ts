@@ -1,5 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { parseId } from '@/lib/actions'
+import { GUEST_DEVICE_COOKIE } from '@/lib/orders/guest-device'
+
+const GUEST_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 const REFRESH_LEEWAY_SECONDS = 120
 const AUTH_COOKIE = /^sb-.*-auth-token(?:\.(\d+))?$/
@@ -40,6 +44,22 @@ function hasFreshSessionCookie(cookies: { name: string; value: string }[]): bool
 }
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith('/t/')) {
+    const existing = parseId(request.cookies.get(GUEST_DEVICE_COOKIE)?.value)
+    if (existing) return NextResponse.next({ request })
+    const created = crypto.randomUUID()
+    request.cookies.set(GUEST_DEVICE_COOKIE, created)
+    const response = NextResponse.next({ request })
+    response.cookies.set(GUEST_DEVICE_COOKIE, created, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: GUEST_COOKIE_MAX_AGE,
+      secure: process.env.NODE_ENV === 'production',
+    })
+    return response
+  }
+
   const cookies = request.cookies.getAll()
   const hasAuthCookie = cookies.some((cookie) => cookie.name.startsWith('sb-'))
   if (!hasAuthCookie || hasFreshSessionCookie(cookies)) return NextResponse.next({ request })
@@ -66,5 +86,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/app/:path*', '/login', '/signup', '/suspended', '/admin/:path*', '/auth/:path*'],
+  matcher: ['/t/:path*', '/app/:path*', '/login', '/signup', '/suspended', '/admin/:path*', '/auth/:path*'],
 }

@@ -112,4 +112,7 @@ export const live = {
   shiftStatusAutoOn: (range: string) => `Auto ${range}`,
   shiftStatusOffOverride: 'Absent (paused)',
   shiftStatusManualOn: 'Manual on',
+  idleLockedBadge: 'Idle · ordering locked',
+  repeatGuestBadge: (visits: number) => `Repeat guest · Visit #${visits}`,
+  unlockOrdering: 'Unlock ordering',
 }

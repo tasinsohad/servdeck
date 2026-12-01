@@ -114,7 +114,10 @@ export function useTabPolling(qrCode: string, initial: TabSnapshot, { idleMs }: 
 
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      if (idleMs !== null || nextPollDelay(snapshot, pendingSent.current, null) !== null) void poll()
+      if (snapshot.lock && snapshot.lock.reason !== 'idle') return
+      if (idleMs !== null || snapshot.tab !== null || nextPollDelay(snapshot, pendingSent.current, null) !== null) {
+        void poll()
+      }
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
