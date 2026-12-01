@@ -6,6 +6,7 @@ import { isLang } from '@/lib/i18n'
 import { publicImageUrl } from '@/lib/images'
 import { PageHeader } from '@/components/page-header'
 import { SettingsForm } from './settings-form'
+import { ShiftSettingsForm } from './shift-settings-form'
 import { LogoForm } from './logo-form'
 import { BillSettingsForm } from './bill-settings-form'
 import { bpToPercent } from '@/lib/bill/schemas'
@@ -50,6 +51,18 @@ export default async function SettingsPage() {
               staffLang: isLang(restaurant.staff_lang) ? restaurant.staff_lang : 'en',
             }}
             orderingLocked={restaurant.ordering_locked}
+          />
+        </div>
+      </section>
+      <section aria-labelledby="shift-heading" className="card">
+        <div className="border-b border-line px-4 py-4 sm:px-6">
+          <h2 id="shift-heading" className="text-base font-semibold text-ink">{t.settings.shiftTitle}</h2>
+          <p className="mt-0.5 text-sm text-muted">{t.settings.shiftHint}</p>
+        </div>
+        <div className="p-4 sm:p-6">
+          <ShiftSettingsForm
+            defaultShiftStart={restaurant.default_shift_start}
+            defaultShiftEnd={restaurant.default_shift_end}
           />
         </div>
       </section>

@@ -4,12 +4,33 @@ import { useActionState } from 'react'
 import { useT } from '@/components/staff-text'
 import { FormMessage } from '@/components/form-message'
 import type { FormState } from '@/lib/forms'
+import { formatShiftRange, type ShiftSource } from '@/lib/staff/shift'
 import { setOnShift } from './help/actions'
 
-/** A waiter's own switch. Waiters on shift get push notifications for help calls and ready orders. */
-export function OnShiftToggle({ onShift }: { onShift: boolean }) {
+/** A waiter's manual shift switch. Can pause an automated schedule if the waiter is absent. */
+export function OnShiftToggle({
+  onShift,
+  shiftSource = 'manual',
+  effectiveShiftStart = null,
+  effectiveShiftEnd = null,
+}: {
+  onShift: boolean
+  shiftSource?: ShiftSource
+  effectiveShiftStart?: string | null
+  effectiveShiftEnd?: string | null
+}) {
   const t = useT()
   const [state, action, pending] = useActionState<FormState, FormData>(setOnShift.bind(null, !onShift), {})
+  const range = formatShiftRange(effectiveShiftStart, effectiveShiftEnd)
+  const note =
+    shiftSource === 'override_off'
+      ? t.live.shiftStatusOffOverride
+      : shiftSource === 'override_on'
+        ? t.live.shiftStatusManualOn
+        : range
+          ? t.live.shiftStatusAutoOn(range)
+          : null
+
   return (
     <form action={action} className="flex items-center gap-2">
       <button
@@ -27,6 +48,7 @@ export function OnShiftToggle({ onShift }: { onShift: boolean }) {
         </span>
         {t.live.onShift}
       </button>
+      {note && <span className="text-xs font-medium text-neutral-500 max-sm:hidden">{note}</span>}
       <FormMessage state={state} />
     </form>
   )

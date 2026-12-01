@@ -118,6 +118,12 @@ const BN: Record<string, string> = {
   // Settings
   'Choose English or Bangla': 'English বা বাংলা বেছে নিন',
   'Settings saved': 'সেটিংস সেভ হয়েছে',
+  'Shift schedule saved': 'ডিউটি সময়সূচি সেভ হয়েছে',
+  'Shift schedule cleared': 'ডিউটি সময়সূচি মুছে ফেলা হয়েছে',
+  'Shift status updated': 'ডিউটি অবস্থা আপডেট হয়েছে',
+  'Choose both a start time and an end time.': 'শুরু ও শেষ — দুটি সময়ই বেছে নিন।',
+  'Enter a valid time in HH:MM format.': 'সঠিক সময় (HH:MM) লিখুন।',
+  'Shift start and end times cannot be the same.': 'শুরু এবং শেষের সময় এক হতে পারবে না।',
   'Bill settings saved': 'বিলের সেটিংস সেভ হয়েছে',
   'Enter a rate like 5 or 7.5 (up to 30 %)': 'হার লিখুন, যেমন 5 বা 7.5 (সর্বোচ্চ 30 %)',
   'Keep the address under 160 characters': 'ঠিকানা 160 অক্ষরের মধ্যে রাখুন',

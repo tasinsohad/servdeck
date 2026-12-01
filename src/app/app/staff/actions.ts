@@ -9,7 +9,8 @@ import { newTempPassword } from '@/lib/codes'
 import { issueTempPassword } from '@/lib/staff/accounts'
 import { staffLoginEmail } from '@/lib/phone'
 import { staffAccountSchema } from '@/lib/validation'
-import { firstIssue, type FormState } from '@/lib/forms'
+import { firstIssue, formValues, type FormState } from '@/lib/forms'
+import { parseShiftTimePair } from '@/lib/staff/shift'
 import { fail, parseId } from '@/lib/actions'
 import { limitMessage } from '@/lib/limits'
 
@@ -127,4 +128,46 @@ export async function setStaffActive(staffId: string, active: boolean, _prev: Fo
   invalidateTag(STAFF_TEAM_TAG)
   revalidatePath('/app/staff')
   return { message: active ? `${member.name} can log in again.` : `${member.name} can no longer log in.` }
+}
+
+// useActionState passes (prev, formData) after the bound arguments; both are unused here
+/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+export async function toggleStaffShift(staffId: string, onShift: boolean, _prev: FormState, _form: FormData): Promise<FormState> {
+  await requireStaff(['manager'])
+  const id = parseId(staffId)
+  if (!id || typeof onShift !== 'boolean') return { error: 'Staff member not found' }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_staff_shift', {
+    p_staff_id: id,
+    p_on_shift: onShift,
+  })
+  if (error) return { error: fail('toggle staff shift', error) }
+  invalidateTag(STAFF_TEAM_TAG)
+  revalidatePath('/app', 'layout')
+  revalidatePath('/app/staff')
+  return { message: 'Shift status updated' }
+}
+
+export async function updateStaffShiftSchedule(staffId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(['manager'])
+  const id = parseId(staffId)
+  if (!id) return { error: 'Staff member not found' }
+  const clearing = form.get('clear') === '1'
+  const parsed = clearing
+    ? ({ ok: true, start: null, end: null } as const)
+    : parseShiftTimePair(form.get('shiftStart'), form.get('shiftEnd'))
+  if (!parsed.ok) return { error: parsed.error, values: formValues(form) }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_staff_shift', {
+    p_staff_id: id,
+    p_start: parsed.start as string,
+    p_end: parsed.end as string,
+    p_update_schedule: true,
+  })
+  if (error) return { error: fail('update staff shift schedule', error), values: formValues(form) }
+  invalidateTag(STAFF_TEAM_TAG)
+  revalidatePath('/app', 'layout')
+  revalidatePath('/app/staff')
+  return { message: parsed.start ? 'Shift schedule saved' : 'Shift schedule cleared' }
 }

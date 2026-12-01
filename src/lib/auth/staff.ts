@@ -6,6 +6,7 @@ import { makeRestaurantSlug } from '@/lib/slug'
 import { signUpSchema } from '@/lib/validation'
 import { isLang, type Lang } from '@/lib/i18n'
 import { effectiveStaffLang } from '@/lib/i18n/staff'
+import { computeEffectiveShift, type ShiftSource } from '@/lib/staff/shift'
 import type { Database } from '@/lib/supabase/database.types'
 
 export type StaffRole = Database['public']['Enums']['staff_role']
@@ -28,6 +29,15 @@ export type CurrentStaff = {
   subscriptionKind: SubscriptionKind | null
   mustChangePassword: boolean
   onShift: boolean
+  shiftSource: ShiftSource
+  shiftStart: string | null
+  shiftEnd: string | null
+  defaultShiftStart: string | null
+  defaultShiftEnd: string | null
+  effectiveShiftStart: string | null
+  effectiveShiftEnd: string | null
+  usesDefaultShift: boolean
+  shiftOverrideUntil: string | null
   /** The language for this person's screens: their own choice, else the restaurant default. */
   lang: Lang
   /** Their own choice; null = the restaurant default. */
@@ -42,7 +52,7 @@ async function loadStaffRow(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('staff')
     .select(
-      'id, name, role, active, must_change_password, on_shift, lang, restaurant_id, restaurants(name, logo_path, status, default_wait_minutes, staff_lang, subscription_ends_on, subscription_kind)',
+      'id, name, role, active, must_change_password, on_shift, shift_start, shift_end, shift_override, shift_override_until, lang, restaurant_id, restaurants(name, logo_path, status, default_wait_minutes, staff_lang, subscription_ends_on, subscription_kind, default_shift_start, default_shift_end)',
     )
     .eq('user_id', userId)
     .maybeSingle()
@@ -104,6 +114,17 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
   const personalLang: Lang | null = isLang(row.lang) ? row.lang : null
   const restaurantStaffLang = row.restaurants?.staff_lang
   const restaurantLang: Lang = isLang(restaurantStaffLang) ? restaurantStaffLang : 'en'
+  const shiftState = computeEffectiveShift({
+    active: row.active,
+    role: row.role,
+    onShift: row.on_shift,
+    shiftStart: row.shift_start ?? null,
+    shiftEnd: row.shift_end ?? null,
+    defaultShiftStart: row.restaurants?.default_shift_start ?? null,
+    defaultShiftEnd: row.restaurants?.default_shift_end ?? null,
+    shiftOverride: row.shift_override ?? null,
+    shiftOverrideUntil: row.shift_override_until ?? null,
+  })
 
   return {
     hasLiveSession: true,
@@ -123,7 +144,16 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
       subscriptionEndsOn: row.restaurants?.subscription_ends_on ?? null,
       subscriptionKind: row.restaurants?.subscription_kind ?? null,
       mustChangePassword: row.must_change_password,
-      onShift: row.on_shift,
+      onShift: row.role === 'waiter' ? shiftState.onShift : row.on_shift,
+      shiftSource: shiftState.source,
+      shiftStart: row.shift_start ?? null,
+      shiftEnd: row.shift_end ?? null,
+      defaultShiftStart: row.restaurants?.default_shift_start ?? null,
+      defaultShiftEnd: row.restaurants?.default_shift_end ?? null,
+      effectiveShiftStart: shiftState.effectiveStart,
+      effectiveShiftEnd: shiftState.effectiveEnd,
+      usesDefaultShift: shiftState.usesDefault,
+      shiftOverrideUntil: row.shift_override_until ?? null,
       personalLang,
       restaurantLang,
       lang: effectiveStaffLang(personalLang, restaurantLang),

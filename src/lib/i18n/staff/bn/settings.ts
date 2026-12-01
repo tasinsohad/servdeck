@@ -24,4 +24,10 @@ export const settings: StaffText['settings'] = {
   logoFileHint: 'JPEG, PNG বা WebP। বড় ছবি আপনার জন্য ছোট করে নেওয়া হয়। চৌকো লোগো সবচেয়ে ভালো দেখায়।',
   removeLogoConfirm: 'লোগো মুছে ফেলবেন?',
   removeLogo: 'লোগো মুছে ফেলুন',
+  shiftTitle: 'ওয়েটারের ডিফল্ট ডিউটি সময়',
+  shiftHint: 'নিজস্ব সময় ঠিক করা না থাকলে ওয়েটাররা এই সময়সূচি অনুযায়ী স্বয়ংক্রিয়ভাবে ডিউটিতে চালু ও বন্ধ হবেন (ঢাকা সময়)।',
+  shiftStart: 'ডিউটি শুরু',
+  shiftEnd: 'ডিউটি শেষ',
+  saveShift: 'সময়সূচি সেভ করুন',
+  clearShift: 'সময়সূচি মুছুন',
 }

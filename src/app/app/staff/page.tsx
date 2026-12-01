@@ -8,7 +8,7 @@ import { StaffRow } from './staff-row'
 export default async function StaffPage() {
   const me = await requireStaff(['manager'])
   const t = staffText(me.lang)
-  const { team, pushStaffIds } = await loadCachedStaffTeam(me.restaurantId)
+  const { team, pushStaffIds, defaultShiftStart, defaultShiftEnd } = await loadCachedStaffTeam(me.restaurantId)
   const devices = new Map<string, number>()
   for (const staffId of pushStaffIds) devices.set(staffId, (devices.get(staffId) ?? 0) + 1)
 
@@ -40,6 +40,8 @@ export default async function StaffPage() {
                 member={member}
                 isMe={member.id === me.staffId}
                 pushDevices={devices.get(member.id) ?? 0}
+                defaultShiftStart={defaultShiftStart}
+                defaultShiftEnd={defaultShiftEnd}
               />
             ))}
           </tbody>

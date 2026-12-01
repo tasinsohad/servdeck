@@ -5,8 +5,9 @@ import { STAFF_TEAM_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { fail, parseId } from '@/lib/actions'
-import type { FormState } from '@/lib/forms'
+import { formValues, type FormState } from '@/lib/forms'
 import { staffOrderError } from '@/lib/orders/errors'
+import { parseShiftTimePair } from '@/lib/staff/shift'
 
 const CALL_NOT_FOUND = 'Call not found. It may already be finished.'
 
@@ -50,4 +51,24 @@ export async function setOnShift(onShift: boolean, _prev: FormState, _form: Form
   invalidateTag(STAFF_TEAM_TAG)
   revalidatePath('/app', 'layout')
   return {}
+}
+
+/** Waiter updates or clears their own automated shift window; immediately recomputes on-shift status. */
+export async function setMyShiftSchedule(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(['waiter'])
+  const clearing = form.get('clear') === '1'
+  const parsed = clearing
+    ? ({ ok: true, start: null, end: null } as const)
+    : parseShiftTimePair(form.get('shiftStart'), form.get('shiftEnd'))
+  if (!parsed.ok) return { error: parsed.error, values: formValues(form) }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_my_shift_schedule', {
+    p_start: parsed.start as string,
+    p_end: parsed.end as string,
+  })
+  if (error) return { error: staffOrderError(error) ?? fail('set my shift schedule', error), values: formValues(form) }
+  invalidateTag(STAFF_TEAM_TAG)
+  revalidatePath('/app', 'layout')
+  return { message: parsed.start ? 'Shift schedule saved' : 'Shift schedule cleared' }
 }

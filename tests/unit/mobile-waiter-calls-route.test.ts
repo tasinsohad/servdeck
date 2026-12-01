@@ -32,7 +32,7 @@ describe('/api/mobile/waiter-calls', () => {
     expect(res.headers.get('cache-control')).toBe('no-store')
   })
 
-  it('returns sorted open calls with localized labels for a signed-in waiter', async () => {
+  it('returns sorted open calls with localized labels for a signed-in waiter on shift', async () => {
     mockGetCurrentStaff.mockResolvedValue({
       staffId: 'st-1',
       name: 'Nadia',
@@ -40,7 +40,7 @@ describe('/api/mobile/waiter-calls', () => {
       restaurantId: 'rest-1',
       restaurantStatus: 'active',
       mustChangePassword: false,
-      onShift: false,
+      onShift: true,
       lang: 'en',
     })
     mockLoadActiveCalls.mockResolvedValue([
@@ -87,6 +87,23 @@ describe('/api/mobile/waiter-calls', () => {
         silenceLabel: 'Silence',
       },
     ])
+  })
+
+  it('returns no calls when the waiter is off shift or absent', async () => {
+    mockGetCurrentStaff.mockResolvedValue({
+      staffId: 'st-1',
+      name: 'Nadia',
+      role: 'waiter',
+      restaurantId: 'rest-1',
+      restaurantStatus: 'active',
+      mustChangePassword: false,
+      onShift: false,
+      lang: 'en',
+    })
+    const res = await GET()
+    expect(res.status).toBe(200)
+    await expect(res.json()).resolves.toEqual({ calls: [], monitor: true, onShift: false })
+    expect(mockLoadActiveCalls).not.toHaveBeenCalled()
   })
 
   it('claims an incoming call on POST', async () => {

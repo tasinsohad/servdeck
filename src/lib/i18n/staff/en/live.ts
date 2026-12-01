@@ -103,4 +103,13 @@ export const live = {
   allowLockScreenPopups: 'Allow lock-screen pop-ups',
   allowLockScreenHint: 'Allow full-screen incoming call alerts to wake your locked screen.',
   refreshStatus: 'Refresh status',
+  myShiftTitle: 'Shift schedule & absence',
+  myShiftHint: 'Your shift turns On and Off automatically on this schedule (Dhaka time). Turn it off manually if you are absent.',
+  usingDefaultShift: (range: string) => `Restaurant default schedule: ${range}`,
+  noAutoShift: 'No automatic shift hours set yet.',
+  absentTodayBtn: 'Mark absent (turn shift off)',
+  resumeShiftBtn: 'Turn shift back on',
+  shiftStatusAutoOn: (range: string) => `Auto ${range}`,
+  shiftStatusOffOverride: 'Absent (paused)',
+  shiftStatusManualOn: 'Manual on',
 }

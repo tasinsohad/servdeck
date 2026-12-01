@@ -103,7 +103,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           </span>
           <span>{staff.name} · {t.common.roles[staff.role]}</span>
         </span>
-        {staff.role === 'waiter' && <OnShiftToggle onShift={staff.onShift} />}
+        {staff.role === 'waiter' && (
+          <OnShiftToggle
+            onShift={staff.onShift}
+            shiftSource={staff.shiftSource}
+            effectiveShiftStart={staff.effectiveShiftStart}
+            effectiveShiftEnd={staff.effectiveShiftEnd}
+          />
+        )}
         <LanguageMenu personal={staff.personalLang} restaurantDefault={staff.restaurantLang} />
         <Link href="/app/printer" className="btn-secondary">
           <PrinterIcon />
@@ -120,7 +127,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <ActivityTracker restaurantId={staff.restaurantId} actor="staff" />
         <NativeAppSetup keepAwake={staff.role === 'kitchen'} />
         {staff.role === 'waiter' && (
-          <WaiterCallRinger restaurantId={staff.restaurantId} initialCalls={initialCalls} onShift={staff.onShift} />
+          <WaiterCallRinger
+            restaurantId={staff.restaurantId}
+            initialCalls={initialCalls}
+            onShift={staff.onShift}
+            shiftSource={staff.shiftSource}
+            effectiveShiftStart={staff.effectiveShiftStart}
+            effectiveShiftEnd={staff.effectiveShiftEnd}
+          />
         )}
         <AnnouncementBanner text={settings.banner} />
         <SubscriptionBanner

@@ -76,18 +76,29 @@ export const loadCachedTables = unstable_cache(
 export const loadCachedStaffTeam = unstable_cache(
   async (restaurantId: string) => {
     const admin = createAdminClient()
-    const [teamResult, push] = await Promise.all([
+    const [teamResult, push, rest] = await Promise.all([
       admin
         .from('staff')
-        .select('id, name, role, phone, active, must_change_password, is_owner, on_shift')
+        .select('id, name, role, phone, active, must_change_password, is_owner, on_shift, shift_start, shift_end, shift_override, shift_override_until')
         .eq('restaurant_id', restaurantId)
         .order('created_at'),
       // Never select endpoint/keys; only count how many devices each staff member registered.
       admin.from('push_subscriptions').select('staff_id').eq('restaurant_id', restaurantId),
+      admin
+        .from('restaurants')
+        .select('default_shift_start, default_shift_end')
+        .eq('id', restaurantId)
+        .single(),
     ])
     if (teamResult.error) throw teamResult.error
     if (push.error) throw push.error
-    return { team: teamResult.data, pushStaffIds: push.data.map((row) => row.staff_id) }
+    if (rest.error) throw rest.error
+    return {
+      team: teamResult.data,
+      pushStaffIds: push.data.map((row) => row.staff_id),
+      defaultShiftStart: rest.data.default_shift_start,
+      defaultShiftEnd: rest.data.default_shift_end,
+    }
   },
   ['staff-team'],
   { tags: [STAFF_TEAM_TAG], revalidate: 60 },
@@ -99,7 +110,7 @@ export const loadCachedRestaurantSettings = unstable_cache(
     const { data, error } = await admin
       .from('restaurants')
       .select(
-        'name, logo_path, default_wait_minutes, confirm_first_order, ordering_paused, ordering_locked, staff_lang, vat_enabled, vat_rate_bp, vat_inclusive, service_enabled, service_rate_bp, bill_address, bill_phone, bill_bin, bill_footer',
+        'name, logo_path, default_wait_minutes, confirm_first_order, ordering_paused, ordering_locked, staff_lang, default_shift_start, default_shift_end, vat_enabled, vat_rate_bp, vat_inclusive, service_enabled, service_rate_bp, bill_address, bill_phone, bill_bin, bill_footer',
       )
       .eq('id', restaurantId)
       .single()

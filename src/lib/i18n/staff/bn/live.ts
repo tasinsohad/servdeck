@@ -97,4 +97,13 @@ export const live: StaffText['live'] = {
   allowLockScreenPopups: 'লক স্ক্রিন পপ-আপ চালু করুন',
   allowLockScreenHint: 'ফোন লক থাকা অবস্থায় স্ক্রিন জ্বলে উঠে কল দেখাতে অনুমতি দিন।',
   refreshStatus: 'স্ট্যাটাস দেখুন',
+  myShiftTitle: 'ডিউটি সময়সূচি ও অনুপস্থিতি',
+  myShiftHint: 'এই সময়সূচি অনুযায়ী আপনার ডিউটি স্বয়ংক্রিয়ভাবে চালু ও বন্ধ হবে (ঢাকা সময়)। অনুপস্থিত থাকলে ম্যানুয়াল সুইচ দিয়ে বন্ধ করুন।',
+  usingDefaultShift: (range) => `রেস্টুরেন্টের ডিফল্ট সময়সূচি: ${range}`,
+  noAutoShift: 'এখনো কোনো অটো ডিউটি সময় ঠিক করা হয়নি।',
+  absentTodayBtn: 'অনুপস্থিত (ডিউটি বন্ধ করুন)',
+  resumeShiftBtn: 'ডিউটি আবার চালু করুন',
+  shiftStatusAutoOn: (range) => `অটো ${range}`,
+  shiftStatusOffOverride: 'অনুপস্থিত (বন্ধ)',
+  shiftStatusManualOn: 'ম্যানুয়ালি চালু',
 }

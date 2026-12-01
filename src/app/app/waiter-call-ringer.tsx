@@ -6,6 +6,7 @@ import { BellIcon, CheckIcon } from '@/components/icons'
 import { useT } from '@/components/staff-text'
 import { parseStaffCalls, type StaffCall } from '@/lib/help/schemas'
 import { sortStaffCalls } from '@/lib/help/status'
+import { isInShiftWindow, type ShiftSource } from '@/lib/staff/shift'
 import {
   ensureWaiterBackgroundAccess,
   getNativeHandledCallIds,
@@ -32,10 +33,16 @@ export function WaiterCallRinger({
   restaurantId,
   initialCalls,
   onShift = false,
+  shiftSource = 'manual',
+  effectiveShiftStart = null,
+  effectiveShiftEnd = null,
 }: {
   restaurantId: string
   initialCalls: StaffCall[]
   onShift?: boolean
+  shiftSource?: ShiftSource
+  effectiveShiftStart?: string | null
+  effectiveShiftEnd?: string | null
 }) {
   const t = useT()
   const router = useRouter()
@@ -111,12 +118,22 @@ export function WaiterCallRinger({
 
     const timer = window.setInterval(() => {
       void fetchLatest()
+      if (shiftSource === 'schedule' && effectiveShiftStart && effectiveShiftEnd) {
+        if (isInShiftWindow(effectiveShiftStart, effectiveShiftEnd) !== onShift) {
+          router.refresh()
+        }
+      }
     }, FALLBACK_POLL_MS)
 
     const onResume = () => {
       if (document.visibilityState === 'hidden') return
       syncNativeHandled()
       void fetchLatest()
+      if (shiftSource === 'schedule' && effectiveShiftStart && effectiveShiftEnd) {
+        if (isInShiftWindow(effectiveShiftStart, effectiveShiftEnd) !== onShift) {
+          router.refresh()
+        }
+      }
     }
     syncNativeHandled()
     window.addEventListener('focus', onResume)
@@ -129,7 +146,7 @@ export function WaiterCallRinger({
       document.removeEventListener('visibilitychange', onResume)
       cleanup?.()
     }
-  }, [restaurantId, nativeApp, fetchLatest])
+  }, [restaurantId, nativeApp, fetchLatest, shiftSource, effectiveShiftStart, effectiveShiftEnd, onShift, router])
 
   const openCalls = useMemo(
     () =>
@@ -144,8 +161,11 @@ export function WaiterCallRinger({
     [calls, handledIds],
   )
   const ringingCalls = useMemo(
-    () => openCalls.filter((call) => !silencedKeys.has(`${call.id}:${call.escalationCount}`)),
-    [openCalls, silencedKeys],
+    () =>
+      !onShift
+        ? []
+        : openCalls.filter((call) => !silencedKeys.has(`${call.id}:${call.escalationCount}`)),
+    [onShift, openCalls, silencedKeys],
   )
   const topCall = ringingCalls[0] ?? null
   const activeCallId = topCall?.id ?? null

@@ -22,4 +22,10 @@ export const settings = {
   logoFileHint: 'JPEG, PNG or WebP. Big images are made smaller for you. A square logo looks best.',
   removeLogoConfirm: 'Remove the logo?',
   removeLogo: 'Remove logo',
+  shiftTitle: 'Default waiter shift',
+  shiftHint: 'Waiters without a custom time automatically go On shift and Off shift on this schedule (Dhaka time).',
+  shiftStart: 'Shift start',
+  shiftEnd: 'Shift end',
+  saveShift: 'Save shift schedule',
+  clearShift: 'Clear schedule',
 }

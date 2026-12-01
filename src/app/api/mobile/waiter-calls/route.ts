@@ -25,6 +25,9 @@ export async function GET() {
   if (staff.role !== 'waiter') {
     return NextResponse.json({ calls: [], monitor: false }, { status: 200, headers: NO_STORE })
   }
+  if (!staff.onShift) {
+    return NextResponse.json({ calls: [], monitor: true, onShift: false }, { status: 200, headers: NO_STORE })
+  }
 
   const supabase = await createClient()
   const activeCalls = await loadActiveCalls(supabase, staff.restaurantId)

@@ -4,6 +4,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { staffText } from '@/lib/i18n/staff'
 import { createClient } from '@/lib/supabase/server'
 import { OverviewDashboard, loadDashboard } from './overview/overview-dashboard'
+import { ShiftSettingsCard } from './shift-settings-card'
 
 export default async function StaffHome() {
   // Layouts and pages render in parallel, so /app must not redirect a gated user (the layout shows the gate).
@@ -24,15 +25,28 @@ export default async function StaffHome() {
   }
   if (staff.role === 'waiter') {
     return (
-      <section className="card max-w-lg space-y-3 p-4 sm:p-6">
-        <h1 className="page-title">{t.overview.homeWelcome(staff.name)}</h1>
-        <p className="text-neutral-600">
-          {t.overview.homeWaiterBefore} <strong>{t.overview.homeOnShift}</strong> {t.overview.homeWaiterAfter}
-        </p>
-        <Link href="/app/live" prefetch={true} className="btn">
-          {t.overview.homeOpenLive}
-        </Link>
-      </section>
+      <div className="space-y-6">
+        <section className="card max-w-lg space-y-3 p-4 sm:p-6">
+          <h1 className="page-title">{t.overview.homeWelcome(staff.name)}</h1>
+          <p className="text-neutral-600">
+            {t.overview.homeWaiterBefore} <strong>{t.overview.homeOnShift}</strong> {t.overview.homeWaiterAfter}
+          </p>
+          <Link href="/app/live" prefetch={true} className="btn">
+            {t.overview.homeOpenLive}
+          </Link>
+        </section>
+        <ShiftSettingsCard
+          onShift={staff.onShift}
+          shiftSource={staff.shiftSource}
+          shiftStart={staff.shiftStart}
+          shiftEnd={staff.shiftEnd}
+          defaultShiftStart={staff.defaultShiftStart}
+          defaultShiftEnd={staff.defaultShiftEnd}
+          effectiveShiftStart={staff.effectiveShiftStart}
+          effectiveShiftEnd={staff.effectiveShiftEnd}
+          usesDefaultShift={staff.usesDefaultShift}
+        />
+      </div>
     )
   }
 

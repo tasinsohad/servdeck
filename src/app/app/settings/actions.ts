@@ -1,11 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { CUSTOMER_MENU_TAG, STAFF_SETTINGS_TAG, invalidateTag } from '@/lib/cache'
+import { CUSTOMER_MENU_TAG, STAFF_SETTINGS_TAG, STAFF_TEAM_TAG, invalidateTag } from '@/lib/cache'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { parseSettingsForm } from '@/lib/validation'
 import { parseBillSettingsForm, parsePaymentMethodForm } from '@/lib/bill/schemas'
+import { parseShiftTimePair } from '@/lib/staff/shift'
 import { firstIssue, formValues, type FormState } from '@/lib/forms'
 import { fail } from '@/lib/actions'
 import { limitMessage, uploadRefusal } from '@/lib/limits'
@@ -167,4 +168,23 @@ export async function uploadPaymentQr(form: FormData): Promise<{ path: string } 
     return { error: uploadRefusal(uploaded) ?? fail('upload payment QR', { message: uploaded.message }) }
   }
   return { path: uploaded.path }
+}
+
+export async function updateDefaultShift(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireStaff(['manager'])
+  const clearing = form.get('clear') === '1'
+  const parsed = clearing
+    ? ({ ok: true, start: null, end: null } as const)
+    : parseShiftTimePair(form.get('defaultShiftStart'), form.get('defaultShiftEnd'))
+  if (!parsed.ok) return { error: parsed.error, values: formValues(form) }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_restaurant_default_shift', {
+    p_start: parsed.start as string,
+    p_end: parsed.end as string,
+  })
+  if (error) return { error: limitMessage(error) ?? fail('update default shift', error), values: formValues(form) }
+  invalidateTag(STAFF_SETTINGS_TAG, STAFF_TEAM_TAG)
+  revalidatePath('/app', 'layout')
+  return { message: parsed.start ? 'Shift schedule saved' : 'Shift schedule cleared' }
 }
