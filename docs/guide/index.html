@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Servdeck guide</title>
+<meta name="claude:search" content="A picture guide to Servdeck for restaurant owners and managers in the Philippines. Original comic panels show a busy Friday night going wrong, then each step of the fix: table QR codes, ordering from the guest's phone, the kitchen board, waiter alerts, payment, takeaway, sales overview and menu import. Every step pairs a comic with a real app screenshot in a phone or laptop frame, with numbered callouts and prices in pesos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&family=Bangers&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#0F172A, #F8FAFC);
+  --muted: light-dark(#475569, #A3B1C6);
+  --bg: light-dark(#F8FAFC, #0B1220);
+  --band: light-dark(#FFFFFF, #111827);
+  --mist: light-dark(#F1F5F9, #1A2436);
+  --line: light-dark(#E2E8F0, #263244);
+  --emerald: light-dark(#047857, #34D399);
+  --on-emerald: light-dark(#FFFFFF, #052E22);
+  --frame: light-dark(#0F172A, #334155);
+  --pin: #047857;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+img, svg { max-width: 100%; display: block; }
+a { color: inherit; }
+h1, h2, h3 { line-height: 1.12; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 800; }
+h2 { font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; }
+h3 { font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; }
+p { margin: 0; text-wrap: pretty; }
+header, section, footer { padding-inline: max(16px, calc((100% - 1240px) / 2)); }
+header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-block: 14px; border-bottom: 1px solid var(--line); background: var(--band); }
+header > a { text-decoration: none; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 22px; letter-spacing: -0.03em; }
+header > a svg { width: 34px; height: 26px; }
+nav { display: flex; gap: 4px 18px; flex-wrap: wrap; margin-left: auto; align-items: center; }
+nav a { text-decoration: none; font-weight: 600; font-size: 15px; color: var(--muted); padding: 6px 0; }
+nav a:hover { color: var(--ink); }
+header > button { font: 600 14px Inter, sans-serif; color: var(--ink); background: var(--mist); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+section { padding-block: clamp(48px, 7vw, 88px); }
+section:nth-of-type(even) { background: var(--band); border-block: 1px solid var(--line); }
+#top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding-block: clamp(20px, 4vw, 48px); }
+#top > div { display: grid; gap: 18px; }
+#top > div p { font-size: 18px; color: var(--muted); max-width: 34em; }
+#top figure { margin: 0; }
+#top figure svg { width: 100%; height: auto; border-radius: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span { font-size: 14px; font-weight: 600; background: var(--mist); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+section > header { all: unset; display: grid; gap: 10px; margin-bottom: clamp(24px, 4vw, 40px); max-width: 46em; }
+section > header p { color: var(--muted); font-size: 18px; }
+#problem ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+#problem li { display: grid; gap: 10px; align-content: start; min-width: 0; }
+#problem li p { font-weight: 600; font-size: 16px; }
+figure.panel svg { width: 100%; height: auto; border-radius: 8px; }
+figure { margin: 0; }
+article { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding-block: clamp(32px, 5vw, 56px); border-top: 1px solid var(--line); }
+article:first-of-type { border-top: 0; padding-top: 0; }
+article > div { display: grid; gap: 14px; min-width: 0; }
+article > div > b { font-size: 14px; font-weight: 700; color: var(--emerald); text-transform: uppercase; letter-spacing: 0.06em; }
+article > div > p { color: var(--muted); }
+article ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+article ol li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 16px; }
+article ol li i, .pin { font: normal 700 14px/26px Inter, sans-serif; width: 26px; height: 26px; border-radius: 50%; text-align: center; background: var(--pin); color: #fff; box-shadow: 0 0 0 2.5px #fff, 0 2px 6px rgb(15 23 42 / .35); }
+.shots { display: flex; gap: clamp(12px, 2vw, 24px); justify-content: center; align-items: flex-end; flex-wrap: wrap; min-width: 0; }
+.shots > figure { position: relative; min-width: 0; }
+.shots figcaption { text-align: center; font-size: 14px; color: var(--muted); margin-top: 10px; font-weight: 500; }
+.screen { position: relative; }
+.screen img { width: 100%; height: auto; }
+.pin { position: absolute; transform: translate(-50%, -50%); z-index: 2; }
+.shots > .phone { flex: 1 1 0; min-width: 140px; max-width: 240px; }
+.many > .laptop { flex-basis: 100%; }
+.phone .screen { border: 9px solid var(--frame); border-radius: 34px; overflow: hidden; background: #fff; }
+.phone .screen img { border-radius: 25px; }
+.phone .pin { box-shadow: 0 0 0 2.5px #fff, 0 2px 8px rgb(15 23 42 / .5); }
+.laptop { flex: 1 1 420px; padding-inline: 3%; }
+.laptop .screen { border: 10px solid var(--frame); border-top-width: 26px; border-radius: 12px 12px 4px 4px; background: #fff; }
+.laptop .screen::before { content: ""; position: absolute; top: -16px; left: 4px; width: 42px; height: 8px; background: radial-gradient(circle, #F87171 3.5px, transparent 4px) 0 0 / 14px 8px repeat-x; opacity: .9; }
+.laptop .screen::after { content: ""; position: absolute; left: -3.5%; right: -3.5%; bottom: -24px; height: 14px; background: var(--frame); border-radius: 0 0 14px 14px; opacity: .85; }
+.laptop figcaption { margin-top: 32px; }
+.paper { flex: 0 1 200px; }
+.paper .screen { background: #fff; padding: 8px; border-radius: 4px; box-shadow: 0 10px 30px rgb(15 23 42 / .18); border: 1px solid var(--line); }
+.tall .screen { max-height: none; }
+#gets > div { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+#gets ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+#gets li { display: grid; gap: 4px; padding: 16px 18px; background: var(--mist); border: 1px solid var(--line); border-radius: 8px; }
+#gets li b { font-size: 19px; }
+#gets li span { color: var(--muted); font-size: 16px; }
+.extra { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.extra > div { background: var(--mist); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.extra h4 { margin: 0; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--emerald); }
+.extra p, .extra li { font-size: 16px; }
+.extra ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.need { display: grid; gap: 8px; }
+.need h2 { font-size: 18px; letter-spacing: 0; }
+.need ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--muted); font-size: 16px; }
+.crew { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.crew li { display: grid; gap: 6px; justify-items: center; text-align: center; background: var(--mist); border: 1px solid var(--line); border-radius: 8px; padding: 10px 6px 12px; }
+.crew svg { width: 100%; max-width: 110px; height: auto; }
+.crew b { font-size: 16px; }
+.crew span { font-size: 14px; color: var(--muted); }
+.start { margin-top: 28px; display: grid; gap: 12px; }
+.start ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: s; }
+.start li { counter-increment: s; background: var(--mist); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; font-size: 16px; }
+.start li::before { content: counter(s); font: 700 14px/26px Inter, sans-serif; width: 26px; height: 26px; border-radius: 50%; text-align: center; background: var(--pin); color: #fff; }
+footer { padding-block: 28px 40px; color: var(--muted); font-size: 14px; display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
+footer svg { width: 28px; height: 22px; }
+.say { font: 17px 'Patrick Hand', 'Comic Sans MS', cursive; fill: #0F172A; }
+.cap { font: 16px 'Patrick Hand', 'Comic Sans MS', cursive; fill: #0F172A; }
+.sfx { font: 34px Bangers, Impact, sans-serif; letter-spacing: 1px; paint-order: stroke; stroke: #0F172A; stroke-width: 5px; stroke-linejoin: round; }
+@media (max-width: 980px) {
+  #problem ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crew { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .start ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  article, #gets > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  #top { grid-template-columns: minmax(0, 1fr); }
+  #top figure { order: -1; }
+  nav { margin-left: 0; width: 100%; order: 3; gap: 4px 16px; }
+  header > button { margin-left: auto; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  #problem ol { grid-template-columns: minmax(0, 1fr); }
+  .extra, .start ol { grid-template-columns: minmax(0, 1fr); }
+  .shots.many > .phone { flex: 0 1 calc(50% - 8px); }
+  .laptop .screen { border-width: 6px; border-top-width: 18px; border-radius: 8px 8px 3px 3px; }
+  .laptop .screen::before { top: -12px; }
+  .phone .screen { border-width: 6px; border-radius: 24px; }
+  .phone .screen img { border-radius: 18px; }
+  .pin { width: 22px; height: 22px; font-size: 12px; line-height: 22px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wiggle { animation: wiggle 2.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+  @keyframes wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* Print and "Save as PDF": light colours, one column, and no comic or screenshot cut across two pages. */
+@page { size: A4; margin: 12mm; }
+@media print {
+  :root { color-scheme: light; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-size: 12pt; background: #fff; }
+  header > button, nav { display: none; }
+  header { border: 0; }
+  section { padding: 0; margin-bottom: 10mm; background: none !important; border: 0 !important; }
+  section > header { margin-bottom: 6mm; }
+  #top, article, #gets > div { display: block; padding: 0; border: 0; }
+  #top > div, article > div { display: block; }
+  #top > div > *, article > div > * { margin-bottom: 4mm; }
+  /* A step's comic sits beside its title and notes, so the screenshots fit on the same page. */
+  article > div:first-child { display: grid; grid-template-columns: 78mm minmax(0, 1fr); column-gap: 6mm; align-items: start; }
+  article > div:first-child > * { grid-column: 2; margin-bottom: 3mm; }
+  article > div:first-child > figure.panel { grid-column: 1; grid-row: 1 / span 5; }
+  article > div:first-child > figure.panel svg { max-height: none; width: 100%; }
+  article ol li i, .pin { box-shadow: none; border: 2px solid #fff; line-height: 22px; }
+  #top figure { margin-bottom: 6mm; }
+  #problem ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6mm; }
+  /* Every step starts on a new page so its comic, text and screenshots read together. */
+  article { break-before: page; }
+  #problem, #gets { break-before: page; }
+  h1, h2, h3, article > div > b { break-after: avoid; }
+  figure, .panel, .screen, #problem li, #gets li, article ol li, .shots, .chips { break-inside: avoid; }
+  .panel svg { max-height: 95mm; width: auto; margin-inline: auto; }
+  #hero svg { max-height: 120mm; }
+  #finale svg { max-height: 68mm; }
+  #gets ul { gap: 3mm; }
+  #gets li { padding: 3mm 4mm; }
+  #gets li b { font-size: 12pt; }
+  footer { break-inside: avoid; }
+  .shots { display: flex; flex-wrap: wrap; gap: 6mm; justify-content: center; align-items: flex-end; margin-top: 4mm; }
+  .shots > .phone { flex: 0 1 40mm; min-width: 0; max-width: 40mm; }
+  .laptop { flex: 1 1 100%; max-width: 122mm; padding-inline: 0; }
+  .paper { flex: 0 1 46mm; }
+  /* A laptop shot with a phone or printout beside it: one row, so the step stays on one page. */
+  .shots:has(> :nth-child(2)) { flex-wrap: nowrap; gap: 4mm; }
+  .shots:has(> :nth-child(2)) > .laptop { flex: 1 1 108mm; max-width: 112mm; }
+  .shots:has(> :nth-child(2)) > .phone { flex: 0 1 30mm; max-width: 30mm; }
+  .shots:has(> :nth-child(2)) > .paper { flex: 0 1 42mm; }
+  .shots.many:not(:has(> .laptop)) > .phone { flex: 0 1 40mm; max-width: 40mm; }
+  .paper .screen { box-shadow: none; }
+  .extra { margin-top: 6mm; gap: 4mm; break-inside: avoid; }
+  .extra > div { padding: 4mm 5mm; }
+  .extra p, .extra li { font-size: 11pt; }
+  .need { margin-top: 6mm; break-inside: avoid; }
+  .crew { margin-top: 4mm; gap: 2.5mm; break-inside: avoid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .crew li { padding: 2mm 1mm 3mm; gap: 1mm; }
+  .crew svg { max-width: 20mm; }
+  .crew b { font-size: 11pt; }
+  .crew span { font-size: 9pt; }
+  #how > h3 { break-after: avoid; }
+  #problem li .panel svg { max-height: 54mm; }
+  #problem ol { gap: 4mm 6mm; }
+  #problem li p { font-size: 11pt; }
+  #takeaway .laptop { max-width: 100mm; }
+  .start { margin-top: 8mm; break-inside: avoid; }
+  .start ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+  #gets > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5mm; }
+  .laptop figcaption { margin-top: 8mm; }
+  .wiggle { animation: none !important; }
+  footer { border: 0; padding: 0; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.4" fill="#0F172A" opacity=".11"/></pattern>
+    <symbol id="mark" viewBox="0 12 100 72"><rect x="45" y="22" width="10" height="9" rx="3" fill="currentColor"/><path d="M16 64 C16 21, 84 21, 84 64 Z" fill="currentColor"/><rect x="10" y="69" width="80" height="10" rx="5" fill="currentColor"/><rect x="38" y="39" width="24" height="24" rx="4" fill="var(--band)"/><rect x="41.5" y="42.5" width="17" height="17" rx="2.5" fill="currentColor"/><rect x="45" y="46" width="10" height="10" rx="1.5" fill="var(--band)"/><rect x="47.5" y="48.5" width="5" height="5" rx="1" fill="var(--emerald)"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <a href="#top" aria-label="Servdeck"><svg aria-hidden="true"><use href="#mark"/></svg>servdeck</a>
+  <nav aria-label="Sections">
+    <a href="#problem">The problem</a>
+    <a href="#how">How it works</a>
+    <a href="#gets">What you get</a>
+  </nav>
+  <button type="button" id="theme" aria-label="Switch light or dark">Dark</button>
+</header>
+
+<section id="top">
+  <div>
+    <h1>Turn a packed Friday night into calm service</h1>
+    <p>With Servdeck, guests scan a QR code and order from their own phone. Your kitchen, waiters and cashier see every order on screen. Here is how it works, one picture at a time.</p>
+    <div class="chips"><span>No app for guests to install</span><span>Works on phones, tablets and laptops</span><span>Prints bills and kitchen tickets</span></div>
+    <div class="need">
+      <h2>What you need to start</h2>
+      <ul>
+        <li>Internet at the restaurant.</li>
+        <li>A phone, tablet or laptop for the kitchen, and the waiters' own phones.</li>
+        <li>A printer for the table QR cards. A receipt printer is optional: bills can also print from the browser.</li>
+      </ul>
+    </div>
+  </div>
+  <figure id="hero"></figure>
+</section>
+
+<section id="problem">
+  <header>
+    <h2>Sound familiar?</h2>
+    <p>Friday, 8 PM. Every table is full, and everything depends on a waiter with a notepad.</p>
+  </header>
+  <ol id="problems"></ol>
+</section>
+
+<section id="how">
+  <header>
+    <h2>How Servdeck fixes it</h2>
+    <p>The same night, step by step. The screenshots are the real app, set up for a demo restaurant called Kusina Demo.</p>
+  </header>
+  <h3>Meet the crew</h3>
+  <ul class="crew" id="crew"></ul>
+  <div id="steps"></div>
+</section>
+
+<section id="gets">
+  <header>
+    <h2>What your restaurant gets</h2>
+  </header>
+  <div>
+    <figure class="panel" id="finale"></figure>
+    <ul>
+      <li><b>Fewer mistakes</b><span>Orders go from the guest's phone straight to the kitchen screen. No slips to lose or misread.</span></li>
+      <li><b>Faster tables</b><span>Waiters see what's ready and who's calling, and the bill takes a few taps.</span></li>
+      <li><b>Guests order without waiting</b><span>They scan, order, and call for help or the bill from the table.</span></li>
+    </ul>
+  </div>
+  <div class="start">
+    <h3>Getting started in 4 steps</h3>
+    <ol>
+      <li>Create your restaurant account.</li>
+      <li>Add your menu, or bring it in from a photo.</li>
+      <li>Add your tables and print their QR codes.</li>
+      <li>Add your waiters and cooks. They log in with their mobile number.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <svg aria-hidden="true"><use href="#mark"/></svg>
+  <span>Servdeck: QR ordering, kitchen board, live tables and billing for restaurants.</span>
+  <span>Screens come from a demo restaurant. Names, dishes and people in the comics are made up.</span>
+</footer>
+
+<script>
+{
+const INK = '#0F172A'
+const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`
+
+// The cast: Tess (owner), Rosa (waiter), Ben (cook), Jun and Mia (guests), Lola (a guest without a smartphone).
+const CAST = {
+  tess: { skin: '#C98E63', hair: '#1C1310', style: 'bob', shirt: '#047857', pants: '#334155', glasses: 1 },
+  rosa: { skin: '#B97A50', hair: '#24160F', style: 'bun', shirt: '#F8FAFC', apron: '#0F172A', pants: '#1E293B' },
+  ben: { skin: '#A86B45', hair: '#24160F', style: 'toque', shirt: '#F8FAFC', pants: '#475569', stache: 1, wide: 1 },
+  jun: { skin: '#C68A5E', hair: '#111827', style: 'short', shirt: '#DC2626', pants: '#1E3A8A' },
+  mia: { skin: '#D9A27A', hair: '#3B2416', style: 'pony', shirt: '#F59E0B', pants: '#0F766E' },
+  lola: { skin: '#C48A62', hair: '#CBD5E1', style: 'bun', shirt: '#BE185D', pants: '#475569', glasses: 1 },
+}
+
+const HAIR = {
+  bob: (h) => `<path d="M-32 -146 L-32 -164 Q-32 -197 0 -197 Q32 -197 32 -164 L32 -146 L23 -146 L23 -168 Q6 -178 -14 -172 L-23 -164 L-23 -146 Z" fill="${h}" ${S}/>`,
+  bun: (h) => `<circle cx="0" cy="-197" r="11" fill="${h}" ${S}/><path d="M-29 -158 Q-31 -194 0 -194 Q31 -194 29 -158 Q16 -178 0 -177 Q-16 -178 -29 -158 Z" fill="${h}" ${S}/>`,
+  toque: (h) => `<path d="M-29 -158 Q-30 -184 -24 -186 L24 -186 Q30 -184 29 -158 Q14 -174 0 -173 Q-14 -174 -29 -158Z" fill="${h}" ${S}/><path d="M-24 -184 L-26 -200 Q-44 -206 -34 -222 Q-26 -238 -8 -230 Q0 -246 16 -232 Q36 -238 36 -218 Q42 -204 26 -200 L24 -184 Z" fill="#fff" ${S}/>`,
+  short: (h) => `<path d="M-29 -156 Q-33 -194 -4 -196 L2 -203 L8 -195 L16 -201 L18 -193 Q33 -188 29 -156 Q24 -176 0 -176 Q-22 -176 -29 -156 Z" fill="${h}" ${S}/>`,
+  pony: (h) => `<path d="M24 -184 Q60 -178 50 -136 Q40 -156 22 -164 Z" fill="${h}" ${S}/><path d="M-29 -158 Q-31 -194 0 -194 Q31 -194 29 -158 Q10 -182 -10 -174 Q-20 -170 -29 -158 Z" fill="${h}" ${S}/>`,
+}
+
+const MOUTH = {
+  happy: `<path d="M-9 -149 Q0 -140 9 -149" fill="none" ${S}/>`,
+  joy: `<path d="M-11 -151 Q0 -133 11 -151 Z" fill="#7F1D1D" ${S}/>`,
+  stress: `<path d="M-10 -146 q2.5 -4 5 0 t5 0 t5 0 t5 0" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`,
+  shout: `<ellipse cx="0" cy="-146" rx="6.5" ry="8" fill="#7F1D1D" ${S}/>`,
+  bored: `<path d="M-7 -146 L7 -146" ${S}/>`,
+  puzzled: `<path d="M-8 -145 Q0 -150 9 -147" fill="none" ${S}/>`,
+}
+const BROWS = {
+  stress: 'M-18 -172 L-6 -177 M18 -172 L6 -177',
+  shout: 'M-18 -178 L-6 -173 M18 -178 L6 -173',
+  bored: 'M-17 -174 L-5 -174 M17 -174 L5 -174',
+  puzzled: 'M-17 -175 L-5 -177 M5 -173 L17 -173',
+}
+
+// Arm poses as points from the shoulder (left arm; the right arm mirrors x).
+const ARM = {
+  down: [[0, 0], [-8, 26], [-6, 52]],
+  wave: [[0, 0], [-22, -24], [-26, -60]],
+  hold: [[0, 0], [-6, 28], [22, 30]],
+  hip: [[0, 0], [-20, 22], [0, 38]],
+  out: [[0, 0], [-28, 8], [-56, 0]],
+  phone: [[0, 0], [-4, 30], [24, 10]],
+  tray: [[0, 0], [-26, -12], [-30, -46]],
+  give: [[0, 0], [-18, 22], [-48, 16]],
+  cheek: [[0, 0], [-6, 30], [12, -14]],
+  snap: [[0, 0], [-26, -6], [-52, -34]],
+}
+
+const ITEM = {
+  phone: (x, y) => `<rect x="${x - 9}" y="${y - 28}" width="18" height="29" rx="4" fill="${INK}"/><rect x="${x - 6.5}" y="${y - 25}" width="13" height="20" rx="2" fill="#A7F3D0"/>`,
+  tray: (x, y) => `<ellipse cx="${x}" cy="${y - 4}" rx="38" ry="6" fill="#CBD5E1" ${S}/><path d="M${x - 30} ${y - 9} q12 -16 24 0 z" fill="#B45309" ${S}/><rect x="${x + 6}" y="${y - 30}" width="14" height="22" rx="2" fill="#FDE68A" ${S}/><ellipse cx="${x - 18}" cy="${y - 9}" rx="14" ry="3" fill="#fff" ${S}/>`,
+  slip: (x, y) => `<g transform="rotate(-14 ${x} ${y})"><rect x="${x - 10}" y="${y - 26}" width="22" height="28" fill="#FEF9C3" ${S}/><path d="M${x - 5} ${y - 18} h12 M${x - 5} ${y - 11} h12 M${x - 5} ${y - 4} h8" stroke="#64748B" stroke-width="2"/></g>`,
+  card: (x, y) => `<rect x="${x - 16}" y="${y - 44}" width="34" height="44" rx="3" fill="#fff" ${S}/><rect x="${x - 16}" y="${y - 44}" width="34" height="10" fill="#047857" stroke="${INK}" stroke-width="3"/>${qr(x - 9, y - 30, 20)}`,
+  receipt: (x, y) => `<path d="M${x - 12} ${y - 46} h26 v44 l-4 -3 l-4 3 l-5 -3 l-4 3 l-4 -3 l-5 3 z" fill="#fff" ${S}/><path d="M${x - 7} ${y - 38} h16 M${x - 7} ${y - 31} h16 M${x - 7} ${y - 24} h10 M${x - 7} ${y - 14} h16" stroke="#64748B" stroke-width="2"/>`,
+  dish: (x, y) => `<ellipse cx="${x}" cy="${y - 2}" rx="24" ry="6" fill="#fff" ${S}/><ellipse cx="${x}" cy="${y - 7}" rx="13" ry="6" fill="#92400E" ${S}/>`,
+  pad: (x, y) => `<rect x="${x - 18}" y="${y - 30}" width="36" height="28" rx="4" fill="${INK}"/><rect x="${x - 14}" y="${y - 26}" width="28" height="20" rx="2" fill="#E2E8F0"/><rect x="${x - 11}" y="${y - 23}" width="22" height="4" fill="#047857"/><rect x="${x - 11}" y="${y - 16}" width="16" height="3" fill="#94A3B8"/>`,
+}
+
+function qr(x, y, s) {
+  const c = s / 5
+  const on = [1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1]
+  return `<g fill="${INK}">${on.map((v, i) => (v ? `<rect x="${x + (i % 5) * c}" y="${y + Math.floor(i / 5) * c}" width="${c}" height="${c}"/>` : '')).join('')}</g>`
+}
+
+function arm(sx, pose, side, c) {
+  const pts = ARM[pose].map(([x, y]) => [sx + (side === 'r' ? -x : x), -124 + y])
+  const d = 'M' + pts.map((p) => p.join(' ')).join(' L')
+  const [hx, hy] = pts[pts.length - 1]
+  return {
+    svg: `<path d="${d}" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c.shirt}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${hx}" cy="${hy}" r="8" fill="${c.skin}" stroke="${INK}" stroke-width="2.6"/>`,
+    hand: [hx, hy],
+  }
+}
+
+/** One character. o: x, y (feet), s (scale), mood, l/r (arm poses), item {r|l: kind}, flip, sweat. */
+function who(name, o = {}) {
+  const c = CAST[name]
+  const { x = 0, y = 0, s = 1, mood = 'happy', l = 'down', r = 'down', item = {}, flip = false, sweat = false } = o
+  const w = c.wide ? 42 : 34
+  const L = arm(-(w - 6), l, 'l', c)
+  const R = arm(w - 6, r, 'r', c)
+  const eyes = mood === 'joy'
+    ? `<path d="M-16 -162 q5 -7 10 0 M6 -162 q5 -7 10 0" fill="none" ${S}/>`
+    : `<circle cx="-11" cy="-163" r="3.6" fill="${INK}"/><circle cx="11" cy="-163" r="3.6" fill="${INK}"/>`
+  const parts = [
+    `<ellipse cx="0" cy="2" rx="${w + 6}" ry="6" fill="${INK}" opacity=".18"/>`,
+    `<rect x="${-w + 6}" y="-68" width="24" height="66" rx="9" fill="${c.pants}" ${S}/><rect x="${w - 30}" y="-68" width="24" height="66" rx="9" fill="${c.pants}" ${S}/>`,
+    `<ellipse cx="${-w + 16}" cy="-1" rx="15" ry="6" fill="${INK}"/><ellipse cx="${w - 16}" cy="-1" rx="15" ry="6" fill="${INK}"/>`,
+    `<rect x="-8" y="-142" width="16" height="12" fill="${c.skin}" ${S}/>`,
+    `<path d="M${-w} -60 L${-w - 2} -110 Q${-w - 2} -134 -14 -136 L14 -136 Q${w + 2} -134 ${w + 2} -110 L${w} -60 Z" fill="${c.shirt}" ${S}/>`,
+    c.apron ? `<path d="M-22 -114 L22 -114 L27 -56 L-27 -56 Z" fill="${c.apron}" ${S}/><path d="M-13 -114 L-10 -134 M13 -114 L10 -134" ${S}/>` : '',
+    c.wide ? `<circle cx="-9" cy="-118" r="3" fill="${INK}"/><circle cx="-9" cy="-100" r="3" fill="${INK}"/><circle cx="-9" cy="-82" r="3" fill="${INK}"/><circle cx="9" cy="-118" r="3" fill="${INK}"/><circle cx="9" cy="-100" r="3" fill="${INK}"/><circle cx="9" cy="-82" r="3" fill="${INK}"/>` : '',
+    L.svg, R.svg,
+    `<circle cx="-28" cy="-160" r="6" fill="${c.skin}" ${S}/><circle cx="28" cy="-160" r="6" fill="${c.skin}" ${S}/>`,
+    `<circle cx="0" cy="-162" r="28" fill="${c.skin}" ${S}/>`,
+    HAIR[c.style](c.hair),
+    eyes,
+    BROWS[mood] ? `<path d="${BROWS[mood]}" fill="none" ${S}/>` : '',
+    c.glasses ? `<g fill="#fff" fill-opacity=".25" stroke="${INK}" stroke-width="2.6"><circle cx="-11" cy="-163" r="8.5"/><circle cx="11" cy="-163" r="8.5"/></g><path d="M-2.5 -163 h5" ${S}/>` : '',
+    mood === 'happy' || mood === 'joy' ? `<ellipse cx="-18" cy="-151" rx="5" ry="3" fill="#F87171" opacity=".45"/><ellipse cx="18" cy="-151" rx="5" ry="3" fill="#F87171" opacity=".45"/>` : '',
+    MOUTH[mood],
+    c.stache ? `<path d="M-13 -151 Q-6 -158 0 -153 Q6 -158 13 -151 Q6 -147 0 -150 Q-6 -147 -13 -151Z" fill="${c.hair}" ${S}/>` : '',
+    sweat ? `<path d="M36 -186 q8 12 0 17 q-8 -5 0 -17z" fill="#7DD3FC" stroke="${INK}" stroke-width="2.4"/><path d="M-40 -170 q6 9 0 13 q-6 -4 0 -13z" fill="#7DD3FC" stroke="${INK}" stroke-width="2.4"/>` : '',
+    item.r ? ITEM[item.r](R.hand[0], R.hand[1] - 2) : '',
+    item.l ? ITEM[item.l](L.hand[0], L.hand[1] - 2) : '',
+  ]
+  return `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})">${parts.join('')}</g>`
+}
+
+function bubble(x, y, lines, [tx, ty], kind = 'say') {
+  const w = Math.max(...lines.map((t) => t.length)) * 9 + 26
+  const h = lines.length * 21 + 14
+  const up = ty < y
+  const ey = up ? y : y + h
+  const bx = Math.min(Math.max(tx, x + 18), x + w - 18)
+  const tail = kind === 'think'
+    ? `<circle cx="${(bx + tx) / 2}" cy="${(ey + ty) / 2}" r="5" fill="#fff" ${S}/><circle cx="${tx}" cy="${ty}" r="3" fill="#fff" ${S}/>`
+    : `<path d="M${bx - 9} ${ey + (up ? 1.5 : -1.5)} L${tx} ${ty} L${bx + 9} ${ey + (up ? 1.5 : -1.5)}" fill="#fff" ${S}/>`
+  const box = kind === 'think'
+    ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#fff" ${S}/>`
+    : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#fff" ${S}/>`
+  const text = lines.map((t, i) => `<text class="say" x="${x + w / 2}" y="${y + 25 + i * 21}" text-anchor="middle">${t}</text>`).join('')
+  return kind === 'think' ? box + tail + text : box + tail + text
+}
+
+const caption = (x, y, t) => `<rect x="${x}" y="${y}" width="${t.length * 9.2 + 22}" height="28" fill="#FDE68A" stroke="${INK}" stroke-width="2.5"/><text class="cap" x="${x + 11}" y="${y + 20}">${t}</text>`
+const sfx = (x, y, t, fill = '#FBBF24', rot = -8, cls = '') => `<text class="sfx ${cls}" x="${x}" y="${y}" fill="${fill}" transform="rotate(${rot} ${x} ${y})">${t}</text>`
+const tbl = (x, y, w, bottom = 300) => `<rect x="${x}" y="${y}" width="${w}" height="${bottom - y}" fill="#B8692F" ${S}/><path d="M${x} ${y + 14} h${w}" ${S}/><rect x="${x + 6}" y="${y + 14}" width="${w - 12}" height="${bottom - y - 14}" fill="#9A5626"/>`
+const seat = (name, x, top, s, o = {}) => who(name, { ...o, x, y: top + 62 * s, s })
+const plate = (x, y, food = '#B45309') => `<ellipse cx="${x}" cy="${y}" rx="20" ry="6" fill="#fff" ${S}/><ellipse cx="${x}" cy="${y - 3}" rx="10" ry="4" fill="${food}"/>`
+const glass = (x, y, fill = '#D9F99D') => `<path d="M${x - 8} ${y - 26} h16 l-2 26 h-12 z" fill="${fill}" ${S}/>`
+const tent = (x, y) => `<path d="M${x - 16} ${y} L${x - 8} ${y - 34} L${x + 18} ${y - 34} L${x + 22} ${y} Z" fill="#fff" ${S}/><rect x="${x - 7}" y="${y - 32}" width="24" height="7" fill="#047857"/>${qr(x - 2, y - 23, 15)}`
+const clock = (x, y, r, h = 0) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" ${S}/><path d="M${x} ${y} L${x} ${y - r * 0.7} M${x} ${y} L${x + r * 0.5 * Math.cos(h)} ${y + r * 0.5 * Math.sin(h)}" ${S}/>`
+const speed = (x, y, n = 3, len = 34) => Array.from({ length: n }, (_, i) => `<path d="M${x} ${y + i * 16} h${-len + i * 6}" ${S}/>`).join('')
+const lamp = (x) => `<path d="M${x} 0 v26" ${S}/><path d="M${x - 22} 46 Q${x} 16 ${x + 22} 46 Z" fill="#FBBF24" ${S}/>`
+const win = (x, y, w, h, sky = '#1E3A8A') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${sky}" ${S}/><path d="M${x + w / 2} ${y} v${h} M${x} ${y + h / 2} h${w}" ${S}/>`
+const pass = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#334155" ${S}/><rect x="${x + 10}" y="${y + 10}" width="${w - 20}" height="${h - 10}" fill="#E2E8F0" ${S}/>`
+const counter = (x, y, w, bottom = 300) => `<rect x="${x}" y="${y}" width="${w}" height="${bottom - y}" fill="#94A3B8" ${S}/><rect x="${x - 6}" y="${y - 10}" width="${w + 12}" height="14" rx="3" fill="#CBD5E1" ${S}/>`
+const printer = (x, y) => `<rect x="${x}" y="${y}" width="78" height="44" rx="6" fill="#CBD5E1" ${S}/><rect x="${x + 14}" y="${y - 22}" width="50" height="24" fill="#fff" ${S}/><rect x="${x + 14}" y="${y + 30}" width="50" height="6" rx="2" fill="${INK}"/>`
+const screenBoard = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#0B1220" ${S}/>${[0, 1, 2].map((i) => `<rect x="${x + 8 + i * ((w - 16) / 3)}" y="${y + 10}" width="${(w - 16) / 3 - 6}" height="${h - 20}" rx="3" fill="#111827"/><rect x="${x + 12 + i * ((w - 16) / 3)}" y="${y + 16}" width="${(w - 16) / 3 - 14}" height="18" rx="2" fill="${['#F1F5F9', '#3B82F6', '#10B981'][i]}"/><rect x="${x + 12 + i * ((w - 16) / 3)}" y="${y + 40}" width="${(w - 16) / 3 - 14}" height="14" rx="2" fill="#1F2937"/>`).join('')}`
+const bigPhone = (x, y, rows, rot = 0) => `<g transform="rotate(${rot} ${x + 50} ${y + 80})"><rect x="${x}" y="${y}" width="100" height="168" rx="14" fill="${INK}"/><rect x="${x + 6}" y="${y + 10}" width="88" height="148" rx="6" fill="#fff"/>${rows}</g>`
+const sofa = (x, y) => `<rect x="${x}" y="${y}" width="220" height="70" rx="16" fill="#0E7490" ${S}/><rect x="${x + 10}" y="${y - 50}" width="200" height="60" rx="16" fill="#155E75" ${S}/>`
+
+const panel = (bg, body, label, vb = '0 0 400 300') => {
+  const [, , w, h] = vb.split(' ').map(Number)
+  return `<svg viewBox="${vb}" role="img" aria-label="${label}"><rect width="${w}" height="${h}" fill="${bg}"/><rect width="${w}" height="${h}" fill="url(#dots)"/>${body}<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="8" fill="none" stroke="${INK}" stroke-width="3"/></svg>`
+}
+
+// ---------- Hero: chaos on the left, calm on the right ----------
+document.getElementById('hero').innerHTML = panel('#FDE68A', `
+  <rect x="400" width="400" height="560" fill="#A7F3D0"/><rect x="400" width="400" height="560" fill="url(#dots)"/>
+  ${clock(66, 150, 24, 0.5)}
+  ${seat('jun', 72, 400, 1.2, { mood: 'shout', l: 'wave' })}
+  ${seat('mia', 168, 400, 1.15, { mood: 'stress', r: 'wave' })}
+  ${tbl(12, 400, 236, 560)}${plate(120, 400, '#E2E8F0')}${glass(200, 400, '#E2E8F0')}
+  ${who('rosa', { x: 330, y: 548, s: 1.35, mood: 'stress', l: 'tray', item: { l: 'tray' }, sweat: true })}
+  ${speed(396, 300, 3, 26)}
+  <g class="wiggle">${ITEM.slip(262, 128)}</g>${ITEM.slip(372, 96)}${ITEM.slip(206, 214)}
+  ${bubble(14, 150, ['Miss! Over here!'], [70, 238])}
+  ${bubble(110, 62, ['Where is our', 'food?'], [165, 244])}
+  ${sfx(352, 236, '!!', '#F87171', 10)}
+  <path d="M400 0 L388 140 L412 220 L386 360 L410 450 L398 560" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>
+  ${win(684, 58, 92, 78, '#BAE6FD')}
+  ${seat('mia', 482, 400, 1.15, { mood: 'joy', r: 'phone', item: { r: 'phone' } })}
+  ${seat('jun', 592, 400, 1.2, { mood: 'happy', l: 'hold' })}
+  ${tbl(424, 400, 236, 560)}${tent(536, 400)}${glass(634, 400)}
+  ${who('rosa', { x: 738, y: 548, s: 1.35, mood: 'happy', l: 'give', item: { l: 'dish' } })}
+  ${bubble(420, 150, ['Ordered it', 'from my phone!'], [478, 236])}
+  ${bubble(624, 150, ['Table 3,', 'here you go.'], [722, 262])}
+  ${caption(14, 14, 'FRIDAY, 8 PM')}
+  ${caption(418, 14, 'SAME NIGHT, WITH SERVDECK')}
+`, 'Comic. Left: a sweating waiter rushes past guests who wave and shout while order slips fly. Right: the same guests have ordered from a phone, and the waiter calmly brings their food.', '0 0 800 560')
+
+// ---------- The problem ----------
+const PROBLEMS = [
+  ['Guests wave, but every waiter is busy.', 'Two guests wave at a waiter who rushes past with a full tray.', '#FEF3C7', `
+    ${seat('jun', 58, 205, 0.95, { mood: 'shout', l: 'wave' })}
+    ${seat('mia', 145, 205, 0.9, { mood: 'bored', r: 'cheek' })}
+    ${tbl(8, 205, 186)}${glass(110, 205, '#E2E8F0')}
+    ${who('rosa', { x: 300, y: 294, s: 1, mood: 'stress', r: 'tray', item: { r: 'tray' }, sweat: true })}
+    ${speed(250, 170, 3, 30)}
+    ${bubble(10, 12, ['Excuse me! Miss?'], [56, 92])}
+    ${bubble(214, 12, ['Coming, coming!'], [290, 86])}`],
+  ['A paper slip never reaches the kitchen.', 'A waiter loses an order slip on the way; the cook at the kitchen window never got the order.', '#FFE4E6', `
+    ${pass(222, 72, 178, 228)}
+    ${who('ben', { x: 312, y: 312, s: 0.95, mood: 'puzzled', l: 'hip' })}
+    ${counter(216, 218, 184)}
+    ${who('rosa', { x: 92, y: 294, s: 1, mood: 'stress', r: 'out', sweat: true })}
+    <path d="M182 166 q14 -30 30 -40" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="4 5"/>
+    <g class="wiggle">${ITEM.slip(222, 128)}</g>
+    ${bubble(8, 12, ['Wait, where is', 'my order slip?'], [80, 96])}
+    ${bubble(222, 12, ["Table 4's order?", 'Never got it.'], [300, 100])}`],
+  ['The bill takes longer than the meal.', 'Two guests sit bored at a table with empty plates, waiting for the bill.', '#E2E8F0', `
+    ${clock(352, 52, 28, 2.6)}
+    ${seat('jun', 112, 205, 0.95, { mood: 'bored', l: 'cheek' })}
+    ${seat('mia', 240, 205, 0.9, { mood: 'bored' })}
+    ${tbl(36, 205, 300)}${plate(165, 205, '#E2E8F0')}${plate(205, 205, '#E2E8F0')}
+    ${bubble(8, 12, ['We asked for the', 'bill ages ago.'], [104, 86])}
+    ${sfx(276, 84, 'zzz', '#93C5FD', -12)}`],
+  ['At closing, nobody is sure what sold.', 'Late at night the owner sits at a desk covered in paper slips, puzzled.', '#FEF9C3', `
+    ${win(276, 18, 104, 84)}<circle cx="352" cy="40" r="10" fill="#FEF3C7"/>
+    ${seat('tess', 150, 215, 0.95, { mood: 'puzzled', l: 'cheek', r: 'hold', item: { r: 'slip' } })}
+    ${tbl(8, 215, 384)}
+    ${ITEM.slip(60, 232)}${ITEM.slip(88, 226)}${ITEM.slip(246, 230)}${ITEM.slip(286, 236)}${ITEM.slip(268, 222)}
+    <rect x="322" y="190" width="44" height="34" rx="4" fill="#475569" ${S}/><rect x="328" y="196" width="32" height="8" fill="#A7F3D0"/>
+    ${bubble(8, 12, ['So... what did', 'we sell today?'], [128, 92])}
+    ${sfx(214, 112, '?', '#F87171', 8)}${sfx(238, 92, '?', '#F87171', -10)}`],
+]
+document.getElementById('problems').innerHTML = PROBLEMS.map(([text, alt, bg, body]) => `<li><figure class="panel">${panel(bg, body, `Comic: ${alt}`)}</figure><p>${text}</p></li>`).join('')
+
+// ---------- The steps ----------
+const STEP_PANELS = {
+  qr: ['#D1FAE5', `
+    ${counter(232, 236, 168)}${printer(270, 192)}
+    <g transform="rotate(-6 312 150)">${ITEM.card(312, 186)}</g>
+    ${who('tess', { x: 118, y: 294, s: 1, mood: 'joy', r: 'give', item: { r: 'card' } })}
+    ${bubble(8, 12, ['One code per table.', 'Print and done.'], [112, 92])}`, 'The owner holds up a printed table QR card next to a printer.'],
+  order: ['#DBEAFE', `
+    ${seat('mia', 108, 205, 0.95, { mood: 'joy', r: 'phone', item: { r: 'phone' } })}
+    ${seat('jun', 262, 205, 0.95, { mood: 'happy', l: 'hold' })}
+    ${tbl(16, 205, 368)}${tent(196, 205)}${glass(326, 205)}
+    ${bubble(8, 12, ['Adobo and halo-halo.', 'Sent!'], [100, 86])}
+    ${bubble(238, 12, ['No waving', 'needed.'], [262, 88])}`, 'A guest orders on her phone at a table with a QR card while her friend relaxes.'],
+  kitchen: ['#FFEDD5', `
+    ${screenBoard(196, 76, 190, 112)}
+    ${who('ben', { x: 112, y: 300, s: 1, mood: 'joy', r: 'out' })}
+    ${counter(0, 238, 400)}
+    ${sfx(286, 224, 'DING!', '#FBBF24', -6)}
+    ${bubble(160, 10, ['New order, table 3.', 'Cooking!'], [150, 104])}`, 'The cook points at the kitchen screen showing a new order.'],
+  floor: ['#FEE2E2', `
+    ${who('rosa', { x: 104, y: 294, s: 1, mood: 'happy', r: 'phone', item: { r: 'phone' } })}
+    ${bigPhone(250, 66, `<rect x="262" y="90" width="76" height="62" rx="6" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.5"/><text x="300" y="114" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="16" fill="#B91C1C">Table 6</text><text x="300" y="138" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" fill="#0F172A">needs you</text><rect x="262" y="166" width="76" height="30" rx="6" fill="#047857"/><text x="300" y="187" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="15" fill="#fff">On it</text>`, 6)}
+    ${sfx(206, 74, 'BZZT!', '#F87171', -12, 'wiggle')}
+    ${bubble(8, 12, ['Table 6 is calling.', 'On my way!'], [100, 92])}`, "A waiter's phone lights up: Table 6 needs a waiter."],
+  pay: ['#FEF3C7', `
+    ${seat('jun', 92, 210, 0.95, { mood: 'joy', l: 'hold' })}
+    ${tbl(8, 210, 196)}${plate(150, 210, '#E2E8F0')}
+    ${who('rosa', { x: 300, y: 294, s: 1, mood: 'happy', l: 'give', item: { l: 'receipt' } })}
+    ${bubble(8, 12, ['Done already?', 'Salamat!'], [88, 88])}
+    ${bubble(196, 12, ['Your bill, with', 'the discount.'], [296, 92])}`, 'The waiter hands a printed bill to a smiling guest.'],
+  takeaway: ['#E0F2FE', `
+    ${seat('lola', 92, 210, 0.95, { mood: 'happy', l: 'hold' })}
+    ${tbl(8, 210, 176)}
+    ${who('rosa', { x: 250, y: 294, s: 1, mood: 'happy', r: 'hold', item: { r: 'pad' } })}
+    <path d="M336 300 L340 232 L392 232 L396 300 Z" fill="#D6A15E" ${S}/><path d="M352 232 q14 -26 28 0" fill="none" ${S}/><rect x="348" y="252" width="36" height="18" fill="#fff" ${S}/><path d="M354 261 h24" stroke="#64748B" stroke-width="2"/>
+    ${bubble(8, 12, ['No smartphone', 'for me, iha.'], [88, 92])}
+    ${bubble(196, 12, ["I'll order", 'for you, Lola.'], [246, 92])}`, 'A waiter takes an order on a tablet for an older guest; a takeaway bag waits on the side.'],
+  overview: ['#ECFCCB', `
+    <rect x="50" y="140" width="250" height="70" rx="18" fill="#155E75" ${S}/>
+    ${seat('tess', 176, 210, 1, { mood: 'joy', r: 'phone', l: 'hip', item: { r: 'phone' } })}
+    <rect x="40" y="210" width="270" height="70" rx="18" fill="#0E7490" ${S}/><rect x="56" y="270" width="14" height="30" fill="${INK}"/><rect x="280" y="270" width="14" height="30" fill="${INK}"/>
+    <rect x="292" y="58" width="96" height="96" rx="8" fill="#fff" ${S}/>${[30, 46, 38, 62].map((h, i) => `<rect x="${306 + i * 19}" y="${140 - h}" width="13" height="${h}" fill="#047857"/>`).join('')}
+    ${bubble(8, 12, ["Today's sales,", 'right on my phone.'], [170, 104])}`, "The owner relaxes on a sofa, checking today's sales on her phone."],
+  import: ['#FCE7F3', `
+    <rect x="232" y="40" width="152" height="176" rx="6" fill="#14532D" stroke="${INK}" stroke-width="5"/>
+    <text x="308" y="78" text-anchor="middle" font-family="Patrick Hand, cursive" font-size="24" fill="#FEF9C3">MENU</text>
+    ${[100, 124, 148, 172, 196].map((y) => `<path d="M250 ${y} h80 M350 ${y} h20" stroke="#D9F99D" stroke-width="3" stroke-linecap="round"/>`).join('')}
+    ${who('tess', { x: 112, y: 294, s: 1, mood: 'happy', r: 'snap', item: { r: 'phone' } })}
+    ${sfx(172, 74, 'SNAP!', '#FDE047', -10)}
+    ${bubble(8, 12, ['Photo in.', 'Menu out.'], [96, 92])}`, 'The owner photographs a chalkboard menu with her phone.'],
+}
+
+document.getElementById('finale').innerHTML = panel('#A7F3D0', `
+  ${pass(560, 50, 240, 290)}
+  ${who('ben', { x: 680, y: 330, s: 0.95, mood: 'joy', l: 'wave' })}
+  ${counter(552, 222, 248, 340)}
+  ${seat('jun', 80, 220, 0.95, { mood: 'joy', l: 'hold' })}
+  ${seat('mia', 196, 220, 0.95, { mood: 'joy', r: 'phone', item: { r: 'phone' } })}
+  ${tbl(20, 220, 250, 340)}${tent(136, 220)}${plate(220, 220)}${glass(250, 220)}
+  ${who('tess', { x: 350, y: 330, s: 1, mood: 'joy', l: 'hip', r: 'wave' })}
+  ${who('rosa', { x: 468, y: 330, s: 1, mood: 'happy', l: 'tray', item: { l: 'tray' } })}
+  ${bubble(10, 14, ['Sarap!'], [80, 120])}
+  ${bubble(262, 14, ['Full house.', 'Calm floor.'], [340, 118])}
+  ${bubble(596, 10, ['Order up!'], [652, 92])}
+`, 'Comic: the whole cast smiling. Guests eat, the owner waves, the waiter carries a tray and the cook waves from the kitchen window.', '0 0 800 340')
+
+// Each step: a comic panel, a short text, numbered notes and real screenshots with pins [note, x %, y %].
+const STEPS = [
+  { id: 'qr', fix: 'Guests no longer wait for a menu, or for a waiter to notice them, before they can order.', tips: ['Add your own line under the code, such as your Wi-Fi name or today\'s special.', 'Each table\'s card has its own code, so orders arrive already marked with the right table.'], title: 'Print a QR code for every table', text: 'Pick a card style, add a line like your Wi-Fi name, and print. Every table gets its own code.',
+    notes: ['Choose a card template and colours.', 'See the card as you design it.', 'Each printed card carries its table number.'],
+    shots: [
+      { src: 'qr-designer', kind: 'laptop', w: 1440, h: 1116, cap: 'QR design', alt: 'Servdeck QR designer with card templates on the left and a live preview of the Kusina Demo card on the right.', pins: [[1, 55.5, 34], [2, 65.9, 40]] },
+      { src: 'qr-card', kind: 'paper', w: 400, h: 588, cap: 'The printed card', alt: 'A printed QR card for table T3 that reads Scan to order, Kusina Demo, with the Wi-Fi line under the code.', pins: [[3, 72, 29]] },
+    ] },
+  { id: 'order', fix: 'No waving for attention, and no order misheard over the noise of a full room.', tips: ['Mark a dish as unavailable and guests can\'t add it to the cart.', 'Guests can order another round from the same phone. Each round goes straight to the kitchen.'], title: 'Guests scan and order on their own phone', text: 'No app and no login. Guests browse the menu with photos, place the order, then watch a countdown while the kitchen cooks.',
+    notes: ['Dishes with photos and prices in pesos.', 'Check the cart and place the order.', 'A live countdown until the food is ready.'],
+    shots: [
+      { src: 'guest-menu', kind: 'phone', w: 560, h: 1212, cap: 'Menu', alt: 'Phone menu for Kusina Demo, table T3, listing Chicken Adobo, Lechon Kawali and Lumpiang Shanghai with photos and peso prices.', pins: [[1, 40, 33.5]] },
+      { src: 'guest-cart', kind: 'phone', w: 560, h: 1212, cap: 'Cart', alt: 'Cart with Chicken Adobo, Halo-Halo and Calamansi Juice, total 370 pesos, and a Place order button.', pins: [[2, 22, 95]] },
+      { src: 'guest-status', kind: 'phone', w: 560, h: 1212, cap: 'My table', alt: 'My table screen showing the order Preparing and Ready in about 14 minutes, with the bill so far.', pins: [[3, 93, 30]] },
+    ] },
+  { id: 'kitchen', fix: 'No lost paper slips: every order stays on the kitchen screen until it is marked ready.', tips: ['Prefer paper in the kitchen? Print a ticket for any order.', 'Guests see the wait time the cook sets, so fewer people ask where their food is.'], title: 'The kitchen sees the order straight away', text: 'New orders pop up on the kitchen screen. The cook sets the wait time, accepts, and taps Mark ready when the food is done.',
+    notes: ['New orders arrive by themselves, no refresh.', 'Set the wait time the guest sees.', 'Mark ready, and the waiter knows.'],
+    shots: [
+      { src: 'kitchen', kind: 'laptop', w: 1440, h: 1116, cap: 'Kitchen board', alt: 'Dark kitchen board with columns for new orders, preparing and ready, showing tickets for tables T1, T2, T3, T5 and a takeaway parcel.', pins: [[1, 14.4, 41], [2, 34, 76.6], [3, 63.4, 89]] },
+    ] },
+  { id: 'floor', fix: 'Calls reach a waiter\'s phone, even when nobody is looking at that table.', tips: ['Only waiters on shift get the calls on their phone.', 'Ready dishes show on Live tables, so the waiter knows what to carry next.'], title: 'Waiters see every table, and every call', text: 'Live tables shows what each table ordered and what is ready to serve. When a guest taps Help, the waiter\'s phone rings.',
+    notes: ['The guest taps Help: call a waiter, the bill or water.', 'The waiter\'s phone rings with the table number.', 'Every table and its status on one screen.'],
+    shots: [
+      { src: 'live-tables', kind: 'laptop', w: 1440, h: 1116, cap: 'Live tables', alt: 'Live tables screen with a help call from table T6 at the top and cards for each open table.', pins: [[3, 19, 14.4]] },
+      { src: 'guest-help', kind: 'phone', w: 560, h: 1212, cap: 'Guest taps Help', alt: 'Help sheet on the guest phone with Call waiter, Bring the bill and Water.', pins: [[1, 12, 79.6]] },
+      { src: 'waiter-phone', kind: 'phone', w: 560, h: 1212, cap: 'Waiter\'s phone', alt: 'Waiter phone showing an incoming call card: Table T7 wants water, with Pick up.', pins: [[2, 92, 76]] },
+    ] },
+  { id: 'pay', fix: 'The bill is ready the moment the guest asks for it, with the maths already done.', tips: ['Split one bill across several payments, such as part cash and part card.', 'Print on a receipt printer, or straight from the browser if you don\'t have one.'], title: 'Take payment and print the bill', text: 'Service charge, VAT and discounts are worked out for you. Enter the cash received to see the change, then print the receipt.',
+    notes: ['The bill with service charge and VAT.', 'Add a discount with a reason (managers only).', 'Cash received and change, then Pay & close.'],
+    shots: [
+      { src: 'payment', kind: 'laptop', w: 1392, h: 1200, cap: 'Take payment', alt: 'Take payment panel for table T1 with subtotal, service charge, VAT, a 10 percent discount and a cash payment showing the change.', pins: [[1, 35.5, 41.4], [2, 35.5, 31.6], [3, 35.5, 81.8]] },
+      { src: 'receipt', kind: 'paper', w: 420, h: 587, cap: 'Printed receipt', alt: 'Printed receipt from Kusina Demo with bill number, dishes, service charge, VAT, discount and total in pesos.', pins: [] },
+    ] },
+  { id: 'takeaway', fix: 'Guests without a smartphone, and takeaway orders, go through the same kitchen screen as everyone else.', tips: ['Each takeaway parcel gets its own number, so the right bag goes to the right guest.', 'Waiter orders show the waiter\'s name, so you know who took them.'], title: 'Orders without a phone, and takeaway', text: 'Not every guest wants to scan. A waiter can take the order on their own phone or tablet, and takeaway parcels go through the same kitchen.',
+    notes: ['Pick dishes for the table, the same menu guests see.', 'Place the order: it goes to the kitchen with the waiter\'s name.'],
+    shots: [
+      { src: 'waiter-take-order', kind: 'laptop', w: 1392, h: 1200, cap: 'Take order', alt: 'Take order panel for table T2 with the menu and Chicken Adobo and Calamansi Juice added.', pins: [[1, 70, 20], [2, 73, 95.6]] },
+    ] },
+  { id: 'overview', fix: 'You know today\'s sales without adding up slips at closing time.', tips: ['Open it on your phone to check the restaurant while you\'re away.', 'Open help calls and busy tables show here too, so problems stand out.'], title: 'See today at a glance', text: 'The overview shows today\'s orders and sales, what is cooking, open help calls and who is on the floor.',
+    notes: ['Orders and sales so far today.', 'What is happening on the floor right now.'],
+    shots: [
+      { src: 'overview', kind: 'laptop', w: 1440, h: 1116, cap: 'Overview', alt: 'Owner overview with today\'s orders, revenue and paid tables, plus live kitchen and floor activity.', pins: [[1, 22.5, 25], [2, 22.5, 46]] },
+    ] },
+  { id: 'import', fix: 'Your menu goes online without typing in every dish by hand.', tips: ['Nothing goes live until you check it and add it to the menu.', 'Add dish photos and sizes later from the Menu page.'], title: 'Bring your menu in from a photo', text: 'Take a photo of your printed menu. Servdeck\'s AI reads the dishes and prices, and you check anything it is unsure of before it goes live.',
+    notes: ['Dishes, prices and sizes read from the photo.', 'Anything unclear is flagged for you to check.'],
+    shots: [
+      { src: 'import-review', kind: 'laptop', w: 1440, h: 1116, cap: 'Check your menu', alt: 'Menu import review listing dishes read from a photo, with a price flagged for checking.', pins: [[1, 30, 75.8], [2, 88, 29.4]] },
+    ] },
+]
+
+const CREW = [
+  ['tess', 'Tess', 'Owner', { mood: 'joy', l: 'hip' }],
+  ['rosa', 'Rosa', 'Waiter', { r: 'phone', item: { r: 'phone' } }],
+  ['ben', 'Ben', 'Cook', { mood: 'joy' }],
+  ['jun', 'Jun', 'Guest', { l: 'wave' }],
+  ['mia', 'Mia', 'Guest', { r: 'phone', item: { r: 'phone' } }],
+  ['lola', 'Lola', 'Guest, no smartphone', {}],
+]
+document.getElementById('crew').innerHTML = CREW.map(([id, name, role, o]) =>
+  `<li><svg viewBox="-80 -255 160 262" role="img" aria-label="${name}, ${role}">${who(id, o)}</svg><b>${name}</b><span>${role}</span></li>`).join('')
+
+const pins = (list) => list.map(([n, x, y]) => `<span class="pin" style="left:${x}%;top:${y}%">${n}</span>`).join('')
+const shotHtml = (s) => `<figure class="${s.kind}"><div class="screen"><img src="shots/${s.src}.webp" width="${s.w}" height="${s.h}" alt="${s.alt}" loading="lazy" decoding="async">${pins(s.pins)}</div><figcaption>${s.cap}</figcaption></figure>`
+document.getElementById('steps').innerHTML = STEPS.map((s, i) => {
+  const [bg, body, alt] = STEP_PANELS[s.id]
+  const phones = s.shots.filter((x) => x.kind === 'phone').length
+  return `<article id="${s.id}">
+    <div><b>Step ${i + 1}</b><h3>${s.title}</h3><figure class="panel">${panel(bg, body, `Comic: ${alt}`)}</figure><p>${s.text}</p>
+      <ol>${s.notes.map((n, j) => `<li><i>${j + 1}</i><span>${n}</span></li>`).join('')}</ol></div>
+    <div class="shots${phones > 1 ? ' many' : ''}">${s.shots.map(shotHtml).join('')}</div>
+    <aside class="extra"><div><h4>What it fixes</h4><p>${s.fix}</p></div><div><h4>Tips</h4><ul>${s.tips.map((t) => `<li>${t}</li>`).join('')}</ul></div></aside>
+  </article>`
+}).join('')
+
+const btn = document.getElementById('theme')
+const root = document.documentElement
+const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
+const label = () => (btn.textContent = isDark() ? 'Light' : 'Dark')
+btn.addEventListener('click', () => { root.dataset.theme = isDark() ? 'light' : 'dark'; label() })
+label()
+
+}
+</script>
+</body>
+</html>
