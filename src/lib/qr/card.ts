@@ -1,5 +1,6 @@
 import { escapeXml, qrLayers, safeImageHref } from './render'
 import { contrastRatio, type QrStyle } from './style'
+import { banglaEnabled } from '@/lib/languages'
 
 // A whole printable card as one SVG document, in millimetres (one user unit = 1 mm). Pure: the print view (server),
 // the designer preview (browser) and the PNG/SVG downloads all draw the same card.
@@ -77,7 +78,8 @@ function singleLine(text: string, cx: number, width: number, size: number, fill:
 export function headlines(style: QrStyle, text: CardText): string[] {
   if (style.headlineMode === 'none') return []
   if (style.headlineMode === 'custom') return style.headlineText.trim() ? [style.headlineText.trim()] : []
-  if (style.headlineLang === 'en') return [text.scanEn]
+  // Without Bangla on offer (languages.ts) the headline is English whatever was saved.
+  if (style.headlineLang === 'en' || !banglaEnabled()) return [text.scanEn]
   if (style.headlineLang === 'bn') return [text.scanBn]
   return [text.scanEn, text.scanBn]
 }

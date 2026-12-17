@@ -1,10 +1,22 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { banglaEnabled } from '@/lib/languages'
 
 const INPUT_CLASS = 'input'
 
 type FieldProps = { label: string; name: string } & InputHTMLAttributes<HTMLInputElement>
 
+/**
+ * A Bangla field (lang="bn") when Bangla is not offered (src/lib/languages.ts): not shown, but its value still goes
+ * with the form, so a saved Bangla name is kept.
+ */
+function hiddenBangla(name: string, lang: string | undefined, value: unknown) {
+  if (lang !== 'bn' || banglaEnabled()) return null
+  return <input type="hidden" name={name} value={value == null ? '' : String(value)} />
+}
+
 export function Field({ label, name, type = 'text', className, ...rest }: FieldProps) {
+  const hidden = hiddenBangla(name, rest.lang, rest.value ?? rest.defaultValue)
+  if (hidden) return hidden
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-medium text-neutral-700">{label}</span>
@@ -16,6 +28,8 @@ export function Field({ label, name, type = 'text', className, ...rest }: FieldP
 type TextAreaProps = { label: string; name: string } & TextareaHTMLAttributes<HTMLTextAreaElement>
 
 export function TextArea({ label, name, className, rows = 3, ...rest }: TextAreaProps) {
+  const hidden = hiddenBangla(name, rest.lang, rest.value ?? rest.defaultValue)
+  if (hidden) return hidden
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-medium text-neutral-700">{label}</span>

@@ -23,6 +23,7 @@ import {
   type QrStyle,
 } from '@/lib/qr/style'
 import { resetQrStyle, saveQrStyle } from './actions'
+import { banglaEnabled } from '@/lib/languages'
 
 /**
  * The QR designer: a form beside a live preview of one card. The preview is the same SVG the print view and the
@@ -105,7 +106,7 @@ export function QrDesigner({
 
           <Section title={q.sectionText}>
             <Choice legend={q.headline} name="headlineMode" options={HEADLINE_MODES} labels={q.headlineModes} value={style.headlineMode} onChange={(v) => set('headlineMode', v)} />
-            {style.headlineMode === 'default' && (
+            {style.headlineMode === 'default' && banglaEnabled() && (
               <Choice legend={q.headlineLang} name="headlineLang" options={HEADLINE_LANGS} labels={q.headlineLangs} value={style.headlineLang} onChange={(v) => set('headlineLang', v)} />
             )}
             {style.headlineMode === 'custom' && (

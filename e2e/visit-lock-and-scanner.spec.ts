@@ -137,7 +137,7 @@ test('settings saves the auto-lock idle table timeout', async () => {
 test('settled phone locks against accidental orders, unlocks via built-in QR scanner, and reports repeat guests', async ({ browser }) => {
   const guestContext = await browser.newContext()
   const guest = await guestContext.newPage()
-  const fullTableUrl = `http://localhost:3000${tables[0]}`
+  const fullTableUrl = `http://localhost:${process.env.E2E_PORT ?? '3000'}${tables[0]}`
   await installFakeQrCamera(guest, fullTableUrl)
 
   // 1. First visit by guest at T1

@@ -107,6 +107,17 @@ describe('sendPush', () => {
 })
 
 describe('sendLocalized', () => {
+  it('sends everyone the English message when Bangla is not on offer', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BANGLA', '')
+    try {
+      const bn = { ...recipient('s2'), lang: 'bn' as const }
+      await sendLocalized([recipient('s1'), bn], (lang) => ({ ...message, title: `${lang} title` }))
+      expect(state.sendCalls.map((call) => JSON.parse(call.payload).title)).toEqual(['en title', 'en title'])
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('sends each language group its own message and sums the results', async () => {
     const bn = { ...recipient('s2'), lang: 'bn' as const }
     const result = await sendLocalized([recipient('s1'), bn, recipient('s3')], (lang) => ({

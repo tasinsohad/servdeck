@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { addTables, expectRowItem, rowAction, signUpManager } from './helpers'
 
-test('print page shows one QR card per active table with bilingual copy', async ({ page }) => {
+test('print page shows one QR card per active table with English copy', async ({ page }) => {
   await signUpManager(page, 'Print Cafe')
   await page.goto('/app/tables')
   await addTables(page, 3)
@@ -21,7 +21,8 @@ test('print page shows one QR card per active table with bilingual copy', async 
   await expect(first.getByText('Print Cafe')).toBeVisible()
   await expect(first.getByText('T1', { exact: true })).toBeVisible()
   await expect(first.getByText('Scan to order')).toBeVisible()
-  await expect(first.getByText('অর্ডার করতে স্ক্যান করুন')).toBeVisible()
-  await expect(first.getByText(`http://localhost:3000${t1Href}`)).toBeVisible()
+  // The default card is English only; Bangla shows only when it is on offer and chosen in the designer.
+  await expect(first.getByText('অর্ডার করতে স্ক্যান করুন')).toHaveCount(0)
+  await expect(first.getByText(`${new URL(page.url()).origin}${t1Href}`)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print / Save as PDF' })).toBeVisible()
 })

@@ -16,6 +16,7 @@ import { formKey, type FormState } from '@/lib/forms'
 import { formatTaka } from '@/lib/money'
 import { publicImageUrl } from '@/lib/images'
 import { choiceRule, describeOptions } from '@/lib/menu/summary'
+import { banglaEnabled } from '@/lib/languages'
 
 export type CategoryData = { id: string; name_en: string; name_bn: string }
 export type DishOptionGroup = {
@@ -62,7 +63,7 @@ export function CategorySection({ category, dishes, isFirst, isLast }: Props) {
       <div className="flex items-center gap-2 border-b border-line px-4 py-4 sm:px-6">
         <div className="mr-auto min-w-0">
           <h2 className="break-words text-base font-semibold text-ink">{category.name_en}</h2>
-          {category.name_bn && (
+          {banglaEnabled() && category.name_bn && (
             <p lang="bn" className="break-words text-sm text-muted">
               {category.name_bn}
             </p>

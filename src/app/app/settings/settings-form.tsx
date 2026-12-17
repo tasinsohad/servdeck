@@ -8,6 +8,7 @@ import { useMessage, useT } from '@/components/staff-text'
 import { formKey, type FormState } from '@/lib/forms'
 import { ORDERING_LOCKED_MESSAGE } from '@/lib/limits'
 import type { Settings } from '@/lib/validation'
+import { banglaEnabled } from '@/lib/languages'
 
 const IDLE_LOCK_CHOICES = [30, 60, 90, 120, 180] as const
 
@@ -39,18 +40,23 @@ export function SettingsForm({ initial, orderingLocked }: { initial: Settings; o
         />
         <p className="mt-1 text-sm text-muted">{t.settings.defaultWaitHint}</p>
       </div>
-      <div>
-        <Select
-          label={t.settings.staffLanguage}
-          name="staffLang"
-          defaultValue={v?.staffLang ?? initial.staffLang}
-          options={[
-            { value: 'en', label: t.account.english },
-            { value: 'bn', label: t.account.bangla },
-          ]}
-        />
-        <p className="mt-1 text-sm text-muted">{t.settings.staffLanguageHint}</p>
-      </div>
+      {banglaEnabled() ? (
+        <div>
+          <Select
+            label={t.settings.staffLanguage}
+            name="staffLang"
+            defaultValue={v?.staffLang ?? initial.staffLang}
+            options={[
+              { value: 'en', label: t.account.english },
+              { value: 'bn', label: t.account.bangla },
+            ]}
+          />
+          <p className="mt-1 text-sm text-muted">{t.settings.staffLanguageHint}</p>
+        </div>
+      ) : (
+        // English only (languages.ts): the saved choice is kept as it is.
+        <input type="hidden" name="staffLang" value={initial.staffLang} />
+      )}
       <div>
         <Select
           label={t.settings.autoLockIdle}

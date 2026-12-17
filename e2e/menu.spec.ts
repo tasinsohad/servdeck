@@ -1,7 +1,9 @@
 import sharp from 'sharp'
 import { test, expect } from '@playwright/test'
 import {
+  BANGLA,
   TINY_PNG,
+  en,
   addCategory,
   addDish,
   addFirstTable,
@@ -27,12 +29,12 @@ test('manager builds a menu of categories and dishes', async ({ page }) => {
 
   const form = await openAddDish(page)
   await form.getByLabel('Category').selectOption({ label: 'Mains' })
-  await form.getByLabel('Name in English', { exact: true }).fill('Chicken Biryani')
+  await form.getByLabel(en('Name in English'), { exact: true }).fill('Chicken Biryani')
   await form.getByLabel('Price (৳)').fill('abc')
   await form.getByRole('button', { name: 'Add dish', exact: true }).click()
   await expect(form.getByRole('alert')).toHaveText('Enter a price like 250 or 250.50')
   // the failed save keeps everything that was typed or picked
-  await expect(form.getByLabel('Name in English', { exact: true })).toHaveValue('Chicken Biryani')
+  await expect(form.getByLabel(en('Name in English'), { exact: true })).toHaveValue('Chicken Biryani')
   await expect(form.getByLabel('Price (৳)')).toHaveValue('abc')
   await expect(form.getByLabel('Category').locator('option:checked')).toHaveText('Mains')
 
@@ -69,18 +71,18 @@ test('manager renames and reorders categories and dishes', async ({ page }) => {
   await expect(mains.getByRole('rowheader')).toHaveText(['Beef Tehari', 'Chicken Biryani'])
 
   const editForm = await openEditCategory(page, 'Starters')
-  await editForm.getByLabel('Name in English').fill('Snacks')
-  await editForm.getByLabel('Name in Bangla (optional)').fill('নাস্তা')
+  await editForm.getByLabel(en('Name in English'), { exact: true }).fill('Snacks')
+  if (BANGLA) await editForm.getByLabel('Name in Bangla (optional)').fill('নাস্তা')
   await editForm.getByRole('button', { name: 'Save category' }).click()
   await expect(editForm.getByRole('status')).toHaveText('Category saved')
   await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
   await expect(headings).toHaveText(['Mains', 'Snacks'])
-  await expect(page.getByRole('region', { name: 'Category Snacks', exact: true })).toContainText('নাস্তা')
+  if (BANGLA) await expect(page.getByRole('region', { name: 'Category Snacks', exact: true })).toContainText('নাস্তা')
 
   await page.reload()
   await expect(headings).toHaveText(['Mains', 'Snacks'])
   await expect(mains.getByRole('rowheader')).toHaveText(['Beef Tehari', 'Chicken Biryani'])
-  await expect(page.getByRole('region', { name: 'Category Snacks', exact: true })).toContainText('নাস্তা')
+  if (BANGLA) await expect(page.getByRole('region', { name: 'Category Snacks', exact: true })).toContainText('নাস্তা')
 })
 
 test('availability toggles; only empty categories can be deleted', async ({ page }) => {
@@ -115,23 +117,23 @@ test('manager edits a dish and manages its option groups', async ({ page }) => {
 
   const details = page.getByRole('form', { name: 'Dish details' })
   await details.getByLabel('Category').selectOption({ label: 'Specials' })
-  await details.getByLabel('Name in Bangla (optional)').fill('চিকেন বিরিয়ানি')
-  await details.getByLabel('Description in English (optional)').fill('Fragrant rice with tender chicken')
+  if (BANGLA) await details.getByLabel('Name in Bangla (optional)').fill('চিকেন বিরিয়ানি')
+  await details.getByLabel(en('Description in English (optional)')).fill('Fragrant rice with tender chicken')
   await details.getByLabel('Price (৳)').fill('260.50')
   await details.getByRole('button', { name: 'Save dish' }).click()
   await expect(details.getByRole('status')).toHaveText('Dish saved')
   await page.reload()
   await expect(details.getByLabel('Price (৳)')).toHaveValue('260.50')
-  await expect(details.getByLabel('Name in Bangla (optional)')).toHaveValue('চিকেন বিরিয়ানি')
+  if (BANGLA) await expect(details.getByLabel('Name in Bangla (optional)')).toHaveValue('চিকেন বিরিয়ানি')
   await expect(details.getByLabel('Category').locator('option:checked')).toHaveText('Specials')
 
   const addGroup = page.getByRole('form', { name: 'Add option group' })
-  await addGroup.getByLabel('Group name in English').fill('Size')
+  await addGroup.getByLabel(en('Group name in English')).fill('Size')
   await addGroup.getByLabel('Minimum choices').fill('2')
   await addGroup.getByLabel('Maximum choices').fill('1')
   await addGroup.getByRole('button', { name: 'Add option group' }).click()
   await expect(addGroup.getByRole('alert')).toHaveText("Minimum choices can't be more than maximum")
-  await expect(addGroup.getByLabel('Group name in English')).toHaveValue('Size')
+  await expect(addGroup.getByLabel(en('Group name in English'))).toHaveValue('Size')
   await expect(addGroup.getByLabel('Minimum choices')).toHaveValue('2')
 
   await addOptionGroup(page, { nameEn: 'Size', min: 1, max: 1 })
@@ -242,15 +244,15 @@ test('Add dish builds a dish with Bangla text, sizes, extras and a photo in one 
 
   const form = await openAddDish(page)
   // the quick path stays short: the extra sections are closed
-  await expect(form.getByLabel('Description in Bangla (optional)')).toBeHidden()
+  await expect(form.getByLabel(en('Description in English (optional)'))).toBeHidden()
   await expect(form.getByLabel('Dish photo')).toBeHidden()
   await expect(form.getByRole('button', { name: 'Add sizes', exact: true })).toBeHidden()
 
   await form.getByLabel('Category').selectOption({ label: 'Mains' })
-  await form.getByLabel('Name in English', { exact: true }).fill('Special Biryani')
+  await form.getByLabel(en('Name in English'), { exact: true }).fill('Special Biryani')
   await form.getByLabel('Price (৳)').fill('250')
   await form.getByText('Description', { exact: true }).click()
-  await form.getByLabel('Description in Bangla (optional)').fill('সুগন্ধি চালে রান্না')
+  await form.getByLabel(en('Description in English (optional)')).fill('Cooked in fragrant rice')
   await form.getByText('Photo (optional)', { exact: true }).click()
   await form.getByLabel('Dish photo').setInputFiles({ name: 'dish.png', mimeType: 'image/png', buffer: TINY_PNG })
   // The chosen photo shows before anything is sent.
@@ -258,26 +260,26 @@ test('Add dish builds a dish with Bangla text, sizes, extras and a photo in one 
   await form.getByText('Sizes & extras', { exact: true }).click()
 
   await form.getByRole('button', { name: 'Add sizes', exact: true }).click()
-  await expect(form.getByLabel('Option group 1 name in English', { exact: true })).toHaveValue('Size')
+  await expect(form.getByLabel(en('Option group 1 name in English'), { exact: true })).toHaveValue('Size')
   await expect(form.getByText('Required · choose 1 · Regular, Large', { exact: true })).toBeVisible()
   await form.getByLabel('Option 2 of group 1 extra cost (৳)', { exact: true }).fill('abc')
   await form.getByRole('button', { name: 'Add dish', exact: true }).click()
   await expect(form.getByRole('alert')).toHaveText('Option group 1, option 2: Enter an extra price like 0, 20 or 20.50')
   // the failed save keeps the builder open with everything in it
   await expect(form.getByLabel('Option 2 of group 1 extra cost (৳)', { exact: true })).toHaveValue('abc')
-  await expect(form.getByLabel('Description in Bangla (optional)')).toHaveValue('সুগন্ধি চালে রান্না')
+  await expect(form.getByLabel(en('Description in English (optional)'))).toHaveValue('Cooked in fragrant rice')
 
   await form.getByLabel('Option 2 of group 1 extra cost (৳)', { exact: true }).fill('80')
   await expect(form.getByText('Required · choose 1 · Regular, Large +৳ 80', { exact: true })).toBeVisible()
   await form.getByRole('button', { name: 'Add extras', exact: true }).click()
-  await form.getByLabel('Option 1 of group 2 name in English', { exact: true }).fill('Extra egg')
+  await form.getByLabel(en('Option 1 of group 2 name in English'), { exact: true }).fill('Extra egg')
   await form.getByLabel('Option 1 of group 2 extra cost (৳)', { exact: true }).fill('25')
   await form.getByLabel('Dish photo').setInputFiles({ name: 'dish.png', mimeType: 'image/png', buffer: TINY_PNG })
   await form.getByRole('button', { name: 'Add dish', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText('Added Special Biryani')
   // the whole form resets, builder included
-  await expect(form.getByLabel('Name in English', { exact: true })).toHaveValue('')
-  await expect(form.getByLabel('Option group 1 name in English')).toHaveCount(0)
+  await expect(form.getByLabel(en('Name in English'), { exact: true })).toHaveValue('')
+  await expect(form.getByLabel(en('Option group 1 name in English'))).toHaveCount(0)
 
   const row = page.getByRole('region', { name: 'Category Mains', exact: true }).getByRole('row', { name: /Special Biryani/ })
   await expect(row).toContainText('Size · Required · choose 1')
@@ -296,8 +298,8 @@ test('Add dish builds a dish with Bangla text, sizes, extras and a photo in one 
 
   await page.goto('/app/menu')
   await page.getByRole('link', { name: 'Edit Special Biryani', exact: true }).click()
-  await expect(page.getByRole('form', { name: 'Dish details' }).getByLabel('Description in Bangla (optional)')).toHaveValue(
-    'সুগন্ধি চালে রান্না',
+  await expect(page.getByRole('form', { name: 'Dish details' }).getByLabel(en('Description in English (optional)'))).toHaveValue(
+    'Cooked in fragrant rice',
   )
   const photo = page.getByRole('region', { name: 'Photo', exact: true })
   const img = photo.getByRole('img', { name: 'Photo of Special Biryani' })
@@ -316,24 +318,24 @@ test('create actions live in the header; forms open in dialogs that stay open fo
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: 'Add category', exact: true })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByLabel('Name in English', { exact: true })).toBeFocused()
+  await expect(dialog.getByLabel(en('Name in English'), { exact: true })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(trigger).toBeFocused()
 
   const form = await openAddCategory(page)
   // a stray click on the backdrop does not throw away what was typed
-  await form.getByLabel('Name in English', { exact: true }).fill('Starters')
+  await form.getByLabel(en('Name in English'), { exact: true }).fill('Starters')
   await page.mouse.click(5, 5)
   await expect(dialog).toBeVisible()
   await form.getByRole('button', { name: 'Add category', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText('Added Starters')
   // still open, reset, focused for the next one, and the list behind it has updated
   await expect(dialog).toBeVisible()
-  await expect(form.getByLabel('Name in English', { exact: true })).toHaveValue('')
-  await expect(form.getByLabel('Name in English', { exact: true })).toBeFocused()
+  await expect(form.getByLabel(en('Name in English'), { exact: true })).toHaveValue('')
+  await expect(form.getByLabel(en('Name in English'), { exact: true })).toBeFocused()
   await expect(page.getByRole('region', { name: 'Category Starters', exact: true })).toBeVisible()
-  await form.getByLabel('Name in English', { exact: true }).fill('Mains')
+  await form.getByLabel(en('Name in English'), { exact: true }).fill('Mains')
   await form.getByRole('button', { name: 'Add category', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText('Added Mains')
   await dialog.getByRole('button', { name: 'Done', exact: true }).click()

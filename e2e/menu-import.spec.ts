@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { TINY_PNG, addCategory, openAddDish, signUpManager } from './helpers'
+import { BANGLA, TINY_PNG, addCategory, openAddDish, signUpManager } from './helpers'
 import { readAiSettings, setPlatformAiImport, setRestaurantAiImport } from './admin-helpers'
 
 // AI menu import with the canned reader (SERVDECK_FAKE_AI=1, set by playwright.config.ts for the dev server it
@@ -72,7 +72,7 @@ test('a manager imports a menu from a photo, fixes the flagged prices and adds i
   // What was read clearly is filled in; text the reader wrote itself is marked.
   const kacchi = manager.getByRole('article', { name: 'Dish Kacchi Biryani' })
   await expect(kacchi.getByLabel('Price (৳)', { exact: true })).toHaveValue('350')
-  await expect(kacchi.getByLabel('Name in Bangla', { exact: true })).toHaveValue('কাচ্চি বিরিয়ানি')
+  if (BANGLA) await expect(kacchi.getByLabel('Name in Bangla', { exact: true })).toHaveValue('কাচ্চি বিরিয়ানি')
   await expect(kacchi.getByText('Auto-translated').first()).toBeVisible()
   const size = kacchi.getByRole('group', { name: 'Option group Size' })
   await expect(

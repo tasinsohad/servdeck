@@ -14,6 +14,7 @@ import { useImageSizeGuard } from '@/components/use-image-size-guard'
 import { DISH_PHOTO } from '@/lib/images'
 import { formKey, type FormState } from '@/lib/forms'
 import { fromPayload } from '@/lib/menu/builder'
+import { banglaEnabled } from '@/lib/languages'
 
 /** A collapsible section: closed unless it holds an error or something typed before a failed save. */
 function Panel({ title, hint, open, children }: { title: string; hint: string; open: boolean; children: ReactNode }) {
@@ -92,7 +93,7 @@ function AddDishForm({ categories, onClose }: { categories: Category[]; onClose:
           defaultValue={v?.categoryId}
           options={categories.map((category) => ({ value: category.id, label: category.name_en }))}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={banglaEnabled() ? 'grid gap-4 sm:grid-cols-2' : ''}>
           <Field label={t.menu.nameInEnglish} name="nameEn" defaultValue={v?.nameEn ?? ''} required />
           <Field label={t.menu.nameInBangla} name="nameBn" lang="bn" defaultValue={v?.nameBn ?? ''} />
         </div>

@@ -7,7 +7,7 @@ const FEATURES = [
   {
     Icon: QrIcon,
     title: 'Scan, browse, order',
-    body: 'Every table gets its own QR code. Guests see your menu in English or Bangla and order from their phone, no app needed.',
+    body: 'Every table gets its own QR code. Guests see your menu and order from their phone, no app needed.',
   },
   {
     Icon: FlameIcon,
@@ -31,7 +31,7 @@ export default function Home() {
       </header>
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
         <section className="py-16 sm:py-24">
-          <p className="chip bg-brand-tint text-brand-strong">For restaurants in Bangladesh</p>
+          <p className="chip bg-brand-tint text-brand-strong">For dine-in restaurants and cafés</p>
           <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
             QR table ordering that runs your floor.
           </h1>

@@ -30,7 +30,7 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
   const parsed = loginSchema.safeParse(Object.fromEntries(form))
   if (!parsed.success) return { error: firstIssue(parsed.error) }
   const email = await resolveStaffEmail(parsed.data.identifier)
-  if (!email) return { error: 'Enter your email or a Bangladeshi mobile number' }
+  if (!email) return { error: 'Enter your email or mobile number' }
   const supabase = await createClient()
   let { data, error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password })
   if (error) {

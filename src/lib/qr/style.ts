@@ -99,7 +99,7 @@ export const qrStyleSchema = z
 
 export type QrStyle = z.infer<typeof qrStyleSchema>
 
-/** Today's card: plain black code, Scan to order in both languages, everything shown. */
+/** Today's card: plain black code, Scan to order in English, everything shown. */
 export const DEFAULT_QR_STYLE: QrStyle = {
   v: 1,
   dots: 'square',
@@ -112,7 +112,7 @@ export const DEFAULT_QR_STYLE: QrStyle = {
   template: 'classic',
   stickerShape: 'round',
   headlineMode: 'default',
-  headlineLang: 'both',
+  headlineLang: 'en',
   headlineText: '',
   lines: [],
   showName: true,

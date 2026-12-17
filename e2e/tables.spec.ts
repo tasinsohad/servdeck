@@ -26,7 +26,7 @@ test('manager adds tables and a QR link opens the table page', async ({ page }) 
   // Each row shows its QR code and the address it encodes (the address the manager opened the app on).
   const href = await customerHref(page, 'T1')
   await expect(page.getByRole('img', { name: 'QR code for T1', exact: true }).locator('svg')).toBeVisible()
-  await expect(page.getByText(`http://localhost:3000${href}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(`${new URL(page.url()).origin}${href}`, { exact: true })).toBeVisible()
 
   await page.goto(href)
   await expect(page.getByRole('heading', { name: 'Table Test Cafe' })).toBeVisible()

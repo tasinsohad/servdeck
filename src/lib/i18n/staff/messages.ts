@@ -165,7 +165,6 @@ const BN: Record<string, string> = {
   'This number already has a Servdeck account': 'এই নম্বরে আগেই একটি Servdeck অ্যাকাউন্ট আছে',
 
   // Log in, sign up, password
-  'Enter your email or a Bangladeshi mobile number': 'আপনার ইমেইল বা বাংলাদেশি মোবাইল নম্বর লিখুন',
   'Wrong email or password': 'ইমেইল বা পাসওয়ার্ড ভুল',
   'That email is already registered. Log in instead.': 'এই ইমেইল আগেই নিবন্ধিত। এর বদলে লগ ইন করুন।',
   'Could not create your account. Please try again.': 'আপনার অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।',

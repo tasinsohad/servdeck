@@ -1,9 +1,25 @@
 import { test, expect } from '@playwright/test'
-import { addCategory, addDish, createStaff, logIn, openStaffSession, signUpManager, STAFF_PASSWORD } from './helpers'
+import { BANGLA, addCategory, addDish, createStaff, logIn, openStaffSession, signUpManager, STAFF_PASSWORD } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
+test('without Bangla on offer staff see no language choice anywhere', async ({ browser, page }) => {
+  test.skip(BANGLA, 'Bangla is on offer')
+  test.setTimeout(180_000)
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: 'বাংলা', exact: true })).toHaveCount(0)
+  await signUpManager(page, `English Cafe ${Date.now()}`)
+  await expect(page.getByLabel('Language')).toHaveCount(0)
+  await page.goto('/app/settings')
+  await expect(page.getByLabel('Staff screens default to')).toHaveCount(0)
+  const { page: cook } = await openStaffSession(browser, page, 'Kona Cook', 'kitchen')
+  await cook.goto('/app/kitchen')
+  await expect(cook.getByRole('heading', { level: 1, name: 'Kitchen', exact: true })).toBeVisible()
+  await expect(cook.getByLabel('Language')).toHaveCount(0)
+})
+
 test('a cook switches to Bangla; the login page remembers it after logging out', async ({ browser, page }) => {
+  test.skip(!BANGLA, 'Bangla is not on offer (NEXT_PUBLIC_BANGLA, src/lib/languages.ts)')
   test.setTimeout(180_000)
   await signUpManager(page, `Bhasha Cafe ${Date.now()}`)
   const { page: cook } = await openStaffSession(browser, page, 'Kona Cook', 'kitchen')
@@ -20,6 +36,7 @@ test('a cook switches to Bangla; the login page remembers it after logging out',
 })
 
 test('a new staff member can switch to Bangla on the set-password screen, and it sticks after logging in again', async ({ browser, page }) => {
+  test.skip(!BANGLA, 'Bangla is not on offer (NEXT_PUBLIC_BANGLA, src/lib/languages.ts)')
   test.setTimeout(180_000)
   await signUpManager(page, `Gate Cafe ${Date.now()}`)
   const { mobile, tempPassword } = await createStaff(page, 'Nila Waiter', 'waiter')
@@ -48,6 +65,7 @@ test('a new staff member can switch to Bangla on the set-password screen, and it
 })
 
 test("the manager's default applies to staff who haven't chosen", async ({ browser, page }) => {
+  test.skip(!BANGLA, 'Bangla is not on offer (NEXT_PUBLIC_BANGLA, src/lib/languages.ts)')
   test.setTimeout(180_000)
   await signUpManager(page, `Default Cafe ${Date.now()}`)
   const { page: waiter } = await openStaffSession(browser, page, 'Wali Waiter', 'waiter')
@@ -66,6 +84,7 @@ test("the manager's default applies to staff who haven't chosen", async ({ brows
 })
 
 test('a server error shows in Bangla', async ({ page }) => {
+  test.skip(!BANGLA, 'Bangla is not on offer (NEXT_PUBLIC_BANGLA, src/lib/languages.ts)')
   test.setTimeout(180_000)
   await signUpManager(page, `Error Cafe ${Date.now()}`)
   await addCategory(page, 'Mains')

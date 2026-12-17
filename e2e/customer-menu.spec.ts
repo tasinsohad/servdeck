@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { addCategory, addDish, addFirstTable, addOption, addOptionGroup, signUpManager } from './helpers'
+import { BANGLA, addCategory, addDish, addFirstTable, addOption, addOptionGroup, signUpManager } from './helpers'
 
 // One restaurant for the whole file (fewer sign-ups); tests run in order and share the manager's tab.
 test.describe.configure({ mode: 'serial' })
@@ -50,7 +50,22 @@ test('customer sees the restaurant menu', async ({ page }) => {
   await expect(page.getByRole('article', { name: 'Fish Curry', exact: true })).toContainText('Unavailable today')
 })
 
+test('without Bangla on offer a Bangla phone still gets the English menu, with no language toggle', async ({ browser }) => {
+  test.skip(BANGLA, 'Bangla is on offer')
+  const context = await browser.newContext({ locale: 'bn-BD' })
+  await context.addCookies([{ name: 'lang', value: 'bn', url: `http://localhost:${process.env.E2E_PORT ?? '3000'}` }])
+  const page = await context.newPage()
+  await page.goto(menuHref)
+  await expect(page.getByRole('navigation', { name: 'Menu sections' }).getByRole('link')).toHaveText(['Mains', 'Drinks'])
+  await expect(page.getByRole('article', { name: 'Chicken Biryani', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'বাংলা', exact: true })).toHaveCount(0)
+  // Bangla letters, leaving out the taka sign (৳, U+09F3), which the English menu uses for prices.
+  await expect(page.getByText(/[\u0980-\u09F2\u09F4-\u09FF]/)).toHaveCount(0)
+  await context.close()
+})
+
 test('menu follows the phone language and the EN/বাংলা toggle', async ({ browser }) => {
+  test.skip(!BANGLA, 'Bangla is not on offer (NEXT_PUBLIC_BANGLA, src/lib/languages.ts)')
   const context = await browser.newContext({ locale: 'bn-BD' })
   const page = await context.newPage()
   await page.goto(menuHref)
@@ -164,6 +179,7 @@ test('the dish sheet is a real modal: focus moves in, the page stays put, Escape
 })
 
 test('the dish sheet works in Bangla', async ({ browser }) => {
+  test.skip(!BANGLA, 'Bangla is not on offer (NEXT_PUBLIC_BANGLA, src/lib/languages.ts)')
   const context = await browser.newContext({ locale: 'bn-BD' })
   const page = await context.newPage()
   await page.goto(menuHref)

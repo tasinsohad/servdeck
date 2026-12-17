@@ -2,6 +2,23 @@ import { expect, type Browser, type BrowserContext, type Locator, type Page } fr
 
 export const PASSWORD = 'correct-horse-42'
 
+/**
+ * Whether the dev server offers Bangla (NEXT_PUBLIC_BANGLA=1, src/lib/languages.ts). Off by default: every screen is
+ * English only and the English labels drop "in English". Run the suite with NEXT_PUBLIC_BANGLA=1 set for both the
+ * server and Playwright to test the Bangla screens too.
+ */
+export const BANGLA = process.env.NEXT_PUBLIC_BANGLA === '1'
+
+/** An English field's label: "Name in English" with Bangla on offer, "Name" without. */
+export function en(label: string): string {
+  return BANGLA ? label : label.replace(/ in English/, '')
+}
+
+/** Fills a Bangla field, which only exists with Bangla on offer. */
+async function fillBangla(field: Locator, value: string) {
+  if (BANGLA) await field.fill(value)
+}
+
 export function uniqueEmail(prefix = 'manager'): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`
 }
@@ -98,8 +115,8 @@ export async function closeDialog(page: Page) {
 export async function addCategory(page: Page, nameEn: string, nameBn = '') {
   await page.goto('/app/menu')
   const form = await openAddCategory(page)
-  await form.getByLabel('Name in English', { exact: true }).fill(nameEn)
-  await form.getByLabel('Name in Bangla (optional)', { exact: true }).fill(nameBn)
+  await form.getByLabel(en('Name in English'), { exact: true }).fill(nameEn)
+  await fillBangla(form.getByLabel('Name in Bangla (optional)', { exact: true }), nameBn)
   await form.getByRole('button', { name: 'Add category', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText(`Added ${nameEn}`)
   await closeDialog(page)
@@ -113,8 +130,8 @@ export async function addDish(
   await page.goto('/app/menu')
   const form = await openAddDish(page)
   await form.getByLabel('Category').selectOption({ label: dish.category })
-  await form.getByLabel('Name in English', { exact: true }).fill(dish.nameEn)
-  await form.getByLabel('Name in Bangla (optional)', { exact: true }).fill(dish.nameBn ?? '')
+  await form.getByLabel(en('Name in English'), { exact: true }).fill(dish.nameEn)
+  await fillBangla(form.getByLabel('Name in Bangla (optional)', { exact: true }), dish.nameBn ?? '')
   await form.getByLabel('Price (৳)').fill(dish.price)
   await form.getByRole('button', { name: 'Add dish', exact: true }).click()
   await expect(form.getByRole('status')).toHaveText(`Added ${dish.nameEn}`)
@@ -133,8 +150,8 @@ export async function addOptionGroup(
   group: { nameEn: string; nameBn?: string; min: number; max: number },
 ) {
   const form = page.getByRole('form', { name: 'Add option group' })
-  await form.getByLabel('Group name in English').fill(group.nameEn)
-  await form.getByLabel('Group name in Bangla (optional)').fill(group.nameBn ?? '')
+  await form.getByLabel(en('Group name in English'), { exact: true }).fill(group.nameEn)
+  await fillBangla(form.getByLabel('Group name in Bangla (optional)'), group.nameBn ?? '')
   await form.getByLabel('Minimum choices').fill(String(group.min))
   await form.getByLabel('Maximum choices').fill(String(group.max))
   await form.getByRole('button', { name: 'Add option group' }).click()
@@ -149,8 +166,8 @@ export async function addOption(
 ) {
   const region = page.getByRole('region', { name: `Option group ${group}`, exact: true })
   const form = region.getByRole('form', { name: 'Add option' })
-  await form.getByLabel('Option name in English').fill(option.nameEn)
-  await form.getByLabel('Option name in Bangla (optional)').fill(option.nameBn ?? '')
+  await form.getByLabel(en('Option name in English'), { exact: true }).fill(option.nameEn)
+  await fillBangla(form.getByLabel('Option name in Bangla (optional)'), option.nameBn ?? '')
   await form.getByLabel('Extra price (৳)').fill(option.price ?? '0')
   await form.getByRole('button', { name: 'Add option' }).click()
   await expect(region.getByRole('group', { name: `Option ${option.nameEn}`, exact: true })).toBeVisible()

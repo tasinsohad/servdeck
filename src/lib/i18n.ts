@@ -1,3 +1,5 @@
+import { banglaEnabled } from './languages'
+
 export type Lang = 'en' | 'bn'
 
 export const LANG_COOKIE = 'lang'
@@ -7,10 +9,11 @@ export function isLang(value: unknown): value is Lang {
 }
 
 /**
- * The customer's language: the `lang` cookie if set, otherwise whichever of Bengali or English the
- * browser ranks higher in Accept-Language, otherwise English.
+ * The customer's language: English when Bangla is not offered (see languages.ts). Otherwise the `lang` cookie if set,
+ * then whichever of Bengali or English the browser ranks higher in Accept-Language, otherwise English.
  */
 export function pickLang(cookie: string | undefined, acceptLanguage: string | null | undefined): Lang {
+  if (!banglaEnabled()) return 'en'
   if (isLang(cookie)) return cookie
   const ranked = (acceptLanguage ?? '')
     .split(',')

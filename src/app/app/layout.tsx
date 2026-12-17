@@ -17,6 +17,7 @@ import { SubscriptionBanner } from './subscription-banner'
 import { signOut } from './actions'
 import { ChangePasswordForm } from './change-password-form'
 import { LanguageMenu } from './language-menu'
+import { banglaEnabled } from '@/lib/languages'
 import { GateRedirect } from './gate-redirect'
 import { NativeAppSetup } from './native-app-setup'
 import { OnShiftToggle } from './on-shift-toggle'
@@ -45,7 +46,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <p className="mb-6 mt-1 text-neutral-600">
           {t.account.setPasswordIntro(staff.name)}
         </p>
-        <div className="mb-4"><LanguageMenu personal={staff.personalLang} restaurantDefault={staff.restaurantLang} /></div>
+        {banglaEnabled() && (
+          <div className="mb-4"><LanguageMenu personal={staff.personalLang} restaurantDefault={staff.restaurantLang} /></div>
+        )}
         <ChangePasswordForm />
         <form action={signOut} className="mt-4 text-center">
           <button className="text-sm underline">{t.nav.logOut}</button>

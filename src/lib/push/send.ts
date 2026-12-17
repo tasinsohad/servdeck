@@ -6,6 +6,7 @@ import { pushConfig } from './config'
 import type { Lang } from '@/lib/i18n'
 import type { PushMessage } from './messages'
 import type { PushRecipient } from './schemas'
+import { banglaEnabled } from '@/lib/languages'
 
 export type SendResult = { sent: number; pruned: number; failed: number }
 
@@ -81,7 +82,9 @@ export async function sendLocalized(
 ): Promise<SendResult> {
   const byLang = new Map<Lang, PushRecipient[]>()
   for (const recipient of recipients) {
-    byLang.set(recipient.lang, [...(byLang.get(recipient.lang) ?? []), recipient])
+    // Without Bangla on offer (languages.ts) every push is English, whatever a staff member chose earlier.
+    const lang: Lang = banglaEnabled() ? recipient.lang : 'en'
+    byLang.set(lang, [...(byLang.get(lang) ?? []), recipient])
   }
   const results = await Promise.all([...byLang].map(([lang, group]) => sendPush(group, build(lang))))
   return results.reduce(

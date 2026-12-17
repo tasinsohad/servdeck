@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react'
 import type { Lang } from '@/lib/i18n'
+import { banglaEnabled } from '@/lib/languages'
 import { useT } from '@/components/staff-text'
 import { setMyLanguage } from './actions'
 
@@ -9,6 +10,7 @@ import { setMyLanguage } from './actions'
 export function LanguageMenu({ personal, restaurantDefault }: { personal: Lang | null; restaurantDefault: Lang }) {
   const t = useT()
   const [pending, startTransition] = useTransition()
+  if (!banglaEnabled()) return null
   const value = personal ?? 'default'
   const defaultName = restaurantDefault === 'bn' ? t.account.bangla : t.account.english
   return (

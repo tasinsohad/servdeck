@@ -9,6 +9,7 @@ import { formatTaka } from '@/lib/money'
 import { MAX_QTY, lineTotal, validateSelection, type Selection, type SelectionError } from '@/lib/menu/pricing'
 import { MAX_NOTE, type CartLine } from '@/lib/menu/cart'
 import type { MenuItem, MenuOptionGroup } from '@/lib/menu/types'
+import { banglaEnabled } from '@/lib/languages'
 
 /** One dish in the staff picker: both names, its option groups with the guest menu's rules, quantity and a note. */
 export function StaffDishForm({
@@ -69,7 +70,7 @@ export function StaffDishForm({
       <DialogBody>
         <div>
           <h3 className="text-base font-semibold text-ink">{item.nameEn}</h3>
-          {item.nameBn && (
+          {banglaEnabled() && item.nameBn && (
             <p lang="bn" className="text-sm text-neutral-600">
               {item.nameBn}
             </p>

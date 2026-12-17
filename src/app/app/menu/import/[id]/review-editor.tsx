@@ -35,6 +35,7 @@ import {
 import { fixLinesMessage } from '@/lib/menu-import/status'
 import { uploadDishPhoto } from '@/app/app/menu/items/[id]/actions'
 import { applyMenuImport, discardMenuImport, type ApplyState } from '../actions'
+import { banglaEnabled } from '@/lib/languages'
 
 type ExistingCategory = { id: string; nameEn: string }
 type Change = (edit: (draft: ReviewDraft) => ReviewDraft) => void
@@ -207,7 +208,7 @@ function CategoryCard({
       <div className="flex flex-wrap items-start gap-3 border-b border-line bg-mist/50 px-4 py-4 sm:px-6">
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-base font-semibold text-ink">{name}</h2>
-          {category.nameBn && category.nameEn && (
+          {banglaEnabled() && category.nameBn && category.nameEn && (
             <p lang="bn" className="break-words text-sm text-muted">
               {category.nameBn}
             </p>
@@ -501,6 +502,7 @@ function TextInput({
   onChange: (value: string) => void
 }) {
   const id = useId()
+  if (lang === 'bn' && !banglaEnabled()) return null
   return (
     <div className="min-w-0">
       <div className="mb-1.5 flex min-h-5 flex-wrap items-center justify-between gap-2">

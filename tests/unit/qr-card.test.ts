@@ -40,7 +40,7 @@ describe('every template prints a code that reads back as the URL', () => {
 
 describe('card text', () => {
   it('classic is today\'s card: logo, name, label, both headlines, link, branding', () => {
-    const { svg, widthMm } = card({})
+    const { svg, widthMm } = card({ headlineLang: 'both' })
     expect(widthMm).toBe(90)
     for (const text of ['Dhaka Grill', '>T4<', 'Scan to order', 'অর্ডার করতে স্ক্যান করুন', URL, 'powered by Servdeck']) {
       expect(svg).toContain(text)

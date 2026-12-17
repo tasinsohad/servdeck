@@ -16,6 +16,7 @@ import {
 } from '@/lib/menu/builder'
 import { PlusIcon } from '@/components/icons'
 import { useT } from '@/components/staff-text'
+import { banglaEnabled } from '@/lib/languages'
 import { MAX_CHOICES, MAX_GROUPS, MAX_OPTIONS } from '@/lib/menu/schemas'
 
 const SMALL = 'input !py-1.5'
@@ -54,6 +55,7 @@ type CardProps = { group: GroupDraft; n: number; groups: GroupDraft[]; onChange:
 
 function GroupCard({ group, n, groups, onChange }: CardProps) {
   const t = useT()
+  const bangla = banglaEnabled()
   return (
     <section aria-label={t.menu.optionGroupN(n)} className="space-y-3 rounded-lg border border-line bg-white p-3 shadow-sm sm:p-4">
       <div className="flex items-center justify-between gap-3">
@@ -67,7 +69,7 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
           {t.menu.removeGroup}
         </button>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className={`grid gap-2 ${bangla ? 'sm:grid-cols-2' : ''}`}>
         <input
           className={SMALL}
           aria-label={t.menu.groupNameEnN(n)}
@@ -76,6 +78,7 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
           value={group.nameEn}
           onChange={(event) => onChange(updateGroup(groups, group.id, { nameEn: event.target.value }))}
         />
+        {bangla && (
         <input
           className={SMALL}
           lang="bn"
@@ -85,6 +88,7 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
           value={group.nameBn}
           onChange={(event) => onChange(updateGroup(groups, group.id, { nameBn: event.target.value }))}
         />
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <select
@@ -112,7 +116,10 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
         {group.options.map((option, optionIndex) => {
           const m = optionIndex + 1
           return (
-            <li key={option.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_auto] sm:items-center">
+            <li
+              key={option.id}
+              className={`grid gap-2 sm:items-center ${bangla ? 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_auto]' : 'sm:grid-cols-[minmax(0,1fr)_6rem_auto]'}`}
+            >
               <input
                 className={SMALL}
                 aria-label={t.menu.optionNameEnN(m, n)}
@@ -121,6 +128,7 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
                 value={option.nameEn}
                 onChange={(event) => onChange(updateOption(groups, group.id, option.id, { nameEn: event.target.value }))}
               />
+              {bangla && (
               <input
                 className={SMALL}
                 lang="bn"
@@ -130,6 +138,7 @@ function GroupCard({ group, n, groups, onChange }: CardProps) {
                 value={option.nameBn}
                 onChange={(event) => onChange(updateOption(groups, group.id, option.id, { nameBn: event.target.value }))}
               />
+              )}
               <input
                 className={SMALL}
                 inputMode="decimal"

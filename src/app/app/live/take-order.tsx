@@ -17,6 +17,7 @@ import { newRequestId, requestIdFor, type PendingRequest } from '@/lib/orders/re
 import type { StaffOrderTarget } from '@/lib/orders/staff-order'
 import { loadStaffMenu, placeStaffOrder } from '../orders/staff-order-actions'
 import { StaffDishForm } from './staff-dish-form'
+import { banglaEnabled } from '@/lib/languages'
 
 /** What Take order opens: where the order goes, and the name shown in the panel's title. */
 export type TakeOrderRequest = { target: StaffOrderTarget; name: string }
@@ -263,7 +264,7 @@ function MenuList({ menu, canOrder, onPick }: { menu: CustomerMenu; canOrder: bo
         <section key={category.id} aria-label={category.nameEn} className="space-y-2">
           <h3 className="text-sm font-bold uppercase tracking-wide text-ink">
             {category.nameEn}
-            {category.nameBn && (
+            {banglaEnabled() && category.nameBn && (
               <span lang="bn" className="ml-2 font-semibold normal-case text-neutral-600">
                 {category.nameBn}
               </span>
@@ -278,7 +279,7 @@ function MenuList({ menu, canOrder, onPick }: { menu: CustomerMenu; canOrder: bo
                     <span className={`block text-sm font-semibold ${orderable ? 'text-ink' : 'text-neutral-500 line-through'}`}>
                       {item.nameEn}
                     </span>
-                    {item.nameBn && (
+                    {banglaEnabled() && item.nameBn && (
                       <span lang="bn" className="block text-sm text-neutral-600">
                         {item.nameBn}
                       </span>

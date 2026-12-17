@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { makeRestaurantSlug } from '@/lib/slug'
 import { signUpSchema } from '@/lib/validation'
 import { isLang, type Lang } from '@/lib/i18n'
+import { banglaEnabled } from '@/lib/languages'
 import { effectiveStaffLang } from '@/lib/i18n/staff'
 import { computeEffectiveShift, type ShiftSource } from '@/lib/staff/shift'
 import type { Database } from '@/lib/supabase/database.types'
@@ -111,9 +112,11 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
 
   if (!row.active) return { staff: null, hasLiveSession: true }
 
-  const personalLang: Lang | null = isLang(row.lang) ? row.lang : null
+  // Without Bangla on offer (languages.ts) every staff screen is English, whatever was saved earlier.
+  const bangla = banglaEnabled()
+  const personalLang: Lang | null = bangla && isLang(row.lang) ? row.lang : null
   const restaurantStaffLang = row.restaurants?.staff_lang
-  const restaurantLang: Lang = isLang(restaurantStaffLang) ? restaurantStaffLang : 'en'
+  const restaurantLang: Lang = bangla && isLang(restaurantStaffLang) ? restaurantStaffLang : 'en'
   const shiftState = computeEffectiveShift({
     active: row.active,
     role: row.role,
