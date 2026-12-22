@@ -44,6 +44,8 @@ export async function POST(request: Request) {
     if (!staff) {
       return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
     }
+    // Servdeck's admin inside this account is not the restaurant using the app.
+    if (staff.adminAccess) return NextResponse.json({ ok: true, count: 0 })
     restaurantId = staff.restaurantId
     staffId = staff.staffId
     staffRole = staff.role

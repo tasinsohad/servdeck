@@ -65,5 +65,8 @@ Every action asks for a **reason**, shows a confirmation, and writes to the audi
 - Rate limits stay as built (orders, help calls); suspended restaurants get no pushes.
 
 ## Out of scope for now
-Billing and invoices (no payments in v1), logging in *as* a restaurant (impersonation — too risky without
-consent flows), email campaigns.
+Billing and invoices (no payments in v1), email campaigns.
+
+Logging in *as* a restaurant was out of scope here (too risky without consent flows). It was added on 2026-12-22 at the
+owner's request with these safeguards: owner admins only, a 4-hour limit, a banner, audit entries, changes logged under
+the admin's name, and a section in the Terms. See "Manage account" in the README.

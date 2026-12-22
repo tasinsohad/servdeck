@@ -13,7 +13,7 @@ export default async function VerifyPage() {
   const session = await getAdminSession()
   if (!session) redirect('/admin/login')
   if (session.aal === 'aal2') redirect('/admin')
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   const { data } = await supabase.auth.mfa.listFactors()
   if (!data || data.totp.length === 0) redirect('/admin/enroll')
   return (

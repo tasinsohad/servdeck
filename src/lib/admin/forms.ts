@@ -81,15 +81,19 @@ export const noteFormSchema = z.object({
 })
 
 // Logins shaped like 8801XXXXXXXXX@… are reserved for staff accounts (reserve_staff_logins migration).
-export const ownerEmailFormSchema = z.object({
-  email: z
-    .email('Enter a valid email')
-    .transform((value) => value.toLowerCase())
-    .refine((value) => !/^8801[3-9][0-9]{8}$/.test(value.split('@')[0]), {
-      message: "This email is reserved for staff logins and can't be used",
-    }),
-  reason: reasonSchema,
-})
+const ownerEmail = z
+  .email('Enter a valid email')
+  .transform((value) => value.toLowerCase())
+  .refine((value) => !/^8801[3-9][0-9]{8}$/.test(value.split('@')[0]), {
+    message: "This email is reserved for staff logins and can't be used",
+  })
+
+export const ownerEmailFormSchema = z.object({ email: ownerEmail, reason: reasonSchema })
+
+const restaurantName = z.string().trim().min(1, 'Restaurant name is required').max(120, 'Restaurant name is too long')
+const ownerName = z.string().trim().min(1, 'Owner name is required').max(80, 'Owner name is too long')
+
+export const createRestaurantFormSchema = z.object({ restaurantName, ownerName, ownerEmail })
 
 export const deleteFormSchema = z.object({
   confirmName: z.string().trim().min(1, 'Type the restaurant name to confirm'),

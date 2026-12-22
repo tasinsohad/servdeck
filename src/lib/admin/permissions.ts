@@ -12,6 +12,8 @@ export const ADMIN_ROLE_LABEL: Record<AdminRole, string> = {
 
 /** Everything an admin can do to an account or the platform (each writes admin_audit_log). */
 export const ADMIN_ACTIONS = [
+  'create_restaurant',
+  'open_account',
   'change_status',
   'delete_restaurant',
   'edit_profile',

@@ -47,6 +47,15 @@ export default function TermsPage() {
         </section>
 
         <section className="card space-y-3 p-6 shadow-sm">
+          <h2 className="text-base font-semibold text-ink">Support access to your account</h2>
+          <p className="text-sm leading-relaxed text-neutral-600">
+            To set up your restaurant or help with a problem, an authorised Servdeck administrator can open your
+            restaurant&apos;s account and make changes in it. Each access is recorded, ends after at most 4 hours, and
+            the changes are logged under the administrator&apos;s name. Your password is never shown to us.
+          </p>
+        </section>
+
+        <section className="card space-y-3 p-6 shadow-sm">
           <h2 className="text-base font-semibold text-ink">App usage &amp; quality telemetry</h2>
           <p className="text-sm leading-relaxed text-neutral-600">
             Servdeck measures which screens are opened, which buttons are tapped, printer successes or failures, and

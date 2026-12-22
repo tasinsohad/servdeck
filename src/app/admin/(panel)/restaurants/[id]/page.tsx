@@ -8,6 +8,7 @@ import { TextArea } from '@/components/field'
 import { requireAdmin } from '@/lib/admin/auth'
 import { auditActionLabel, describeChange, formatDhaka, STATUS_LABEL } from '@/lib/admin/format'
 import { loadPlatformSettings, loadRestaurantDetail } from '@/lib/admin/load'
+import { can } from '@/lib/admin/permissions'
 import type { RestaurantDetail } from '@/lib/admin/schemas'
 import { usageRows, usageTone } from '@/lib/admin/usage'
 import { parseId } from '@/lib/actions'
@@ -16,6 +17,7 @@ import { formatTaka } from '@/lib/money'
 import { STAFF_STATUS_LABEL } from '@/lib/orders/status'
 import { AdminActionForm } from '../../admin-action-form'
 import { PlanChip, StatusChip } from '../../chips'
+import { OpenAccountButton } from '../open-account-button'
 import { AccountActions } from './account-actions'
 import { addNote } from './actions'
 import { OwnerLogin } from './owner-login'
@@ -94,7 +96,10 @@ export default async function RestaurantDetailPage({ params }: { params: Promise
         actions={
           <>
             <Link href="/admin/restaurants" className="btn-secondary">All restaurants</Link>
-            <Link href={`/admin/audit?restaurant=${d.id}`} className="btn">Audit log for this restaurant</Link>
+            <Link href={`/admin/audit?restaurant=${d.id}`} className="btn-secondary">Audit log for this restaurant</Link>
+            {d.status === 'active' && can(admin.role, 'open_account') && (
+              <OpenAccountButton restaurantId={d.id} restaurantName={d.name} />
+            )}
           </>
         }
       />

@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { leaveAccount } from '@/lib/admin/access'
 import { requestIp } from '@/lib/admin/auth'
 import { isLoginBlocked, recordFailedLogin } from '@/lib/admin/audit'
 import { LOCKED_OUT_MESSAGE } from '@/lib/admin/errors'
@@ -22,7 +23,7 @@ export async function setNewPassword(next: string, prev: RecoveryState, form: Fo
   const parsed = changePasswordSchema.safeParse({ password: form.get('password') ?? '', confirm: form.get('confirm') ?? '' })
   if (!parsed.success) return { error: firstIssue(parsed.error), needsCode }
 
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   const {
     data: { user },
   } = await supabase.auth.getUser()
@@ -57,5 +58,6 @@ export async function setNewPassword(next: string, prev: RecoveryState, form: Fo
   if (error?.code === 'same_password') return { error: 'Choose a password different from your old one', needsCode }
   if (error?.code === 'weak_password') return { error: 'Choose a longer, harder-to-guess password', needsCode }
   if (error) return { error: fail('updateUser', error), needsCode }
+  await leaveAccount() // the staff app prefers an account opened from the admin panel
   redirect(target)
 }

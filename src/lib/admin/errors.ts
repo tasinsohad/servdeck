@@ -59,6 +59,11 @@ const ADMIN_ERRORS: Record<string, string> = {
   no_current_period: 'There is no active subscription period covering today.',
   later_period_exists: 'Cannot end today while a later subscription period is already booked.',
   period_not_found: 'Subscription period not found.',
+  owner_login_unusable: 'That login already belongs to a restaurant. Use another email.',
+  admin_cannot_be_staff: "A Servdeck admin's email can't own a restaurant. Use another email.",
+  access_restaurant_inactive: 'Reactivate this restaurant before opening its account.',
+  access_no_owner: 'This restaurant has no owner login to open.',
+  access_session_mismatch: "The owner's account could not be opened. Please try again.",
   payment_not_found: 'Subscription payment not found.',
 }
 

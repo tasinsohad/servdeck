@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { endAccessOf } from '@/lib/admin/access'
 import { getAdminSession, requestIp } from '@/lib/admin/auth'
 import { afterPasswordPath } from '@/lib/admin/config'
 import { isLoginBlocked, recordFailedLogin, recordLogin } from '@/lib/admin/audit'
@@ -20,7 +21,7 @@ export async function adminLogIn(_prev: FormState, form: FormData): Promise<Form
   if (!parsed.success) return { error: firstIssue(parsed.error) }
   const { email, password } = parsed.data
   const ip = await requestIp()
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   if (await isLoginBlocked(email, ip)) {
     await supabase.auth.signOut({ scope: 'local' })
     return { error: LOCKED_OUT_MESSAGE }
@@ -54,7 +55,7 @@ export async function verifyAdminCode(_prev: FormState, form: FormData): Promise
   if (!session) redirect('/admin/login')
   const code = totpCodeSchema.safeParse(form.get('code') ?? '')
   if (!code.success) return { error: firstIssue(code.error) }
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   const ip = await requestIp()
   if (await isLoginBlocked(session.email, ip)) {
     await supabase.auth.signOut({ scope: 'local' })
@@ -74,7 +75,9 @@ export async function verifyAdminCode(_prev: FormState, form: FormData): Promise
 }
 
 export async function adminLogOut(): Promise<void> {
-  const supabase = await createClient()
+  const session = await getAdminSession()
+  if (session) await endAccessOf(session.userId)
+  const supabase = await createClient('own')
   // Global on purpose: "Use a different account" and the sign-out button end this admin's sessions on every device.
   await supabase.auth.signOut()
   redirect('/admin/login')

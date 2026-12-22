@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { recordActivity } from '@/lib/activity/log'
+import { leaveAccount } from '@/lib/admin/access'
 import { loginSchema } from '@/lib/validation'
 import { loginEmailFor, normalizeBdMobile } from '@/lib/phone'
 import { firstIssue, type FormState } from '@/lib/forms'
@@ -31,7 +32,7 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
   if (!parsed.success) return { error: firstIssue(parsed.error) }
   const email = await resolveStaffEmail(parsed.data.identifier)
   if (!email) return { error: 'Enter your email or mobile number' }
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   let { data, error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password })
   if (error) {
     const trimmed = parsed.data.password.trim()
@@ -43,6 +44,9 @@ export async function logIn(_prev: FormState, form: FormData): Promise<FormState
     console.error('login failed', error.code, error.message)
     return { error: 'Wrong email or password' }
   }
+
+  // The staff app prefers an account opened from the admin panel, so a real login here must close it.
+  await leaveAccount()
 
   if (data.user) {
     try {

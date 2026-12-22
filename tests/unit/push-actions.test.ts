@@ -4,6 +4,7 @@ const state = vi.hoisted(() => ({
   rpc: [] as { fn: string; args: Record<string, unknown> }[],
   error: null as { code?: string; message: string } | null,
   revalidated: [] as string[],
+  adminAccess: null as object | null,
 }))
 
 vi.mock('next/cache', () => ({
@@ -13,7 +14,7 @@ vi.mock('next/cache', () => ({
   revalidateTag: () => {},
 }))
 vi.mock('@/lib/auth/staff', () => ({
-  requireStaff: async () => ({ staffId: 's1', restaurantId: 'r1', role: 'waiter' }),
+  requireStaff: async () => ({ staffId: 's1', restaurantId: 'r1', role: 'waiter', adminAccess: state.adminAccess }),
 }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
@@ -36,6 +37,7 @@ beforeEach(() => {
   state.rpc = []
   state.error = null
   state.revalidated = []
+  state.adminAccess = null
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -49,6 +51,12 @@ describe('push subscription actions', () => {
       },
     ])
     expect(state.revalidated).toEqual(['/app/staff', '/app'])
+  })
+
+  it("does not make an admin's browser ring for the restaurant", async () => {
+    state.adminAccess = { adminEmail: 'olive@example.com', expiresAt: '2026-12-22T14:00:00Z' }
+    expect(await savePushSubscription(SUBSCRIPTION)).toEqual({ error: 'Notifications can only be turned on by the restaurant.' })
+    expect(state.rpc).toEqual([])
   })
 
   it('refuses a malformed subscription without calling the database', async () => {

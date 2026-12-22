@@ -10,7 +10,11 @@ const state = vi.hoisted(() => ({
   claims: null as { sub: string; email: string; session_id: string } | null,
   alive: true,
   row: null as Record<string, unknown> | null,
+  adminEmail: null as string | null,
+  cookies: [] as { name: string; value: string }[],
 }))
+
+vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => state.cookies }) }))
 
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -32,7 +36,14 @@ vi.mock('@/lib/supabase/server', () => ({
 
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
-    rpc: async () => ({ data: state.alive, error: null }),
+    rpc: async () => ({
+      data: {
+        alive: state.alive,
+        adminEmail: state.adminEmail,
+        accessExpiresAt: state.adminEmail ? '2026-12-22T14:00:00+00:00' : null,
+      },
+      error: null,
+    }),
   }),
 }))
 
@@ -67,6 +78,8 @@ beforeEach(() => {
   state.claims = null
   state.alive = true
   state.row = null
+  state.adminEmail = null
+  state.cookies = []
 })
 
 describe('requireStaff password gate', () => {
@@ -131,5 +144,28 @@ describe('requireStaff restaurant status gate', () => {
   it('checks the status before the password gate', async () => {
     setUser('waiter', true, 'suspended')
     expect(await redirectTarget(requireStaff(undefined, { allowMustChangePassword: true }))).toBe('/suspended')
+  })
+})
+
+describe('requireStaff for an admin inside the account', () => {
+  it('marks the admin, and skips the owner’s own password step', async () => {
+    setUser('manager', true)
+    state.adminEmail = 'olive@example.com'
+    const staff = await requireStaff(['manager'])
+    expect(staff.adminAccess).toEqual({ adminEmail: 'olive@example.com', expiresAt: '2026-12-22T14:00:00+00:00' })
+    expect(staff.mustChangePassword).toBe(false)
+  })
+
+  it('leaves the owner’s own session unmarked', async () => {
+    setUser('manager', false)
+    expect((await requireStaff()).adminAccess).toBeNull()
+  })
+
+  it('goes back to the admin panel, not the login, when the access has ended', async () => {
+    setUser('manager', false)
+    state.adminEmail = 'olive@example.com'
+    state.alive = false
+    state.cookies = [{ name: 'sd-admin-access.0', value: 'x' }]
+    expect(await redirectTarget(requireStaff())).toBe('/admin/access-ended')
   })
 })

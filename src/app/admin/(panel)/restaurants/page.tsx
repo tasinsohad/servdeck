@@ -6,6 +6,7 @@ import { Field, Select } from '@/components/field'
 import { requireAdmin } from '@/lib/admin/auth'
 import { formatDhaka, PLAN_LABEL, STATUS_LABEL } from '@/lib/admin/format'
 import { loadRestaurants } from '@/lib/admin/load'
+import { can } from '@/lib/admin/permissions'
 import {
   first,
   pageCount,
@@ -22,6 +23,7 @@ import { PLANS, RESTAURANT_STATUSES } from '@/lib/admin/schemas'
 import { formatIsoDay, PHASE_CHIP_CLASS, subscriptionPhaseBadge } from '@/lib/admin/subscription-format'
 import { formatTaka } from '@/lib/money'
 import { PlanChip, StatusChip } from '../chips'
+import { OpenAccountButton } from './open-account-button'
 
 export const metadata: Metadata = { title: 'Restaurants' }
 
@@ -40,7 +42,7 @@ const COLUMNS = [
 ]
 
 export default async function RestaurantsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  await requireAdmin()
+  const admin = await requireAdmin()
   const params = await searchParams
   const query = parseRestaurantQuery(params)
   const list = await loadRestaurants(query)
@@ -56,6 +58,11 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
         description={`${list.total} restaurant${list.total === 1 ? '' : 's'} on Servdeck. Search, filter and open one to manage it.`}
         actions={
           <>
+            {can(admin.role, 'create_restaurant') && (
+              <Link href="/admin/restaurants/new" className="btn">
+                Create restaurant
+              </Link>
+            )}
             <Link href="/admin/restaurants/compare" className="btn-secondary">
               Compare
             </Link>
@@ -70,6 +77,12 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
       {first(params.deleted) === '1' && (
         <p role="status" className="rounded-lg border border-brand/30 bg-brand-tint px-4 py-3 text-sm font-medium text-brand-strong">
           Restaurant deleted. Its entries stay in the audit log.
+        </p>
+      )}
+
+      {first(params.access) === 'ended' && (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Your access to that restaurant&apos;s account has ended (it lasts 4 hours). Open it again to carry on.
         </p>
       )}
 
@@ -143,6 +156,11 @@ export default async function RestaurantsPage({ searchParams }: { searchParams: 
                       {row.name}
                     </Link>
                     <p className="font-mono text-xs text-neutral-600">{row.slug}</p>
+                    {row.status === 'active' && can(admin.role, 'open_account') && (
+                      <div className="mt-2">
+                        <OpenAccountButton restaurantId={row.id} restaurantName={row.name} compact />
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     {row.ownerName ?? '—'}

@@ -43,6 +43,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"admin_access_sessions": {
+                  Row: {
+                    "admin_email": string,"admin_user_id": string,"ended_at": string | null,"expires_at": string,"restaurant_id": string,"session_id": string,"started_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_email": string,"admin_user_id": string,"ended_at"?: string | null,"expires_at": string,"restaurant_id": string,"session_id": string,"started_at"?: string
+                  }
+                  Update: {
+                    "admin_email"?: string,"admin_user_id"?: string,"ended_at"?: string | null,"expires_at"?: string,"restaurant_id"?: string,"session_id"?: string,"started_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_access_sessions_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"admin_audit_log": {
                   Row: {
                     "action": string,"admin_email": string | null,"admin_role": Database["public"]['Enums']["platform_admin_role"] | null,"admin_user_id": string | null,"after": Json | null,"before": Json | null,"created_at": string,"id": number,"ip": unknown,"reason": string | null,"restaurant_id": string | null,"restaurant_name": string | null,"target_label": string | null,"target_user_id": string | null
@@ -819,6 +839,9 @@ isOneToOne: false
 "activity_tab_label":
 { Args: { "p_session_id": string }; Returns: string
                            },
+"admin_access_target":
+{ Args: { "p_admin_id": string,"p_restaurant_id": string }; Returns: Json
+                           },
 "admin_action_role":
 { Args: { "p_action": string }; Returns: string
                            },
@@ -866,6 +889,12 @@ isOneToOne: false
                            },
 "admin_correct_subscription_payment":
 { Args: { "p_admin_id": string,"p_amount": number,"p_ip"?: unknown,"p_method": string,"p_payment_id": string,"p_reason": string,"p_reference"?: string }; Returns: undefined
+                           },
+"admin_create_restaurant":
+{ Args: { "p_admin_id": string,"p_ip"?: unknown,"p_owner_name": string,"p_owner_user_id": string,"p_restaurant_name": string,"p_slug": string }; Returns: string
+                           },
+"admin_end_access":
+{ Args: { "p_admin_id"?: string,"p_ip"?: unknown,"p_session_id"?: string }; Returns: number
                            },
 "admin_end_subscription":
 { Args: { "p_admin_id": string,"p_ip"?: unknown,"p_reason": string,"p_restaurant_id": string }; Returns: undefined
@@ -977,6 +1006,9 @@ isOneToOne: false
                            },
 "admin_staff_target":
 { Args: { "p_admin_id": string,"p_purpose": string,"p_staff_id": string }; Returns: Json
+                           },
+"admin_start_access":
+{ Args: { "p_admin_id": string,"p_ip"?: unknown,"p_owner_last_sign_in_at"?: string,"p_restaurant_id": string,"p_session_id": string }; Returns: string
                            },
 "admin_start_trial":
 { Args: { "p_admin_id": string,"p_days": number,"p_ip"?: unknown,"p_note"?: string,"p_restaurant_id": string }; Returns: string
@@ -1322,6 +1354,9 @@ isOneToOne: false
                            },
 "set_staff_shift":
 { Args: { "p_end"?: string,"p_on_shift"?: boolean,"p_staff_id": string,"p_start"?: string,"p_update_schedule"?: boolean }; Returns: undefined
+                           },
+"staff_session_state":
+{ Args: { "p_session_id": string }; Returns: Json
                            },
 "storage_used_bytes":
 { Args: { "p_restaurant_id": string }; Returns: number

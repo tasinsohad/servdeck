@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({
     throw new Redirect(url)
   },
 }))
+vi.mock('@/lib/admin/access', () => ({ leaveAccount: async () => {} }))
 vi.mock('@/lib/admin/auth', () => ({ requestIp: async () => '203.0.113.5' }))
 vi.mock('@/lib/admin/audit', () => ({
   isLoginBlocked: async () => state.blocked,

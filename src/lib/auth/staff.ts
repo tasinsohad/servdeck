@@ -1,7 +1,10 @@
 import { cache } from 'react'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { isAdminAccessCookie } from '@/lib/supabase/access-cookie'
 import { makeRestaurantSlug } from '@/lib/slug'
 import { signUpSchema } from '@/lib/validation'
 import { isLang, type Lang } from '@/lib/i18n'
@@ -45,7 +48,17 @@ export type CurrentStaff = {
   personalLang: Lang | null
   /** The restaurant default for staff screens. */
   restaurantLang: Lang
+  /** Set when this is a Servdeck owner admin inside the restaurant's account (src/lib/admin/access.ts), not the owner. */
+  adminAccess: AdminAccess | null
 }
+
+export type AdminAccess = { adminEmail: string; expiresAt: string }
+
+const sessionStateSchema = z.object({
+  alive: z.boolean(),
+  adminEmail: z.string().nullable(),
+  accessExpiresAt: z.string().nullable(),
+})
 
 type Client = Awaited<ReturnType<typeof createClient>>
 
@@ -75,13 +88,18 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
   const userId = claims.sub
   const email = typeof claims.email === 'string' ? claims.email : ''
 
-  // Verify the session was not revoked (sign-out / password reset) in parallel with loading the staff row.
-  const [loadedRow, aliveResult] = await Promise.all([
+  // Verify the session was not revoked (sign-out / password reset / ended admin access) while loading the staff row.
+  const [loadedRow, stateResult] = await Promise.all([
     loadStaffRow(supabase, userId),
-    createAdminClient().rpc('admin_session_alive', { p_session_id: sessionId }),
+    createAdminClient().rpc('staff_session_state', { p_session_id: sessionId }),
   ])
-  if (aliveResult.error) throw aliveResult.error
-  if (aliveResult.data !== true) return { staff: null, hasLiveSession: false }
+  if (stateResult.error) throw stateResult.error
+  const session = sessionStateSchema.parse(stateResult.data)
+  if (!session.alive) return { staff: null, hasLiveSession: false }
+  const adminAccess =
+    session.adminEmail && session.accessExpiresAt
+      ? { adminEmail: session.adminEmail, expiresAt: session.accessExpiresAt }
+      : null
 
   let row = loadedRow
 
@@ -146,7 +164,8 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
       restaurantStatus: row.restaurants?.status ?? 'suspended',
       subscriptionEndsOn: row.restaurants?.subscription_ends_on ?? null,
       subscriptionKind: row.restaurants?.subscription_kind ?? null,
-      mustChangePassword: row.must_change_password,
+      // The owner still chooses their own password later; an admin helping them is not asked to.
+      mustChangePassword: row.must_change_password && !adminAccess,
       onShift: row.role === 'waiter' ? shiftState.onShift : row.on_shift,
       shiftSource: shiftState.source,
       shiftStart: row.shift_start ?? null,
@@ -160,6 +179,7 @@ const resolveStaff = cache(async (): Promise<ResolvedStaff> => {
       personalLang,
       restaurantLang,
       lang: effectiveStaffLang(personalLang, restaurantLang),
+      adminAccess,
     },
   }
 })
@@ -180,6 +200,8 @@ export type RequireStaffOptions = {
 export async function requireStaff(roles?: StaffRole[], options: RequireStaffOptions = {}): Promise<CurrentStaff> {
   const { staff, hasLiveSession } = await resolveStaff()
   if (!staff) {
+    // An admin's access to this account ended or expired: back to the admin panel, not to the restaurant's login.
+    if ((await cookies()).getAll().some((cookie) => isAdminAccessCookie(cookie.name))) redirect('/admin/access-ended')
     redirect(hasLiveSession ? '/login?error=no-access' : '/login')
   }
   // A suspended or closed restaurant: nothing in the staff app opens (the database refuses its staff anyway).

@@ -11,7 +11,7 @@ export async function GET() {
   const gate = await checkAdmin()
   // Only a session that really expired is ended; anything else (a restaurant staff member, a valid admin) just goes on.
   if (gate.ok || gate.redirectTo !== '/admin/session-expired') redirect('/admin/login')
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   await supabase.auth.signOut({ scope: 'local' })
   redirect('/admin/login?error=expired')
 }

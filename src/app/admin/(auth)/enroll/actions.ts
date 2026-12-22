@@ -21,7 +21,7 @@ const TOTP_OFF =
 export async function startEnrolment(_prev: EnrolState, _form: FormData): Promise<EnrolState> {
   const session = await getAdminSession()
   if (!session) redirect('/admin/login')
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
   if (listError) return { error: fail('mfa.listFactors', listError) }
   if (factors.totp.length > 0) redirect('/admin/login/verify')
@@ -48,7 +48,7 @@ export async function finishEnrolment(_prev: FinishState, form: FormData): Promi
   if (!factorId) return { error: 'Start the setup again.' }
   const code = totpCodeSchema.safeParse(form.get('code') ?? '')
   if (!code.success) return { error: firstIssue(code.error) }
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   const ip = await requestIp()
   if (await isLoginBlocked(session.email, ip)) {
     await supabase.auth.signOut({ scope: 'local' })

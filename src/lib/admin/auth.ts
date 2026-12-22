@@ -25,7 +25,7 @@ export type AdminSession = {
  * the Auth server). Cached for the request.
  */
 export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   const { data } = await supabase.auth.getClaims()
   const claims = data?.claims
   if (!claims?.sub) return null
@@ -52,7 +52,7 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
 
 /** True when this session's user has a verified authenticator (so an aal2 step exists for them). */
 async function hasVerifiedFactor(): Promise<boolean> {
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
   return data?.nextLevel === 'aal2'
 }

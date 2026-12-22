@@ -11,6 +11,7 @@ vi.mock('next/navigation', () => ({
     throw new Error(`NEXT_REDIRECT ${url}`)
   },
 }))
+vi.mock('@/lib/admin/access', () => ({ leaveAccount: async () => {} }))
 vi.mock('@/lib/settings-server', () => ({
   loadPublicSettings: async () => ({ signupsOpen: state.signupsOpen, banner: null }),
 }))

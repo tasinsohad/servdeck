@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { leaveAccount } from '@/lib/admin/access'
 import { signUpSchema } from '@/lib/validation'
 import { firstIssue, type FormState } from '@/lib/forms'
 import { makeRestaurantSlug } from '@/lib/slug'
@@ -16,7 +17,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (!(await loadPublicSettings()).signupsOpen) return { error: SIGNUPS_PAUSED }
   const { restaurantName, managerName, email, password } = parsed.data
 
-  const supabase = await createClient()
+  const supabase = await createClient('own')
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -43,5 +44,6 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     if (rpcError.message === 'signups_closed') return { error: SIGNUPS_PAUSED }
     return { error: 'Could not create your restaurant. Please try again.' }
   }
+  await leaveAccount() // the staff app prefers an account opened from the admin panel
   redirect('/app')
 }

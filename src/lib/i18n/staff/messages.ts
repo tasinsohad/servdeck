@@ -112,6 +112,8 @@ const BN: Record<string, string> = {
   // Notifications
   'Notifications are on for this phone.': 'এই ফোনে নোটিফিকেশন চালু আছে।',
   'Notifications are off for this phone.': 'এই ফোনে নোটিফিকেশন বন্ধ আছে।',
+  'Only the owner can change this password.': 'এই পাসওয়ার্ড শুধু মালিক বদলাতে পারবেন।',
+  'Notifications can only be turned on by the restaurant.': 'নোটিফিকেশন শুধু রেস্টুরেন্ট থেকেই চালু করা যায়।',
   'This browser sent notification settings Servdeck cannot use.':
     'এই ব্রাউজার এমন নোটিফিকেশন সেটিংস পাঠিয়েছে যা Servdeck ব্যবহার করতে পারছে না।',
   "This phone's notification settings could not be saved. Try again.":

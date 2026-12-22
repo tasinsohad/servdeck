@@ -9,10 +9,17 @@ import { getCurrentStaff, requireStaff } from "@/lib/auth/staff";
 import { changePasswordSchema } from "@/lib/validation";
 import { firstIssue, type FormState } from "@/lib/forms";
 import { fail } from "@/lib/actions";
+import { leaveAccount } from "@/lib/admin/access";
 import { STAFF_LANG_COOKIE } from "@/lib/i18n/staff";
 
 export async function signOut() {
   const supabase = await createClient();
+  // Servdeck's admin inside this account: leave it and go back to the admin panel. The owner stays signed in elsewhere.
+  const current = await getCurrentStaff().catch(() => null);
+  if (current?.adminAccess) {
+    await leaveAccount();
+    redirect(`/admin/restaurants/${current.restaurantId}`);
+  }
   // A waiter who signs out is off shift, so help calls stop going to this phone. Never blocks signing out.
   try {
     const staff = await getCurrentStaff();
@@ -45,6 +52,7 @@ export async function changeOwnPassword(
 ): Promise<FormState> {
   const staff = await getCurrentStaff();
   if (!staff) redirect("/login");
+  if (staff.adminAccess) return { error: "Only the owner can change this password." };
   const parsed = changePasswordSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 

@@ -7,6 +7,7 @@ import { requireStaff } from '@/lib/auth/staff'
 import { loadPublicSettings } from '@/lib/settings-server'
 import { publicImageUrl } from '@/lib/images'
 import { StaffTextProvider } from '@/components/staff-text'
+import { AdminAccessBanner } from '@/components/admin-access-banner'
 import { ActivityTracker } from '@/components/activity-tracker'
 import { loadActiveCalls } from '@/lib/help/load'
 import { createClient } from '@/lib/supabase/server'
@@ -115,15 +116,21 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <PrinterIcon />
           <span className="max-sm:sr-only">{t.bill.printerLink}</span>
         </Link>
-        <form action={signOut}>
-          <button className="btn-secondary">
-            <LogOutIcon />
-            {t.nav.logOut}
-          </button>
-        </form>
+        {!staff.adminAccess && (
+          <form action={signOut}>
+            <button className="btn-secondary">
+              <LogOutIcon />
+              {t.nav.logOut}
+            </button>
+          </form>
+        )}
       </header>
       <main className="px-4 py-6 max-lg:pb-24 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
-        <ActivityTracker restaurantId={staff.restaurantId} actor="staff" />
+        {staff.adminAccess ? (
+          <AdminAccessBanner restaurantName={staff.restaurantName} access={staff.adminAccess} leave={signOut} />
+        ) : (
+          <ActivityTracker restaurantId={staff.restaurantId} actor="staff" />
+        )}
         <NativeAppSetup keepAwake={staff.role === 'kitchen'} />
         {staff.role === 'waiter' && (
           <WaiterCallRinger

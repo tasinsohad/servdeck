@@ -2,11 +2,14 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { parseId } from '@/lib/actions'
 import { GUEST_DEVICE_COOKIE } from '@/lib/orders/guest-device'
+import { ADMIN_ACCESS_COOKIE_OPTIONS, isAdminAccessCookie } from '@/lib/supabase/access-cookie'
 
 const GUEST_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 const REFRESH_LEEWAY_SECONDS = 120
-const AUTH_COOKIE = /^sb-.*-auth-token(?:\.(\d+))?$/
+const AUTH_COOKIE = /^(?:sb-.*-auth-token|sd-admin-access)(?:\.(\d+))?$/
+
+type RequestCookie = { name: string; value: string }
 
 /**
  * Checks whether the Supabase session cookie is still well within its expiry window.
@@ -14,7 +17,7 @@ const AUTH_COOKIE = /^sb-.*-auth-token(?:\.(\d+))?$/
  * and DB session state themselves), so avoiding Auth HTTP calls on fresh tokens cuts every
  * navigation and prefetch by a full round-trip.
  */
-function hasFreshSessionCookie(cookies: { name: string; value: string }[]): boolean {
+function hasFreshSessionCookie(cookies: RequestCookie[]): boolean {
   const chunks: { index: number; value: string }[] = []
   let single: string | null = null
   for (const cookie of cookies) {
@@ -60,28 +63,40 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
+  // Two sign-ins can live side by side: the browser's own, and a client's account an admin opened. Each refreshes alone.
   const cookies = request.cookies.getAll()
-  const hasAuthCookie = cookies.some((cookie) => cookie.name.startsWith('sb-'))
-  if (!hasAuthCookie || hasFreshSessionCookie(cookies)) return NextResponse.next({ request })
+  const own = cookies.filter((cookie) => cookie.name.startsWith('sb-'))
+  const opened = cookies.filter((cookie) => isAdminAccessCookie(cookie.name))
+  const stale = [
+    ...(own.length > 0 && !hasFreshSessionCookie(own) ? [undefined] : []),
+    ...(opened.length > 0 && !hasFreshSessionCookie(opened) ? [ADMIN_ACCESS_COOKIE_OPTIONS] : []),
+  ]
+  if (stale.length === 0) return NextResponse.next({ request })
 
-  let response = NextResponse.next({ request })
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          response = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+  const changed = new Map<string, Parameters<NextResponse['cookies']['set']>>()
+  for (const cookieOptions of stale) {
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      {
+        ...(cookieOptions ? { cookieOptions } : {}),
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll(cookiesToSet) {
+            for (const { name, value, options } of cookiesToSet) {
+              request.cookies.set(name, value)
+              changed.set(name, [name, value, options])
+            }
+          },
         },
       },
-    },
-  )
-  await supabase.auth.getClaims()
+    )
+    await supabase.auth.getClaims()
+  }
+  const response = NextResponse.next({ request })
+  for (const cookie of changed.values()) response.cookies.set(...cookie)
   return response
 }
 

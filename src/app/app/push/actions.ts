@@ -13,7 +13,9 @@ const BAD_SUBSCRIPTION = 'This browser sent notification settings Servdeck canno
 
 /** Stores this browser's push subscription for the signed-in staff member (their own row only). */
 export async function savePushSubscription(subscription: unknown): Promise<FormState> {
-  await requireStaff()
+  const staff = await requireStaff()
+  // The admin's own browser must not start ringing for the owner.
+  if (staff.adminAccess) return { error: 'Notifications can only be turned on by the restaurant.' }
   const parsed = browserSubscriptionSchema.safeParse(subscription)
   if (!parsed.success) return { error: BAD_SUBSCRIPTION }
   const supabase = await createClient()
