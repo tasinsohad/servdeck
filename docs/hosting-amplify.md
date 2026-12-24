@@ -1,0 +1,82 @@
+# Moving Servdeck from Vercel to AWS Amplify
+
+The code runs on both. Nothing changes for restaurants until step 6, and Vercel stays up as the way back.
+AWS facts below are from its Amplify guide as read on 2026-12-24: <https://docs.aws.amazon.com/amplify/latest/userguide/>.
+
+## What is different on Amplify
+
+| | Vercel | Amplify |
+|---|---|---|
+| Longest request | 300 s | 60 s, cannot be raised |
+| Work after a response (`after()`) | runs | nothing keeps the server awake for it |
+| Largest request body | 4.5 MB | 6 MB |
+| `x-forwarded-for` | first entry is the visitor | first entry can be forged by the visitor |
+
+So in this code:
+
+- **AI menu reading** runs in its own AWS Lambda function, `functions/menu-reader` (step 4). Without it, **Import from photo** says it isn't set up; everything else works.
+- **Alerts to staff phones** (`src/lib/after-response.ts`) are sent before the reply on Amplify, waiting 5 seconds at most.
+- **The visitor's address** for the admin login lock and the audit log stays empty until `CLIENT_IP_HOPS` is set (step 5). The lock per email works without it.
+
+## 1. Create the app
+
+1. Sign in to AWS and choose the region closest to the database (Supabase is in **Tokyo**, `ap-northeast-1`). The Amplify guide doesn't say where its console asks for the region, so check the region shown before you create the app.
+2. Open Amplify → **Deploy from GitHub**, allow access to the `servdeck` repository only, and choose it.
+3. Production branch: `main`. Root directory: `./`. The build settings come from `amplify.jsonc`.
+4. Add the variables from step 2 before the first deployment, then **Create and Deploy**.
+
+## 2. Environment variables
+
+Copy the values from Vercel (Project → Settings → Environment Variables). Mark the ones with 🔒 as **Secret**. All variables together may be at most 4 KB. A change takes effect at the next deployment.
+
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_SITE_URL`: the real public address (QR codes and login links are built from it)
+- `SUPABASE_SECRET_KEY` 🔒
+- `STAFF_LOGIN_EMAIL_DOMAIN`: exactly as on Vercel, or staff cannot sign in
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` 🔒, `VAPID_SUBJECT`: exactly as on Vercel, or every phone has to turn notifications on again
+- `CRON_SECRET` 🔒: exactly as on Vercel
+- `ADMIN_REQUIRE_2FA`: `true`
+- `MENU_READER_FUNCTION` (step 4), `CLIENT_IP_HOPS` (step 5)
+
+Leave out `SUPABASE_DB_URL` (only for scripts on your computer) and `SERVDECK_FAKE_AI`.
+
+## 3. Check it on the Amplify address
+
+Use one of your own demo restaurants: the site works on the real database.
+
+- Sign in as staff, open Kitchen and Live tables, place a test order from a table's menu and mark it ready.
+- Turn on notifications on a phone, call for help from a table, and check that the phone rings.
+- Change a dish's price and check that the guest menu shows it at once.
+- Print a bill, upload a dish photo, open `/admin`.
+
+## 4. AI menu reading
+
+Needs the AWS CLI and the SAM CLI on your computer, signed in to the same AWS account.
+
+1. `npm run menu-reader:build`
+2. `cd functions/menu-reader && sam deploy --guided`: use the app's region, and paste the Supabase address and secret key when asked. `samconfig.toml` is not committed.
+3. Set `MENU_READER_FUNCTION` in Amplify to the `FunctionName` it prints.
+4. Amplify → the app → **Settings** → the environment → **Permissions** → **Edit permissions** → **Allow full permissions**. The default setting doesn't let the site start the function. "Full" lets the site's server use most AWS services in the account, so keep this AWS account for Servdeck only.
+5. Redeploy, then import a menu photo.
+
+Deploy the function again (1 and 2) whenever `src/lib/ai` or `src/lib/menu-import` changes: a push to `main` updates only the site.
+
+## 5. The visitor's address
+
+1. Try to sign in at `/admin/login` on the Amplify address with a wrong password.
+2. Amplify → **Logs** → **Runtime** shows `CLIENT_IP_HOPS is not set; x-forwarded-for: …`.
+3. Find your own address in that list (search "what is my IP") and count its place from the end: last is `1`, the one before is `2`.
+4. Set `CLIENT_IP_HOPS` to that number and redeploy. The next admin sign-in shows your address in the audit log.
+
+## 6. Switch over
+
+Do it outside service hours.
+
+- **Same domain:** Amplify → **Domains** → **Add custom domain**, follow the DNS steps (HTTPS is set up for you). Printed QR codes, sign-ins, the home-screen app and notifications keep working.
+- **New address** (for example, from `something.vercel.app` to your own domain): printed QR codes point to the old address, so keep Vercel running and redirecting to the new one, or reprint them. Staff sign in, install the app and turn on notifications again. Also:
+  - set `NEXT_PUBLIC_SITE_URL` and redeploy
+  - Supabase → Authentication → URL Configuration: the Site URL, and `https://<new address>/auth/recovery` in Redirect URLs
+  - `npm run cron:target -- https://<new address>` so unanswered help calls ring again
+  - rebuild the Android and iOS apps with the new server address
+
+Keep the Vercel project for at least two weeks. **To go back**, point the domain at Vercel again: both use the same database.

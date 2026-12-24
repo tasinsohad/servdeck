@@ -15,7 +15,7 @@ import {
 import { orderPushContextSchema, recipientsSchema, type OrderPushContext } from './schemas'
 import { sendLocalized } from './send'
 
-// Who hears about what. Call these from after() so no response waits for a push service.
+// Who hears about what. Call these through runAfterResponse() (src/lib/after-response.ts).
 
 export type HelpCallPush = { restaurantId: string; callId: string; tableLabel: string; type: HelpType }
 

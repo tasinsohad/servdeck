@@ -11,8 +11,8 @@ import { CameraIcon, CheckIcon, InfoIcon, SparklesIcon } from '@/components/icon
 import { PageHeader } from '@/components/page-header'
 import { UploadForm } from './upload-form'
 
-// startMenuImport (called from this page) reads the menu with after(), which runs within this page's time limit:
-// one reader request (timeout 270 s) fits in 300 s.
+// Unless a separate function reads the menu (src/lib/ai/start-import.ts), startMenuImport reads it with after(), which
+// runs within this page's time limit: one reader request (timeout 270 s) fits in 300 s.
 export const maxDuration = 300
 
 export default async function MenuImportPage() {

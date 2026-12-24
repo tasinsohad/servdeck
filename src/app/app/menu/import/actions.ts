@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { after } from 'next/server'
+import { runAfterResponse } from '@/lib/after-response'
 import { fail, parseId } from '@/lib/actions'
 import { MENU_IMPORTS_BUCKET } from '@/lib/admin/storage'
 import { aiMode } from '@/lib/ai/config'
 import { removeStaleImportPhotos } from '@/lib/ai/import-cleanup'
-import { runMenuImport } from '@/lib/ai/run-import'
+import { startImportReader } from '@/lib/ai/start-import'
 import { requireStaff } from '@/lib/auth/staff'
 import { CUSTOMER_MENU_TAG, STAFF_MENU_TAG, invalidateTag } from '@/lib/cache'
 import type { FormState } from '@/lib/forms'
@@ -45,14 +45,14 @@ const IMPORT = '/app/menu/import'
 const IMPORT_PHOTOS_FULL =
   'Too many menu photos are waiting. Add or discard the imports you started, or try again in an hour.'
 
-/** One menu photo per call: Vercel caps a request at 4.5 MB, so the browser sends the photos one by one. */
+/** One menu photo per call: Vercel caps a request at 4.5 MB, Amplify at 6 MB, so the browser sends the photos one by one. */
 export async function uploadImportPhoto(form: FormData): Promise<PhotoUpload> {
   const staff = await requireStaff(['manager'])
   if (!(await aiMode())) return { error: AI_NOT_SET_UP }
   const image = await readImage(form.get('photo'))
   if (!image.ok) return { error: image.error }
   // After the response: photos left behind by earlier imports go (they no longer count toward the cap anyway).
-  after(() => removeStaleImportPhotos(staff.restaurantId))
+  await runAfterResponse(() => removeStaleImportPhotos(staff.restaurantId))
   const supabase = await createClient()
   const uploaded = await uploadImportImage(supabase, MENU_IMPORTS_BUCKET, staff.restaurantId, image)
   if (uploaded.ok) return { path: uploaded.path }
@@ -96,9 +96,8 @@ export async function startMenuImport(paths: string[]): Promise<FormState> {
     if (error.message !== 'import_in_progress') await removeImages(supabase, MENU_IMPORTS_BUCKET, own)
     return { error: importRpcError(error) ?? fail('create menu import', error) }
   }
-  // Runs after the response, within this page's maxDuration (300 s, see ./page.tsx).
-  after(() => runMenuImport(importId))
-  after(() => removeStaleImportPhotos(staff.restaurantId))
+  await startImportReader(importId)
+  await runAfterResponse(() => removeStaleImportPhotos(staff.restaurantId))
   redirect(`${IMPORT}/${importId}`)
 }
 

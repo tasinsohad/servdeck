@@ -1,7 +1,7 @@
 'use server'
 
 import { cookies } from 'next/headers'
-import { after } from 'next/server'
+import { runAfterResponse } from '@/lib/after-response'
 import { fail, parseId, parseQrCode } from '@/lib/actions'
 import { customerMenuSchema } from '@/lib/menu/parse'
 import { buildOrder, rpcLines, type LineProblem } from '@/lib/orders/build'
@@ -114,7 +114,7 @@ export async function placeCounterOrder(
     return { ok: false, error: 'failed' }
   }
   const { orderId, parcelNo, token, status, duplicate } = result.data
-  if (status === 'pending_confirm' && !duplicate) after(() => notifyPendingOrder(orderId))
+  if (status === 'pending_confirm' && !duplicate) await runAfterResponse(() => notifyPendingOrder(orderId))
   return { ok: true, orderId, parcelNo, token }
 }
 

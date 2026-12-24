@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { after } from 'next/server'
+import { runAfterResponse } from '@/lib/after-response'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fail, parseId, parseQrCode } from '@/lib/actions'
@@ -73,7 +73,7 @@ export async function placeOrder(qrCode: string, requestId: string, lines: unkno
     return { ok: false, error: 'failed' }
   }
   const { orderId, status, duplicate } = result.data
-  if (status === 'pending_confirm' && !duplicate) after(() => notifyPendingOrder(orderId))
+  if (status === 'pending_confirm' && !duplicate) await runAfterResponse(() => notifyPendingOrder(orderId))
   return { ok: true, orderId }
 }
 

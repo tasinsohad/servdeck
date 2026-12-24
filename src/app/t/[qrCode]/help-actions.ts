@@ -1,6 +1,6 @@
 'use server'
 
-import { after } from 'next/server'
+import { runAfterResponse } from '@/lib/after-response'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fail, parseQrCode } from '@/lib/actions'
 import { callHelpRpcFailure, type CallHelpResult } from '@/lib/help/errors'
@@ -38,7 +38,7 @@ export async function callHelp(qrCode: unknown, type: unknown): Promise<CallHelp
   }
   const { call, duplicate, restaurantId, tableLabel } = result.data
   if (!duplicate) {
-    after(() => notifyHelpCall({ restaurantId, callId: call.id, tableLabel, type: call.type }))
+    await runAfterResponse(() => notifyHelpCall({ restaurantId, callId: call.id, tableLabel, type: call.type }))
   }
   return { ok: true, call }
 }

@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { after } from 'next/server'
+import { runAfterResponse } from '@/lib/after-response'
 import { requireStaff } from '@/lib/auth/staff'
 import { createClient } from '@/lib/supabase/server'
 import { fail, parseId } from '@/lib/actions'
@@ -60,8 +60,8 @@ export async function markOrderReady(orderId: string, _prev: FormState, _form: F
   if (!id) return { error: ORDER_NOT_FOUND }
   const supabase = await createClient()
   const state = await transition('mark order ready', supabase.rpc('mark_order_ready', { p_order_id: id }))
-  // Sent from here once the RPC succeeded (never from a trigger), after the response has gone out.
-  if (!state.error) after(() => notifyOrderReady(id))
+  // Sent from here once the RPC succeeded (never from a trigger).
+  if (!state.error) await runAfterResponse(() => notifyOrderReady(id))
   return state
 }
 

@@ -1,0 +1,9 @@
+{
+  // AWS Amplify Hosting. Setup and the move from Vercel: docs/hosting-amplify.md
+  "name": "servdeck",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs build",
+    "output_directory": ".amplify"
+  }
+}

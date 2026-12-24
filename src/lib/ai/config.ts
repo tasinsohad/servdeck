@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { canReadMenus } from './menu-reader-function'
 import {
   AI_PROVIDER_INFO,
   AI_PROVIDERS,
@@ -153,6 +154,7 @@ export async function aiConfig(): Promise<AiConfig | null> {
  */
 export async function aiMode(): Promise<AiConfig['mode'] | null> {
   if (fakeRequested()) return 'fake'
+  if (!canReadMenus()) return null
   const ready = await readSettings('ai_import_ready', readySchema)
   if (!ready?.enabled) return null
   const provider = resolved(ready)

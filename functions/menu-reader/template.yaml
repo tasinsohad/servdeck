@@ -1,0 +1,40 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Servdeck menu reader - reads menu photos with AI, started by the site
+
+Parameters:
+  SupabaseUrl:
+    Type: String
+    Description: Same value as NEXT_PUBLIC_SUPABASE_URL
+  SupabaseSecretKey:
+    Type: String
+    NoEcho: true
+    Description: Same value as SUPABASE_SECRET_KEY
+
+Resources:
+  MenuReader:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      # One AI request may take 270 s.
+      Timeout: 300
+      MemorySize: 2048
+      EventInvokeConfig:
+        # The import is claimed on the first run, so a retry could do nothing.
+        MaximumRetryAttempts: 0
+        MaximumEventAgeInSeconds: 300
+      Environment:
+        Variables:
+          NEXT_PUBLIC_SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_SECRET_KEY: !Ref SupabaseSecretKey
+
+Outputs:
+  FunctionName:
+    Description: Set this as MENU_READER_FUNCTION in Amplify
+    Value: !Ref MenuReader
+  FunctionArn:
+    Description: The site's IAM role needs lambda:InvokeFunction on this
+    Value: !GetAtt MenuReader.Arn
