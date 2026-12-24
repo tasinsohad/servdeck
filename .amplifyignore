@@ -1,0 +1,13 @@
+# Never uploaded to AWS Amplify (adds to .gitignore). Settings and secrets live in Amplify, not in files.
+.env*
+samconfig.toml
+
+# Not needed to build the site
+.claude/
+.superpowers/
+brag-output/
+docs/
+test-results/
+playwright-report/
+.next/
+functions/*/dist/
