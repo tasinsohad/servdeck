@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { Logo } from '@/components/logo'
 import { LogOutIcon } from '@/components/icons'
 import { ConfirmSubmit } from '@/components/confirm-submit'
+import { SessionKeeper } from '@/components/session-keeper'
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin/auth'
 import { adminRequires2fa } from '@/lib/admin/config'
 import { ADMIN_ROLE_LABEL } from '@/lib/admin/permissions'
+import { nextRenewal } from '@/lib/supabase/session-expiry'
 import { adminLogOut } from '../(auth)/login/actions'
 import { logOutEverywhere } from './actions'
 import { AdminNav } from './admin-nav'
@@ -64,7 +67,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </button>
         </form>
       </header>
-      <main className="px-4 py-6 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">{children}</main>
+      <main className="px-4 py-6 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
+        <SessionKeeper renewIn={nextRenewal((await cookies()).getAll())} />
+        {children}
+      </main>
     </div>
   )
 }

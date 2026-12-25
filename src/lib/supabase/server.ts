@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { ADMIN_ACCESS_COOKIE_OPTIONS, isAdminAccessCookie } from './access-cookie'
@@ -9,7 +10,8 @@ import type { Database } from './database.types'
  */
 export type SessionChoice = 'current' | 'own' | 'admin-access'
 
-export async function createClient(session: SessionChoice = 'current') {
+/** One client per page load, so a sign-in that ended while the browser was away is renewed once, not by every query. */
+const clientFor = cache(async (session: SessionChoice) => {
   const cookieStore = await cookies()
   const opened =
     session === 'admin-access' ||
@@ -27,10 +29,14 @@ export async function createClient(session: SessionChoice = 'current') {
           try {
             cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
           } catch {
-            // Called from a Server Component: cookies are read-only there; proxy.ts refreshes them.
+            // Called from a Server Component: cookies are read-only there; /auth/renew saves the renewed sign-in.
           }
         },
       },
     },
   )
+})
+
+export async function createClient(session: SessionChoice = 'current') {
+  return clientFor(session)
 }

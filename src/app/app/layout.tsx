@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Logo } from '@/components/logo'
@@ -9,8 +10,10 @@ import { publicImageUrl } from '@/lib/images'
 import { StaffTextProvider } from '@/components/staff-text'
 import { AdminAccessBanner } from '@/components/admin-access-banner'
 import { ActivityTracker } from '@/components/activity-tracker'
+import { SessionKeeper } from '@/components/session-keeper'
 import { loadActiveCalls } from '@/lib/help/load'
 import { createClient } from '@/lib/supabase/server'
+import { nextRenewal } from '@/lib/supabase/session-expiry'
 import { staffText } from '@/lib/i18n/staff'
 import { WaiterCallRinger } from './waiter-call-ringer'
 import { AnnouncementBanner } from './announcement-banner'
@@ -37,11 +40,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     loadPublicSettings(),
   ])
   const t = staffText(staff.lang)
+  const keeper = <SessionKeeper renewIn={nextRenewal((await cookies()).getAll())} />
   if (staff.mustChangePassword) {
     return (
       <StaffTextProvider lang={staff.lang}>
       <main className="mx-auto max-w-sm px-4 py-12">
         <GateRedirect />
+        {keeper}
         <div className="mb-8"><Logo /></div>
         <h1 className="page-title">{t.account.setPasswordTitle}</h1>
         <p className="mb-6 mt-1 text-neutral-600">
@@ -126,6 +131,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         )}
       </header>
       <main className="px-4 py-6 max-lg:pb-24 print:p-0 lg:col-start-2 lg:row-start-2 lg:px-8 lg:py-8">
+        {keeper}
         {staff.adminAccess ? (
           <AdminAccessBanner restaurantName={staff.restaurantName} access={staff.adminAccess} leave={signOut} />
         ) : (
