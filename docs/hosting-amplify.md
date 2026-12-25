@@ -3,6 +3,13 @@
 The code runs on both. Nothing changes for restaurants until step 5, and Vercel stays up as the way back.
 AWS facts below are from its Amplify guide as read on 2026-12-24: <https://docs.aws.amazon.com/amplify/latest/userguide/>.
 
+## Where it runs now (2026-12-25)
+
+- Live site: <https://www.servdeck.xyz>, Amplify app `servdeck`, environment `production`, Sydney. `servdeck.xyz` redirects to it. Test site: environment `preview`. Both use the live database.
+- DNS is at Cloudflare. Keep all six records (CNAME and TXT proofs too: the certificates renew through them), all "DNS only".
+- To deploy: from a clean copy of the committed code, `aws amplifygen3 deploy --env production`. A push to GitHub doesn't update Amplify.
+- Still to do: redirect `servdeck.vercel.app`, `npm run cron:target -- https://www.servdeck.xyz` (repeat help alerts), `CLIENT_IP_HOPS`, Supabase URL settings, a real photo import and signed-in tests.
+
 ## What is different on Amplify
 
 | | Vercel | Amplify |
