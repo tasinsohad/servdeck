@@ -1,7 +1,7 @@
 // Copies the settings the site needs from .env.local to one AWS Amplify environment. Run it yourself:
 //   node scripts/amplify-env.mjs            (preview)
 //   node scripts/amplify-env.mjs --check    (only says which names are ready, sends nothing)
-// Only the names below are sent: never SUPABASE_DB_URL, SERVDECK_FAKE_AI or anything else in the file.
+// Everything the site can use is sent. Left out on purpose: see NOT_FOR_AMPLIFY.
 // Values are never printed. Production values come from Vercel by hand: docs/hosting-amplify.md, step 2.
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -15,6 +15,17 @@ const PLAIN = [
   'VAPID_SUBJECT',
 ]
 const SECRET = ['SUPABASE_SECRET_KEY', 'VAPID_PRIVATE_KEY']
+// Sent when the file has them.
+const OPTIONAL_PLAIN = ['NEXT_PUBLIC_BANGLA']
+const OPTIONAL_SECRET = ['CRON_SECRET', 'ANTHROPIC_API_KEY']
+const NOT_FOR_AMPLIFY = {
+  SUPABASE_DB_URL: 'full database password, only used by scripts on this computer',
+  SERVDECK_FAKE_AI: 'test mode, ignored by the real site',
+  NEXT_PUBLIC_SITE_URL: "this computer's address; the Amplify address is set separately",
+  ADMIN_REQUIRE_2FA: 'always set to true',
+  MENU_READER_FUNCTION: 'comes from the AWS function, once it exists',
+  CLIENT_IP_HOPS: 'measured on Amplify itself',
+}
 const TARGET = ['--app', 'servdeck', '--env', 'preview']
 
 const check = process.argv.includes('--check')
@@ -38,7 +49,13 @@ function set(name, value, secret) {
   console.log(`set    ${name}${secret ? ' (secret)' : ''}`)
 }
 
-for (const name of PLAIN) set(name, env[name], false)
-for (const name of SECRET) set(name, env[name], true)
+const plain = [...PLAIN, ...OPTIONAL_PLAIN.filter((name) => env[name])]
+const secret = [...SECRET, ...OPTIONAL_SECRET.filter((name) => env[name])]
+for (const name of plain) set(name, env[name], false)
+for (const name of secret) set(name, env[name], true)
 set('ADMIN_REQUIRE_2FA', 'true', false)
+for (const name of Object.keys(env)) {
+  if (plain.includes(name) || secret.includes(name)) continue
+  console.log(`left out ${name}: ${NOT_FOR_AMPLIFY[name] ?? (env[name] ? 'the site does not use it' : 'empty')}`)
+}
 console.log(check ? 'Nothing was sent.' : 'Done. The values are used from the next deployment.')
