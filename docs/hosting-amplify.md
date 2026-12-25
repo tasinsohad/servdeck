@@ -27,7 +27,11 @@ Done on 2026-12-25 with the app `servdeck` in Sydney (`ap-southeast-2`). It need
 3. `aws amplifygen3 var set NEXT_PUBLIC_SITE_URL <preview address> --env preview`
 4. `aws amplifygen3 deploy`: `.amplifyignore` and `.gitignore` keep `.env*` and private folders out of the upload.
 
-Measured from Bangladesh on Sydney, servers warm, 12 requests per page: `/terms` 0.7 s to the first byte; `/login`, `/admin/login` and `/t/<unknown code>` about 1.5 s. Compare with the live site before choosing the region.
+Measured from Bangladesh on Sydney, servers warm, 12 requests per page: `/terms` 0.7 s to the first byte; `/login`, `/admin/login` and `/t/<unknown code>` about 1.5 s. The live site, `servdeck.vercel.app` (server in `iad1`, US East), measured the same way: `/login`, `/t/<unknown code>` and `/admin/login` 0.3 s, `/terms` 0.1 s.
+
+About 0.65 s of the difference is the proxy step (`src/proxy.ts`): `/p/<unknown code>`, which skips it, takes 0.7 s on Amplify. Not measured yet: the site in Tokyo, and signed-in staff pages. Fix the speed before switching.
+
+`servdeck.vercel.app` belongs to Vercel and can't be pointed at Amplify, so step 6 is the "New address" case unless the site moves to its own domain first.
 
 ## 1. Create the app
 
