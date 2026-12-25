@@ -17,7 +17,7 @@ vi.mock('@supabase/ssr', () => ({
   }),
 }))
 
-import { proxy, SESSION_FRESH_COOKIE } from '@/proxy'
+import { proxy } from '@/proxy'
 
 const session = (secondsLeft: number) =>
   `base64-${Buffer.from(JSON.stringify({ expires_at: Math.floor(Date.now() / 1000) + secondsLeft })).toString('base64url')}`
@@ -52,32 +52,5 @@ describe('proxy with an admin inside a client’s account', () => {
   it('does nothing for a visitor who is not signed in', async () => {
     await proxy(request({ other: 'x' }))
     expect(state.refreshed).toEqual([])
-  })
-})
-
-describe('the marker that lets pages skip the proxy', () => {
-  const marker = async (cookies: Record<string, string>) =>
-    (await proxy(request(cookies))).cookies.get(SESSION_FRESH_COOKIE)
-
-  it('ends two minutes before the sign-in does', async () => {
-    const cookie = await marker({ 'sb-ref-auth-token': session(3000) })
-    expect(cookie).toMatchObject({ value: '1', httpOnly: true, path: '/' })
-    expect(cookie!.maxAge).toBeGreaterThanOrEqual(2878)
-    expect(cookie!.maxAge).toBeLessThanOrEqual(2880)
-  })
-
-  it('follows the sign-in that runs out first', async () => {
-    for (const [own, opened] of [[3000, 500], [500, 3000]]) {
-      const cookie = await marker({ 'sb-ref-auth-token': session(own), 'sd-admin-access': session(opened) })
-      expect(cookie!.maxAge).toBeLessThanOrEqual(380)
-      expect(cookie!.maxAge).toBeGreaterThanOrEqual(378)
-    }
-  })
-
-  it('is not set while a sign-in needs a refresh, is unreadable, or is missing', async () => {
-    expect(await marker({ 'sb-ref-auth-token': session(100) })).toBeUndefined()
-    expect(await marker({ 'sb-ref-auth-token': session(3000), 'sd-admin-access': session(100) })).toBeUndefined()
-    expect(await marker({ 'sb-ref-auth-token': 'base64-garbage' })).toBeUndefined()
-    expect(await marker({ other: 'x' })).toBeUndefined()
   })
 })

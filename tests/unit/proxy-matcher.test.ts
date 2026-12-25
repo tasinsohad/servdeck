@@ -1,19 +1,19 @@
 import { describe, it, expect } from 'vitest'
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
-import { config, SESSION_FRESH_COOKIE } from '@/proxy'
+import { config } from '@/proxy'
 
-const runs = (url: string, cookies: Record<string, string> = {}) =>
-  unstable_doesMiddlewareMatch({ config, url, cookies, nextConfig: {} })
+const runs = (url: string) => unstable_doesMiddlewareMatch({ config, url, nextConfig: {} })
 
-describe('when the proxy runs', () => {
-  it('runs on signed-in pages only until the sign-in is known to be fresh', () => {
-    for (const url of ['/app', '/app/orders', '/admin', '/admin/restaurants', '/suspended', '/auth/recovery']) {
+describe('where the proxy runs', () => {
+  it('runs on every page that reads a sign-in', () => {
+    for (const url of ['/app', '/app/orders', '/admin', '/admin/login/verify', '/suspended', '/auth/recovery']) {
       expect(runs(url), url).toBe(true)
-      expect(runs(url, { [SESSION_FRESH_COOKIE]: '1' }), url).toBe(false)
     }
   })
 
-  it('never runs on pages that do not read a sign-in', () => {
-    for (const url of ['/', '/login', '/signup', '/terms', '/p/abc', '/t/abc', '/t/abc/table']) expect(runs(url), url).toBe(false)
+  it('never delays guests or the login pages', () => {
+    for (const url of ['/', '/login', '/signup', '/terms', '/p/abc', '/t/abc', '/t/abc/table']) {
+      expect(runs(url), url).toBe(false)
+    }
   })
 })
