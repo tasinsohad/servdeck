@@ -1,8 +1,9 @@
 // Copies the settings the site needs from .env.local to one AWS Amplify environment. Run it yourself:
-//   node scripts/amplify-env.mjs            (preview)
-//   node scripts/amplify-env.mjs --check    (only says which names are ready, sends nothing)
+//   node scripts/amplify-env.mjs                 the test site (preview)
+//   node scripts/amplify-env.mjs --production    the live site
+//   add --check to only see which names are ready; nothing is sent
 // Everything the site can use is sent. Left out on purpose: see NOT_FOR_AMPLIFY.
-// Values are never printed. Production values come from Vercel by hand: docs/hosting-amplify.md, step 2.
+// Values are never printed.
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
@@ -23,10 +24,10 @@ const NOT_FOR_AMPLIFY = {
   SERVDECK_FAKE_AI: 'test mode, ignored by the real site',
   NEXT_PUBLIC_SITE_URL: "this computer's address; the Amplify address is set separately",
   ADMIN_REQUIRE_2FA: 'always set to true',
-  MENU_READER_FUNCTION: 'comes from the AWS function, once it exists',
   CLIENT_IP_HOPS: 'measured on Amplify itself',
 }
-const TARGET = ['--app', 'servdeck', '--env', 'preview']
+const production = process.argv.includes('--production')
+const TARGET = ['--app', 'servdeck', '--env', production ? 'production' : 'preview']
 
 const check = process.argv.includes('--check')
 const env = parseEnv(readFileSync(new URL('../.env.local', import.meta.url), 'utf8'))
@@ -58,4 +59,4 @@ for (const name of Object.keys(env)) {
   if (plain.includes(name) || secret.includes(name)) continue
   console.log(`left out ${name}: ${NOT_FOR_AMPLIFY[name] ?? (env[name] ? 'the site does not use it' : 'empty')}`)
 }
-console.log(check ? 'Nothing was sent.' : 'Done. The values are used from the next deployment.')
+console.log(check ? 'Nothing was sent.' : `Done: ${production ? 'live site' : 'test site'}. The values are used from the next deployment.`)

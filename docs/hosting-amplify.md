@@ -1,22 +1,22 @@
 # Moving Servdeck from Vercel to AWS Amplify
 
-The code runs on both. Nothing changes for restaurants until step 6, and Vercel stays up as the way back.
+The code runs on both. Nothing changes for restaurants until step 5, and Vercel stays up as the way back.
 AWS facts below are from its Amplify guide as read on 2026-12-24: <https://docs.aws.amazon.com/amplify/latest/userguide/>.
 
 ## What is different on Amplify
 
 | | Vercel | Amplify |
 |---|---|---|
-| Longest request | 300 s | 60 s, cannot be raised |
+| Longest request | 300 s | the visitor gets an error after 25 s (measured; AWS says 60 s), but the work behind it goes on: 270 s measured |
 | Work after a response (`after()`) | runs | nothing keeps the server awake for it |
 | Largest request body | 4.5 MB | 6 MB |
 | `x-forwarded-for` | first entry is the visitor | first entry can be forged by the visitor |
 
 So in this code:
 
-- **AI menu reading** runs in its own AWS Lambda function, `functions/menu-reader` (step 4). Without it, **Import from photo** says it isn't set up; everything else works.
+- **AI menu reading** runs in a request the site sends to itself (`src/lib/ai/start-import.ts`). It needs no setup beyond the right `NEXT_PUBLIC_SITE_URL`.
 - **Alerts to staff phones** (`src/lib/after-response.ts`) are sent before the reply on Amplify, waiting 5 seconds at most.
-- **The visitor's address** for the admin login lock and the audit log stays empty until `CLIENT_IP_HOPS` is set (step 5). The lock per email works without it.
+- **The visitor's address** for the admin login lock and the audit log stays empty until `CLIENT_IP_HOPS` is set (step 4). The lock per email works without it.
 
 ## 0. Test on a preview address, from this Mac
 
@@ -40,7 +40,7 @@ About 0.65 s of the difference was the proxy step (`src/proxy.ts`), which Amplif
 
 `/app`, `/admin`, `/suspended` and `/auth` still go through the proxy, because it is the only place that can save a renewed sign-in while a page opens. Matcher conditions on cookies (`missing` and `has`) don't skip it on Amplify. Not measured yet: the site in Tokyo, and signed-in staff pages.
 
-`servdeck.vercel.app` belongs to Vercel and can't be pointed at Amplify, so step 6 is the "New address" case unless the site moves to its own domain first.
+`servdeck.vercel.app` belongs to Vercel and can't be pointed at Amplify, so step 5 is the "New address" case unless the site moves to its own domain first.
 
 ## 1. Create the app
 
@@ -51,16 +51,16 @@ About 0.65 s of the difference was the proxy step (`src/proxy.ts`), which Amplif
 
 ## 2. Environment variables
 
-Copy the values from Vercel (Project → Settings → Environment Variables). Mark the ones with 🔒 as **Secret**. All variables together may be at most 4 KB. A change takes effect at the next deployment.
+From this Mac: `node scripts/amplify-env.mjs --production` sends them from `.env.local`. By hand: copy them from Vercel (Project → Settings → Environment Variables). Mark the ones with 🔒 as **Secret**. All variables together may be at most 4 KB. A change takes effect at the next deployment.
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `NEXT_PUBLIC_SITE_URL`: the real public address (QR codes and login links are built from it)
 - `SUPABASE_SECRET_KEY` 🔒
 - `STAFF_LOGIN_EMAIL_DOMAIN`: exactly as on Vercel, or staff cannot sign in
-- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` 🔒, `VAPID_SUBJECT`: exactly as on Vercel, or every phone has to turn notifications on again
-- `CRON_SECRET` 🔒: exactly as on Vercel
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` 🔒, `VAPID_SUBJECT`: as on Vercel if the web address stays the same, or every phone has to turn notifications on again
+- `CRON_SECRET` 🔒: the same value `npm run cron:target` uses
 - `ADMIN_REQUIRE_2FA`: `true`
-- `MENU_READER_FUNCTION` (step 4), `CLIENT_IP_HOPS` (step 5)
+- `CLIENT_IP_HOPS` (step 4)
 
 Leave out `SUPABASE_DB_URL` (only for scripts on your computer) and `SERVDECK_FAKE_AI`.
 
@@ -73,26 +73,14 @@ Use one of your own demo restaurants: the site works on the real database.
 - Change a dish's price and check that the guest menu shows it at once.
 - Print a bill, upload a dish photo, open `/admin`.
 
-## 4. AI menu reading
-
-Needs the AWS CLI and the SAM CLI on your computer, signed in to the same AWS account.
-
-1. `npm run menu-reader:build`
-2. `cd functions/menu-reader && sam deploy --guided`: use the app's region, and paste the Supabase address and secret key when asked. `samconfig.toml` is not committed.
-3. Set `MENU_READER_FUNCTION` in Amplify to the `FunctionName` it prints.
-4. Amplify → the app → **Settings** → the environment → **Permissions** → **Edit permissions** → **Allow full permissions**. The default setting doesn't let the site start the function. "Full" lets the site's server use most AWS services in the account, so keep this AWS account for Servdeck only.
-5. Redeploy, then import a menu photo.
-
-Deploy the function again (1 and 2) whenever `src/lib/ai` or `src/lib/menu-import` changes: a push to `main` updates only the site.
-
-## 5. The visitor's address
+## 4. The visitor's address
 
 1. Try to sign in at `/admin/login` on the Amplify address with a wrong password.
 2. Amplify → **Logs** → **Runtime** shows `CLIENT_IP_HOPS is not set; x-forwarded-for: …`.
 3. Find your own address in that list (search "what is my IP") and count its place from the end: last is `1`, the one before is `2`.
 4. Set `CLIENT_IP_HOPS` to that number and redeploy. The next admin sign-in shows your address in the audit log.
 
-## 6. Switch over
+## 5. Switch over
 
 Do it outside service hours.
 

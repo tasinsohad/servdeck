@@ -18,12 +18,10 @@
     "cap:sync": "npx cap sync",
     "android:open": "npx cap open android",
     "android:apk": "npx cap sync android && cd android && ./gradlew assembleDebug",
-    "ios:open": "npx cap open ios",
-    "menu-reader:build": "node functions/menu-reader/build.mjs"
+    "ios:open": "npx cap open ios"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",
-    "@aws-sdk/client-lambda": "^3.1197.0",
     "@capacitor-community/keep-awake": "^8.0.1",
     "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
@@ -55,7 +53,6 @@
     "@types/react-dom": "^19",
     "@types/web-bluetooth": "0.0.22",
     "@types/web-push": "3.6.4",
-    "esbuild": "0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "pg": "^8.23.1",

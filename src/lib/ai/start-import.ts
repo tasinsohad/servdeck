@@ -1,8 +1,13 @@
 import 'server-only'
 import { after } from 'next/server'
-import { menuReaderFunction } from './menu-reader-function'
+import { onAmplify } from '@/lib/host'
+import { siteUrl } from '@/lib/site'
+import { importReadToken } from './import-read-token'
 import { runMenuImport } from './run-import'
 import type { MenuReader } from './types'
+
+/** How long the site waits before it hangs up on its own reading request. */
+export const HAND_OVER_MS = 3_000
 
 /** Stores the import as `busy` ("try again", not counted) and removes its photos. */
 const UNREACHABLE: MenuReader = {
@@ -13,28 +18,29 @@ const UNREACHABLE: MenuReader = {
 }
 
 /**
- * Starts reading an import's photos and returns without waiting for the result. With MENU_READER_FUNCTION set, the
- * AWS function functions/menu-reader does it (Amplify stops a request after 60 s; reading can take 270 s). Otherwise
- * it runs here after the response, within the import page's maxDuration.
+ * Starts reading an import's photos and returns without waiting for the result. Usually that runs after the response,
+ * within the import page's maxDuration. AWS Amplify can freeze such work once the response is out, but finishes a
+ * request whose caller has gone (270 s, measured 2026-12-25): there the site sends itself a request and hangs up.
  */
 export async function startImportReader(importId: string): Promise<void> {
-  const name = menuReaderFunction()
-  if (!name) {
+  if (!onAmplify()) {
     after(() => runMenuImport(importId))
     return
   }
   try {
-    const { InvokeCommand, LambdaClient } = await import('@aws-sdk/client-lambda')
-    // Event: AWS queues the call and answers at once.
-    await new LambdaClient({}).send(
-      new InvokeCommand({
-        FunctionName: name,
-        InvocationType: 'Event',
-        Payload: new TextEncoder().encode(JSON.stringify({ importId })),
-      }),
-    )
+    const response = await fetch(new URL('/api/menu-import/read', siteUrl()), {
+      method: 'POST',
+      headers: { authorization: `Bearer ${importReadToken(importId)}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ importId }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(HAND_OVER_MS),
+    })
+    if (response.ok) return
+    console.error('menu import request refused', response.status)
   } catch (error) {
-    console.error('menu reader function could not be started', error instanceof Error ? error.name : typeof error)
-    await runMenuImport(importId, UNREACHABLE)
+    if (error instanceof Error && error.name === 'TimeoutError') return // still reading, as planned
+    console.error('menu import request failed', error instanceof Error ? error.name : typeof error)
   }
+  // Does nothing if the request did claim the import after all.
+  await runMenuImport(importId, UNREACHABLE)
 }

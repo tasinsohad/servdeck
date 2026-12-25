@@ -38,9 +38,6 @@ yarn-error.log*
 
 # aws amplify
 .amplify/
-/functions/*/dist/
-.aws-sam/
-samconfig.toml
 
 # typescript
 *.tsbuildinfo
