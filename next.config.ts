@@ -37,6 +37,18 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4.5mb",
     },
   },
+  async redirects() {
+    return [
+      {
+        // The first address, on Vercel: old links and QR codes open the live site. Temporary, so no browser remembers it
+        // and going back to Vercel stays possible.
+        source: "/:path*",
+        has: [{ type: "host", value: "servdeck\\.vercel\\.app" }],
+        destination: "https://www.servdeck.xyz/:path*",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {
