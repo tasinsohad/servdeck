@@ -8,7 +8,8 @@ AWS facts below are from its Amplify guide as read on 2026-12-24: <https://docs.
 - Live site: <https://www.servdeck.xyz>, Amplify app `servdeck`, environment `production`, Sydney. `servdeck.xyz` redirects to it. Test site: environment `preview`. Both use the live database.
 - DNS is at Cloudflare. Keep all six records (CNAME and TXT proofs too: the certificates renew through them), all "DNS only".
 - To deploy: from a clean copy of the committed code, `aws amplifygen3 deploy --env production`. A push to GitHub doesn't update Amplify.
-- Still to do: redirect `servdeck.vercel.app`, `npm run cron:target -- https://www.servdeck.xyz` (repeat help alerts), `CLIENT_IP_HOPS`, Supabase URL settings, a real photo import and signed-in tests.
+- `servdeck.vercel.app` redirects here (`next.config.ts`, temporary 307, needs the Vercel project to stay).
+- Still to do: `npm run cron:target -- https://www.servdeck.xyz` (repeat help alerts), `CLIENT_IP_HOPS`, Supabase URL settings, a real photo import and signed-in tests.
 
 ## What is different on Amplify
 
@@ -45,7 +46,16 @@ About 0.65 s of the difference was the proxy step (`src/proxy.ts`), which Amplif
 | `/login` | 1.8 | 0.9 | 0.3 |
 | `/admin/login` | 1.4 | 1.4 | 0.3 |
 
-`/app`, `/admin`, `/suspended` and `/auth` still go through the proxy, because it is the only place that can save a renewed sign-in while a page opens. Matcher conditions on cookies (`missing` and `has`) don't skip it on Amplify. Not measured yet: the site in Tokyo, and signed-in staff pages.
+Later the same day the proxy was removed. The open page now renews its sign-in through `/auth/renew` (`src/components/session-keeper.tsx`), five minutes before it ends or when a phone wakes up. A page opened with an ended sign-in still works: the server renews it in memory, and the page saves it. Measured one after the other, seconds to the first byte:
+
+| Page | With the proxy | Without |
+|---|---|---|
+| `/admin/login` | 1.4 | 0.7 |
+| `/app` and `/admin`, not signed in | 1.35 | 0.7 |
+
+What is left is mostly distance: about one request in five answers in 0.25 s, the others about 0.45 s later, plain files included. That fits a new connection from CloudFront (Mumbai or Singapore) to Sydney. Not measured yet: the site in Tokyo, and signed-in staff pages.
+
+`src/proxy.ts` must not come back without measuring: Amplify runs it as a second server in front of every page it matches.
 
 `servdeck.vercel.app` belongs to Vercel and can't be pointed at Amplify, so step 5 is the "New address" case unless the site moves to its own domain first.
 
