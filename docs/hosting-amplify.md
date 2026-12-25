@@ -18,6 +18,17 @@ So in this code:
 - **Alerts to staff phones** (`src/lib/after-response.ts`) are sent before the reply on Amplify, waiting 5 seconds at most.
 - **The visitor's address** for the admin login lock and the audit log stays empty until `CLIENT_IP_HOPS` is set (step 5). The lock per email works without it.
 
+## 0. Test on a preview address, from this Mac
+
+Done on 2026-12-25 with the app `servdeck` in Sydney (`ap-southeast-2`). It needs no push to GitHub and doesn't touch Vercel. The preview uses the live database.
+
+1. `aws login --region ap-southeast-2`: an account made with AWS's new sign-up is fixed to one region, chosen from the country (Bangladesh and the Philippines: see AWS's [list](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html)). Tokyo, next to the database, needs AWS's "advanced" sign-up.
+2. `node scripts/amplify-env.mjs`: sends the settings from `.env.local` to the preview, without showing them.
+3. `aws amplifygen3 var set NEXT_PUBLIC_SITE_URL <preview address> --env preview`
+4. `aws amplifygen3 deploy`: `.amplifyignore` and `.gitignore` keep `.env*` and private folders out of the upload.
+
+Measured from Bangladesh on Sydney, servers warm, 12 requests per page: `/terms` 0.7 s to the first byte; `/login`, `/admin/login` and `/t/<unknown code>` about 1.5 s. Compare with the live site before choosing the region.
+
 ## 1. Create the app
 
 1. Sign in to AWS and choose the region closest to the database (Supabase is in **Tokyo**, `ap-northeast-1`). The Amplify guide doesn't say where its console asks for the region, so check the region shown before you create the app.
