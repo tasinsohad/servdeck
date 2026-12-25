@@ -3,7 +3,9 @@ import { ActivityTracker } from '@/components/activity-tracker'
 import { Notice } from '@/components/notice'
 import { dictionaries } from '@/lib/i18n'
 import { getLang } from '@/lib/i18n-server'
+import { readGuestDeviceId } from '@/lib/orders/guest-device'
 import { CustomerHeader } from './customer-header'
+import { GuestDevice } from './guest-device'
 import { CustomerLangProvider, CustomerMain } from './lang-context'
 import { MenuView } from './menu-view'
 import { MenuHelp } from './menu-help'
@@ -20,7 +22,11 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
   const { qrCode } = await params
   const lang = await getLang()
   const t = dictionaries[lang]
-  const [loaded, snapshot] = await Promise.all([loadCustomerMenu(qrCode, lang), loadTab(qrCode)])
+  const [loaded, snapshot, deviceId] = await Promise.all([
+    loadCustomerMenu(qrCode, lang),
+    loadTab(qrCode),
+    readGuestDeviceId(),
+  ])
   if (loaded.kind === 'notice') return <Notice title={loaded.title} body={loaded.body} lang={lang} />
 
   const { menu } = loaded
@@ -35,6 +41,7 @@ export default async function CustomerTablePage({ params }: { params: Promise<{ 
   return (
     <CustomerLangProvider initialLang={lang}>
       <CustomerMain fallbackLang={lang} className="mx-auto min-h-dvh max-w-lg bg-paper pb-40">
+        {!deviceId && <GuestDevice qrCode={qrCode} />}
         <ActivityTracker
           restaurantId={menu.restaurant.id}
           actor="guest"

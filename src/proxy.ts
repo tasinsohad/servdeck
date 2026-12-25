@@ -1,17 +1,13 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { parseId } from '@/lib/actions'
-import { GUEST_DEVICE_COOKIE } from '@/lib/orders/guest-device'
 import { ADMIN_ACCESS_COOKIE_OPTIONS, isAdminAccessCookie } from '@/lib/supabase/access-cookie'
-
-const GUEST_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 const REFRESH_LEEWAY_SECONDS = 120
 
 /**
  * Set once every sign-in in this browser is known to be fresh, and gone before the first of them needs a refresh.
  * While it is there the matcher below skips the proxy: on AWS Amplify the proxy is a second server in front of every
- * page (about 0.65 s). It says nothing about who is signed in: pages check that themselves. A later sign-in is safe
+ * page (about 0.65 s), and there it runs even with the marker (measured 2026-12-25). It says nothing about who is signed in: pages check that themselves. A later sign-in is safe
  * too, because its token always outlives a marker made from an older one.
  */
 export const SESSION_FRESH_COOKIE = 'servdeck_session_fresh'
@@ -56,22 +52,6 @@ function secondsUntilRefresh(cookies: RequestCookie[]): number {
 }
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith('/t/')) {
-    const existing = parseId(request.cookies.get(GUEST_DEVICE_COOKIE)?.value)
-    if (existing) return NextResponse.next({ request })
-    const created = crypto.randomUUID()
-    request.cookies.set(GUEST_DEVICE_COOKIE, created)
-    const response = NextResponse.next({ request })
-    response.cookies.set(GUEST_DEVICE_COOKIE, created, {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: GUEST_COOKIE_MAX_AGE,
-      secure: process.env.NODE_ENV === 'production',
-    })
-    return response
-  }
-
   // Two sign-ins can live side by side: the browser's own, and a client's account an admin opened. Each refreshes alone.
   const cookies = request.cookies.getAll()
   const own = cookies.filter((cookie) => cookie.name.startsWith('sb-'))
@@ -124,12 +104,11 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
-// Next.js reads this at build time, so the cookie names are written out here; tests/unit/proxy-matcher.test.ts keeps
-// them equal to the constants. /login and /signup are left out: only their server actions touch the sign-in, and
-// those can write cookies themselves.
+// Next.js reads this at build time, so the cookie name is written out here; tests/unit/proxy-matcher.test.ts keeps it
+// equal to the constant. Guest pages (/t), /login and /signup are left out: only their server actions touch the guest
+// id or the sign-in, and those can write cookies themselves.
 export const config = {
   matcher: [
-    { source: '/t/:path*', missing: [{ type: 'cookie', key: 'servdeck_guest_device' }] },
     { source: '/app/:path*', missing: [{ type: 'cookie', key: 'servdeck_session_fresh' }] },
     { source: '/suspended', missing: [{ type: 'cookie', key: 'servdeck_session_fresh' }] },
     { source: '/admin/:path*', missing: [{ type: 'cookie', key: 'servdeck_session_fresh' }] },

@@ -100,6 +100,21 @@ async function existingOrderId(qrCode: string, requestId: string): Promise<strin
   return result.data.duplicate ? result.data.orderId : null
 }
 
+/**
+ * A guest's first visit: gives the browser its anonymous id and joins it to the table's open tab, if any. Sent by the
+ * page once it is shown (guest-device.tsx). Until then the guest is treated like a phone never seen before, which is
+ * what they are; ordering, help and unlocking make the id themselves when it is still missing.
+ */
+export async function joinTable(qrCode: string): Promise<void> {
+  const code = parseQrCode(qrCode)
+  if (!code || !(await ensureGuestDeviceId())) return
+  try {
+    await loadTab(code)
+  } catch (error) {
+    fail('join table', error instanceof Error ? error : { message: String(error) })
+  }
+}
+
 /** The customer's tab, polled by My table and the Help button. Says whether the code stopped working or the read failed. */
 export async function fetchTab(qrCode: string): Promise<FetchTabResult> {
   const code = parseQrCode(qrCode)

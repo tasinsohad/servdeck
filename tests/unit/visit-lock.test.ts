@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   setCookies: [] as { name: string; value: string }[],
   rpcCalls: [] as { fn: string; args: Record<string, unknown> }[],
   adminData: null as unknown,
+  tab: null as unknown,
   adminError: null as { code?: string; message: string } | null,
 }))
 
@@ -42,6 +43,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     rpc: async (fn: string) => {
       if (fn === 'get_menu_by_qr') return { data: structuredClone(menu), error: null }
+      if (fn === 'get_tab_by_qr') return { data: structuredClone(state.tab), error: null }
       return { data: null, error: null }
     },
   }),
@@ -56,7 +58,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-import { placeOrder, unlockTableWithQr } from '@/app/t/[qrCode]/order-actions'
+import { joinTable, placeOrder, unlockTableWithQr } from '@/app/t/[qrCode]/order-actions'
 import { callHelp } from '@/app/t/[qrCode]/help-actions'
 
 beforeEach(() => {
@@ -64,6 +66,7 @@ beforeEach(() => {
   state.setCookies = []
   state.rpcCalls = []
   state.adminData = null
+  state.tab = null
   state.adminError = null
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -111,5 +114,35 @@ describe('table visit lock and QR unlock actions', () => {
       ok: false,
       error: 'inactive',
     })
+  })
+})
+
+describe('joinTable, a guest’s first visit', () => {
+  const now = '2026-12-10T12:00:00.000Z'
+  const openTab = { now, lock: null, tab: { id: DEVICE, openedAt: now, orders: [], calls: [] } }
+
+  it('gives the browser an id and joins it to the open tab', async () => {
+    state.cookieValue = undefined
+    state.tab = openTab
+    await joinTable(CODE)
+    expect(state.setCookies).toHaveLength(1)
+    expect(state.rpcCalls).toEqual([
+      { fn: 'attach_device_to_tab', args: { p_code: CODE, p_device_id: state.setCookies[0].value } },
+    ])
+  })
+
+  it('only gives an id when no tab is open, and keeps an id the browser already has', async () => {
+    state.cookieValue = undefined
+    state.tab = { now, lock: null, tab: null }
+    await joinTable(CODE)
+    await joinTable(CODE)
+    expect(state.setCookies).toHaveLength(1)
+    expect(state.rpcCalls).toEqual([])
+  })
+
+  it('does nothing for something that cannot be a table code', async () => {
+    state.cookieValue = undefined
+    await joinTable('x'.repeat(65))
+    expect(state.setCookies).toEqual([])
   })
 })
