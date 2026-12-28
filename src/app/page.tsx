@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Logo } from '@/components/logo'
+import { AppDownload } from '@/components/app-download'
 import { MobileEntryRedirect } from '@/components/mobile-entry-redirect'
 import { BellIcon, FlameIcon, QrIcon } from '@/components/icons'
 
@@ -42,9 +43,10 @@ export default function Home() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/signup" className="btn">Create your restaurant</Link>
             <Link href="/login" className="btn-secondary min-h-10 px-4">Log in</Link>
+            <a href="#app" className="btn-secondary min-h-10 px-4">Get the app</a>
           </div>
         </section>
-        <section aria-label="Features" className="grid gap-4 pb-20 sm:grid-cols-3">
+        <section aria-label="Features" className="grid gap-4 pb-4 sm:grid-cols-3">
           {FEATURES.map(({ Icon, title, body }) => (
             <article key={title} className="card p-6">
               <span className="grid h-10 w-10 place-items-center rounded-lg bg-mist text-ink">
@@ -55,6 +57,7 @@ export default function Home() {
             </article>
           ))}
         </section>
+        <AppDownload lang="en" className="mb-20" />
       </main>
       <footer className="border-t border-line py-6 text-center text-xs text-neutral-600">
         <Link href="/terms" className="font-medium text-brand underline-offset-4 hover:underline">

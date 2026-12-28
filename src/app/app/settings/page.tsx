@@ -4,6 +4,7 @@ import { staffText } from '@/lib/i18n/staff'
 import { requireStaff } from '@/lib/auth/staff'
 import { isLang } from '@/lib/i18n'
 import { publicImageUrl } from '@/lib/images'
+import { AppDownload } from '@/components/app-download'
 import { PageHeader } from '@/components/page-header'
 import { SettingsForm } from './settings-form'
 import { ShiftSettingsForm } from './shift-settings-form'
@@ -109,6 +110,7 @@ export default async function SettingsPage() {
           />
         </div>
       </section>
+      <AppDownload lang={staff.lang} />
       <section aria-labelledby="subscription-heading" className="card">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div>

@@ -7,6 +7,7 @@ import { kitchen } from './kitchen'
 import { live } from './live'
 import { importScreens } from './import'
 import { menu } from './menu'
+import { mobileApp } from './mobileApp'
 import { nav } from './nav'
 import { orders } from './orders'
 import { overview } from './overview'
@@ -22,6 +23,7 @@ import { tickets } from './tickets'
 export const staffBn: StaffText = {
   common,
   nav,
+  mobileApp,
   account,
   auth,
   bill,

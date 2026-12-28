@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AppDownload } from '@/components/app-download'
 import { CheckIcon } from '@/components/icons'
 import { requireStaff } from '@/lib/auth/staff'
 import { staffText } from '@/lib/i18n/staff'
@@ -13,26 +14,32 @@ export default async function StaffHome() {
 
   if (staff.role === 'kitchen') {
     return (
-      <section className="card max-w-lg space-y-3 p-4 sm:p-6">
-        <h1 className="page-title">{t.overview.homeWelcome(staff.name)}</h1>
-        <p className="text-neutral-600">{t.overview.homeKitchenText}</p>
-        <Link href="/app/kitchen" prefetch={true} className="btn">
-          {t.overview.homeOpenKitchen}
-        </Link>
-      </section>
+      <div className="max-w-lg space-y-6">
+        <section className="card space-y-3 p-4 sm:p-6">
+          <h1 className="page-title">{t.overview.homeWelcome(staff.name)}</h1>
+          <p className="text-neutral-600">{t.overview.homeKitchenText}</p>
+          <Link href="/app/kitchen" prefetch={true} className="btn">
+            {t.overview.homeOpenKitchen}
+          </Link>
+        </section>
+        <AppDownload lang={staff.lang} />
+      </div>
     )
   }
   if (staff.role === 'waiter') {
     return (
-      <section className="card max-w-lg space-y-3 p-4 sm:p-6">
-        <h1 className="page-title">{t.overview.homeWelcome(staff.name)}</h1>
-        <p className="text-neutral-600">
-          {t.overview.homeWaiterBefore} <strong>{t.overview.homeOnShift}</strong> {t.overview.homeWaiterAfter}
-        </p>
-        <Link href="/app/live" prefetch={true} className="btn">
-          {t.overview.homeOpenLive}
-        </Link>
-      </section>
+      <div className="max-w-lg space-y-6">
+        <section className="card space-y-3 p-4 sm:p-6">
+          <h1 className="page-title">{t.overview.homeWelcome(staff.name)}</h1>
+          <p className="text-neutral-600">
+            {t.overview.homeWaiterBefore} <strong>{t.overview.homeOnShift}</strong> {t.overview.homeWaiterAfter}
+          </p>
+          <Link href="/app/live" prefetch={true} className="btn">
+            {t.overview.homeOpenLive}
+          </Link>
+        </section>
+        <AppDownload lang={staff.lang} />
+      </div>
     )
   }
 

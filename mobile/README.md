@@ -24,6 +24,15 @@ Or open the project in Android Studio:
 npm run android:open
 ```
 
+## Releasing a new version for download
+The website's **Download for Android** button serves `public/downloads/servdeck.apk`.
+
+1. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
+2. `npm run android:release` builds the signed app and puts it there.
+3. Commit it and deploy the site. Phones don't update by themselves: people download and install the new version over the old one.
+
+Signing needs `android/servdeck-release.jks` and `android/keystore.properties`, which are never committed. **Keep a backup of both:** without them, a new version can't be installed over the old one.
+
 ## Building on GitHub Actions (cloud APK without local Android Studio)
 If you want GitHub Actions to build `app-debug.apk` automatically, copy `mobile/ci/build-android.yml` to `.github/workflows/build-android.yml` and push using a GitHub token that includes the `workflow` scope (or add it via GitHub's web UI).
 

@@ -52,6 +52,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Android offers to install the app only for this type. Same address for every version, so always check for a newer one.
+        source: "/downloads/servdeck.apk",
+        headers: [
+          { key: "Content-Type", value: "application/vnd.android.package-archive" },
+          { key: "Content-Disposition", value: 'attachment; filename="Servdeck.apk"' },
+          { key: "Cache-Control", value: "no-cache" },
+        ],
+      },
+      {
         // The service worker must never be served from a cache, or phones keep running an old one.
         source: "/sw.js",
         headers: [
