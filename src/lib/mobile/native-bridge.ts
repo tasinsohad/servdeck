@@ -15,13 +15,11 @@ export interface ServdeckRingerNativePlugin {
   stopRing(): Promise<void>
   syncSilencedKeys(options: { keys: string[] }): Promise<void>
   getHandledCallIds(): Promise<{ ids: string[] }>
-  startShiftService(options: { label?: string; serverUrl?: string }): Promise<{ started: boolean; reason?: string }>
+  startShiftService(options: { label?: string }): Promise<{ started: boolean; reason?: string }>
   stopShiftService(): Promise<void>
   getMobileReadiness(): Promise<{ batteryUnrestricted: boolean; fullScreenCallAllowed: boolean }>
   requestUnrestrictedBattery(options?: { onlyOnce?: boolean }): Promise<{ ignoring: boolean }>
   requestFullScreenCallPermission(): Promise<{ allowed: boolean }>
-  setServerUrl(options: { url: string }): Promise<void>
-  getServerConfig(): Promise<{ serverUrl: string; savedServerUrl: string; isNative: boolean }>
 }
 
 const HELP_CALL_CHANNEL_ID = 'servdeck_help_calls'
@@ -103,16 +101,13 @@ export async function getNativeHandledCallIds(): Promise<string[]> {
 
 export async function syncWaiterShiftService(
   enabled: boolean,
-  options: { label?: string; serverUrl?: string } = {},
+  options: { label?: string } = {},
 ): Promise<void> {
   const plugin = getRingerPlugin()
   if (!plugin) return
   try {
     if (enabled) {
-      await plugin.startShiftService({
-        label: options.label,
-        serverUrl: options.serverUrl,
-      })
+      await plugin.startShiftService({ label: options.label })
     } else {
       await plugin.stopShiftService()
     }

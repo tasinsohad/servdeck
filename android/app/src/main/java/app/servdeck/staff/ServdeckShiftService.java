@@ -35,7 +35,9 @@ import org.json.JSONObject;
 /**
  * Keeps waiter call monitoring alive natively in the background — even if the user swipes the app
  * out of Android Recents or locks the phone — using stopWithTask=false, AlarmManager recovery,
- * Doze heartbeat alarms, and authenticated HTTP polling every few seconds.
+ * Doze heartbeat alarms, and a check every few seconds. Most checks ask the database directly (get_active_help_calls,
+ * with the waiter's own sign-in); the site is asked every few minutes and when there is a new call, because its host
+ * counts every request.
  */
 public class ServdeckShiftService extends Service {
 
@@ -43,6 +45,10 @@ public class ServdeckShiftService extends Service {
     private static final int NOTIFICATION_ID = 4101;
     private static final long POLL_INTERVAL_SECONDS = 4L;
     private static final long DOZE_HEARTBEAT_MS = 30_000L;
+    private static final long SITE_CHECK_ON_SHIFT_MS = 5 * 60_000L;
+    private static final long SITE_CHECK_OFF_SHIFT_MS = 60_000L;
+    /** A single refused check can be a sign-in being renewed at that moment. */
+    private static final int REFUSALS_UNTIL_STOP = 3;
     private static final int REQ_RESTART_ALARM = 4201;
     private static final int REQ_HEARTBEAT_ALARM = 4202;
 
@@ -52,14 +58,16 @@ public class ServdeckShiftService extends Service {
     public static final String ACTION_SILENCE_CALL = "app.servdeck.staff.ACTION_SILENCE_CALL";
 
     public static final String EXTRA_LABEL = "shift_label";
-    public static final String EXTRA_SERVER_URL = "server_url";
     public static final String EXTRA_CALL_ID = "call_id";
     public static final String EXTRA_CALL_KEY = "call_key";
 
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
     private ScheduledExecutorService poller;
-    private volatile String serverUrl;
+    private int refusals;
+    /** How to ask the database directly (from the site's last answer), or null when off shift. */
+    private volatile JSONObject direct;
+    private volatile long nextSiteCheckAt;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -90,13 +98,8 @@ public class ServdeckShiftService extends Service {
             return START_STICKY;
         }
 
-        String passedUrl = intent != null ? intent.getStringExtra(EXTRA_SERVER_URL) : null;
-        if (passedUrl != null && !passedUrl.trim().isEmpty()) {
-            serverUrl = passedUrl.trim().replaceAll("/+$", "");
-            ServdeckPrefs.saveActiveServerUrl(this, serverUrl);
-        } else {
-            serverUrl = ServdeckPrefs.resolveAnyServerUrl(this);
-        }
+        // The app was opened, or the waiter went on or off shift: ask the site again at the next check.
+        if (!ACTION_CHECK_ONCE.equals(action)) nextSiteCheckAt = 0L;
 
         String label = intent != null ? intent.getStringExtra(EXTRA_LABEL) : null;
         if (label == null || label.trim().isEmpty()) {
@@ -219,8 +222,9 @@ public class ServdeckShiftService extends Service {
             .setContentIntent(pendingIntent)
             .build();
 
+        // Not "dataSync": Android 15 stops those after 6 hours a day and refuses to start them after a reboot.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
@@ -255,7 +259,9 @@ public class ServdeckShiftService extends Service {
             return;
         }
 
-        String base = serverUrl != null ? serverUrl : ServdeckPrefs.resolveAnyServerUrl(this);
+        if (SystemClock.elapsedRealtime() < nextSiteCheckAt && (direct == null || databaseShowsNothingNew())) return;
+
+        String base = ServdeckPrefs.getServerUrl(this);
         if (base == null || base.isEmpty()) return;
 
         String endpoint = base + "/api/mobile/waiter-calls";
@@ -275,6 +281,9 @@ public class ServdeckShiftService extends Service {
             syncResponseCookies(this, conn, base, endpoint);
 
             if (code == 401 || code == 403) {
+                direct = null;
+                nextSiteCheckAt = 0L;
+                if (++refusals < REFUSALS_UNTIL_STOP) return;
                 ServdeckPrefs.clearSessionState(this);
                 cancelAlarms(this);
                 ServdeckCallAudio.stopIncomingCall(this);
@@ -282,9 +291,15 @@ public class ServdeckShiftService extends Service {
                 return;
             }
             if (code < 200 || code >= 300) return;
+            refusals = 0;
 
             String body = readStream(conn.getInputStream());
             JSONObject json = new JSONObject(body);
+            direct = json.optJSONObject("direct");
+            long untilNextCheck = SITE_CHECK_OFF_SHIFT_MS;
+            if (direct != null) untilNextCheck = SITE_CHECK_ON_SHIFT_MS;
+            else if (json.optBoolean("onShift", false)) untilNextCheck = 0L; // on shift, but only the site can tell
+            nextSiteCheckAt = SystemClock.elapsedRealtime() + untilNextCheck;
             if (!json.optBoolean("monitor", true)) {
                 ServdeckCallAudio.stopIncomingCall(this);
                 return;
@@ -325,8 +340,51 @@ public class ServdeckShiftService extends Service {
         }
     }
 
+    /**
+     * Asks the database for the restaurant's open calls. True when the site has nothing to add: no call is waiting for this
+     * phone (then a ring that is still going stops), or it already rings for one. False for a new call or a failed check.
+     */
+    private boolean databaseShowsNothingNew() {
+        JSONObject target = direct;
+        if (target == null) return false;
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(target.getString("url")).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setRequestProperty("apikey", target.getString("key"));
+            conn.setRequestProperty("Authorization", "Bearer " + target.getString("token"));
+            try (OutputStream out = conn.getOutputStream()) {
+                out.write(target.getJSONObject("body").toString().getBytes(StandardCharsets.UTF_8));
+            }
+            if (conn.getResponseCode() != 200) return false;
+
+            JSONArray calls = new JSONArray(readStream(conn.getInputStream()));
+            boolean waiting = false;
+            for (int i = 0; i < calls.length(); i++) {
+                JSONObject call = calls.getJSONObject(i);
+                if (!"open".equals(call.getString("status"))) continue;
+                String id = call.getString("id");
+                String key = id + ":" + call.getInt("escalationCount");
+                if (ServdeckCallAudio.isSilenced(key) || ServdeckPrefs.isCallHandled(this, id, key)) continue;
+                if (ServdeckCallAudio.isRingingFor(key)) return true;
+                waiting = true;
+            }
+            if (waiting) return false;
+            if (ServdeckCallAudio.getActiveCallId() != null) ServdeckCallAudio.stopIncomingCall(this);
+            return true;
+        } catch (Exception offlineOrUnexpected) {
+            return false;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     private void submitClaimInBackground(String callId) {
-        String base = serverUrl != null ? serverUrl : ServdeckPrefs.resolveAnyServerUrl(this);
+        String base = ServdeckPrefs.getServerUrl(this);
         if (base == null || base.isEmpty()) return;
 
         Thread worker = new Thread(() -> {

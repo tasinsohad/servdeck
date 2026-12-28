@@ -17,7 +17,7 @@ public class ServdeckRestartReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!ServdeckPrefs.isMonitorEnabled(context)) return;
-        if (ServdeckPrefs.resolveAnyServerUrl(context) == null) return;
+        if (ServdeckPrefs.getServerUrl(context) == null) return;
 
         String action = intent != null ? intent.getAction() : null;
         Intent serviceIntent = new Intent(context, ServdeckShiftService.class);
@@ -27,7 +27,6 @@ public class ServdeckRestartReceiver extends BroadcastReceiver {
             serviceIntent.setAction(ServdeckShiftService.ACTION_START);
         }
         serviceIntent.putExtra(ServdeckShiftService.EXTRA_LABEL, ServdeckPrefs.getShiftLabel(context));
-        serviceIntent.putExtra(ServdeckShiftService.EXTRA_SERVER_URL, ServdeckPrefs.resolveAnyServerUrl(context));
 
         try {
             ContextCompat.startForegroundService(context, serviceIntent);

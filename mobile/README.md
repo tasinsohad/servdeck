@@ -4,20 +4,19 @@ Android (`android/`) and iOS (`ios/`) wrappers for Servdeck (`app.servdeck.staff
 
 ## What the app adds on top of the web app
 - **Native cell-phone call ringer (`ServdeckRinger`):** Plays a looping dual-tone ringtone (`servdeck_ring.wav`) on Android's ringtone audio stream + vibrates continuously without waiting for a browser tap, plus posts a high-priority incoming-call lock-screen alert (`servdeck_help_calls`).
-- **Waiter on-shift background service (`ServdeckShiftService`, Android):** Keeps CPU wake-lock + Wi-Fi lock active while a waiter is **On shift**, so table help calls still arrive if the phone screen turns off in their pocket.
+- **Waiter on-shift background service (`ServdeckShiftService`, Android):** Checks for calls every 4 seconds, in the database directly, and asks the site only every 5 minutes or for a new call. Keeps CPU wake-lock + Wi-Fi lock active while a waiter is **On shift**, so table help calls still arrive if the phone screen turns off in their pocket.
 - **Kitchen keep-awake (`NativeAppSetup`):** Prevents the screen from sleeping on the kitchen board.
-- **Any Servdeck server URL:** Pre-configure via `CAPACITOR_SERVER_URL=https://your-domain.com npx cap sync`, or install a generic build and enter your Servdeck URL on first launch.
+- **Opens the live site by itself:** `https://www.servdeck.xyz` is built in (`capacitor.config.ts`); nobody types an address. If the site moves to another domain, change it there and in `mobile/www/*.html` and install the new app: after a redirect to another host, pages can't ring or show alerts.
 
 ## Building an Android APK locally
 Requires **JDK 21** and the **Android SDK** (or **Android Studio**):
 
 ```bash
-# Optional: bake your live Servdeck URL into the APK
-export CAPACITOR_SERVER_URL=https://your-servdeck-domain.com
-
 npm run android:apk
 # Output: android/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+To try it against a server on your computer: `CAPACITOR_SERVER_URL=http://192.168.0.105:3000 npm run android:apk` (`http://10.0.2.2:3000` in the emulator).
 
 Or open the project in Android Studio:
 

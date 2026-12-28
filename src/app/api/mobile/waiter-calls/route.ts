@@ -14,8 +14,9 @@ const claimBodySchema = z.object({
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
 /**
- * Lightweight authenticated endpoint polled by the native Android background shift service
- * when the phone is locked or Servdeck is in the background.
+ * Checked by the Android app's background service (ServdeckShiftService.java) while a waiter is signed in. `direct` lets
+ * it ask the database between two checks here: every 4 seconds through this server would be about 650,000 requests a
+ * month per phone, and AWS Amplify's free plan stops the site at 1 million. The token is the caller's own.
  */
 export async function GET() {
   const staff = await getCurrentStaff()
@@ -31,6 +32,7 @@ export async function GET() {
 
   const supabase = await createClient()
   const activeCalls = await loadActiveCalls(supabase, staff.restaurantId)
+  const { data: { session } } = await supabase.auth.getSession()
   const openCalls = sortStaffCalls(activeCalls.filter((call) => call.status === 'open'))
   const t = staffText(staff.lang)
 
@@ -38,6 +40,12 @@ export async function GET() {
     {
       monitor: true,
       onShift: staff.onShift,
+      direct: session && {
+        url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/get_active_help_calls`,
+        key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+        token: session.access_token,
+        body: { p_restaurant_id: staff.restaurantId },
+      },
       calls: openCalls.map((call) => ({
         id: call.id,
         key: `${call.id}:${call.escalationCount}`,

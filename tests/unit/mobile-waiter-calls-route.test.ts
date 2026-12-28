@@ -15,6 +15,7 @@ vi.mock('@/lib/help/load', () => ({
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     rpc: (...args: unknown[]) => mockRpc(...args),
+    auth: { getSession: async () => ({ data: { session: { access_token: 'own-token' } } }) },
   }),
 }))
 
@@ -74,6 +75,11 @@ describe('/api/mobile/waiter-calls', () => {
     expect(res.status).toBe(200)
     const json = await res.json()
     expect(json.monitor).toBe(true)
+    expect(json.direct).toMatchObject({
+      url: expect.stringMatching(/\/rest\/v1\/rpc\/get_active_help_calls$/),
+      token: 'own-token',
+      body: { p_restaurant_id: 'rest-1' },
+    })
     expect(json.calls).toEqual([
       {
         id: '11111111-1111-4111-8111-111111111111',

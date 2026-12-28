@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * Native bridge for waiter incoming-call ringing, background shift monitoring service,
- * silenced-key synchronization, battery/full-screen readiness checks, and server URL settings.
+ * silenced-key synchronization, and battery/full-screen readiness checks.
  */
 @CapacitorPlugin(name = "ServdeckRinger")
 public class ServdeckRingerPlugin extends Plugin {
@@ -94,23 +94,12 @@ public class ServdeckRingerPlugin extends Plugin {
     public void startShiftService(PluginCall call) {
         Context context = getContext();
         String label = call.getString("label", context.getString(R.string.shift_notification_text));
-        String serverUrl = call.getString("serverUrl", null);
-        if (serverUrl != null && !serverUrl.trim().isEmpty()) {
-            ServdeckPrefs.saveActiveServerUrl(context, serverUrl);
-        } else if (getBridge() != null && getBridge().getConfig() != null && getBridge().getConfig().getServerUrl() != null) {
-            ServdeckPrefs.saveActiveServerUrl(context, getBridge().getConfig().getServerUrl());
-        }
-
-        String activeBase = ServdeckPrefs.resolveAnyServerUrl(context);
-        ServdeckPrefs.snapshotWebViewCookies(context, activeBase);
+        ServdeckPrefs.snapshotWebViewCookies(context, ServdeckPrefs.getServerUrl(context));
         ServdeckPrefs.setMonitorEnabled(context, true, label);
 
         Intent intent = new Intent(context, ServdeckShiftService.class);
         intent.setAction(ServdeckShiftService.ACTION_START);
         intent.putExtra(ServdeckShiftService.EXTRA_LABEL, label);
-        if (activeBase != null) {
-            intent.putExtra(ServdeckShiftService.EXTRA_SERVER_URL, activeBase);
-        }
 
         try {
             ContextCompat.startForegroundService(context, intent);
@@ -196,32 +185,5 @@ public class ServdeckRingerPlugin extends Plugin {
             } catch (RuntimeException ignored) {}
         }
         call.resolve(new JSObject().put("allowed", allowed));
-    }
-
-    @PluginMethod
-    public void setServerUrl(PluginCall call) {
-        String raw = call.getString("url", "");
-        String cleaned = raw == null ? "" : raw.trim();
-        if (!cleaned.isEmpty() && !cleaned.startsWith("https://") && !cleaned.startsWith("http://")) {
-            call.reject("Server URL must start with http:// or https://");
-            return;
-        }
-        ServdeckPrefs.setSavedServerUrl(getContext(), cleaned);
-        call.resolve();
-        if (getActivity() != null) {
-            getActivity().runOnUiThread(() -> getActivity().recreate());
-        }
-    }
-
-    @PluginMethod
-    public void getServerConfig(PluginCall call) {
-        JSObject result = new JSObject();
-        String configured = getBridge() != null && getBridge().getConfig() != null
-            ? getBridge().getConfig().getServerUrl()
-            : null;
-        result.put("serverUrl", configured != null ? configured : "");
-        result.put("savedServerUrl", ServdeckPrefs.getSavedServerUrl(getContext()) != null ? ServdeckPrefs.getSavedServerUrl(getContext()) : "");
-        result.put("isNative", true);
-        call.resolve(result);
     }
 }

@@ -5,13 +5,13 @@ import android.content.SharedPreferences;
 import android.webkit.CookieManager;
 
 /**
- * Shared mobile preferences persisting the active Servdeck URL, session cookie backup for
+ * Shared mobile preferences persisting the Servdeck URL, session cookie backup for
  * cold background restarts, and whether waiter call monitoring should stay alive.
  */
 public final class ServdeckPrefs {
 
     private static final String PREFS_NAME = "servdeck_mobile";
-    private static final String KEY_SERVER_URL = "server_url";
+    private static final String KEY_TYPED_SERVER_URL = "server_url";
     private static final String KEY_ACTIVE_SERVER_URL = "active_server_url";
     private static final String KEY_COOKIE_BACKUP = "cookie_backup";
     private static final String KEY_MONITOR_ENABLED = "monitor_enabled";
@@ -26,34 +26,20 @@ public final class ServdeckPrefs {
         return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
-    public static String getSavedServerUrl(Context context) {
-        String url = prefs(context).getString(KEY_SERVER_URL, null);
-        return (url != null && !url.trim().isEmpty()) ? url.trim() : null;
-    }
-
-    public static void setSavedServerUrl(Context context, String url) {
-        SharedPreferences.Editor editor = prefs(context).edit();
-        if (url == null || url.trim().isEmpty()) {
-            editor.remove(KEY_SERVER_URL).remove(KEY_ACTIVE_SERVER_URL);
-        } else {
-            String normalized = url.trim().replaceAll("/+$", "");
-            editor.putString(KEY_SERVER_URL, normalized).putString(KEY_ACTIVE_SERVER_URL, normalized);
-        }
-        editor.apply();
-    }
-
-    public static void saveActiveServerUrl(Context context, String url) {
+    /**
+     * The site this build opens (capacitor.config.ts). Older versions let people type an address: forget it, together with
+     * the sign-in and call monitoring that belonged to it.
+     */
+    public static void useServer(Context context, String url) {
         if (url == null || url.trim().isEmpty()) return;
-        prefs(context)
-            .edit()
-            .putString(KEY_ACTIVE_SERVER_URL, url.trim().replaceAll("/+$", ""))
-            .apply();
+        String server = url.trim().replaceAll("/+$", "");
+        String previous = prefs(context).getString(KEY_ACTIVE_SERVER_URL, null);
+        if (previous != null && !previous.equals(server)) clearSessionState(context);
+        prefs(context).edit().remove(KEY_TYPED_SERVER_URL).putString(KEY_ACTIVE_SERVER_URL, server).apply();
     }
 
-    public static String resolveAnyServerUrl(Context context) {
-        String active = prefs(context).getString(KEY_ACTIVE_SERVER_URL, null);
-        if (active != null && !active.trim().isEmpty()) return active.trim();
-        return getSavedServerUrl(context);
+    public static String getServerUrl(Context context) {
+        return prefs(context).getString(KEY_ACTIVE_SERVER_URL, null);
     }
 
     public static void setMonitorEnabled(Context context, boolean enabled, String label) {

@@ -11,6 +11,9 @@ AWS facts below are from its Amplify guide as read on 2026-12-24: <https://docs.
 - `servdeck.vercel.app` redirects here (`next.config.ts`, temporary 307, needs the Vercel project to stay).
 - Still to do: `npm run cron:target -- https://www.servdeck.xyz` (repeat help alerts), `CLIENT_IP_HOPS`, Supabase URL settings, a real photo import and signed-in tests.
 
+- The Android app has this address built in since version 1.1. Older versions with a typed address (`servdeck.vercel.app`, or `servdeck.xyz` without `www`) lose the ringer and alerts, so they need the update.
+- A waiter's phone checks for calls every 4 seconds in the database, not here: through the site that would be about 650,000 requests a month per phone, and the free plan stops at 1 million.
+
 ## What is different on Amplify
 
 | | Vercel | Amplify |
@@ -106,6 +109,6 @@ Do it outside service hours.
   - set `NEXT_PUBLIC_SITE_URL` and redeploy
   - Supabase → Authentication → URL Configuration: the Site URL, and `https://<new address>/auth/recovery` in Redirect URLs
   - `npm run cron:target -- https://<new address>` so unanswered help calls ring again
-  - rebuild the Android and iOS apps with the new server address
+  - change the address in `capacitor.config.ts` and `mobile/www/*.html`, then rebuild and reinstall the Android and iOS apps: behind a redirect to another host the installed app can't ring
 
 Keep the Vercel project for at least two weeks. **To go back**, point the domain at Vercel again: both use the same database.

@@ -12,7 +12,7 @@ describe('native-bridge (web browser fallback)', () => {
     expect(bridge.getNativePlatform()).toBe('web')
     await expect(bridge.startNativeRing({ title: 'Incoming call', body: 'Table T1' })).resolves.toBe(false)
     await expect(bridge.stopNativeRing()).resolves.toBeUndefined()
-    await expect(bridge.syncWaiterShiftService(true, { label: 'On shift', serverUrl: 'https://example.com' })).resolves.toBeUndefined()
+    await expect(bridge.syncWaiterShiftService(true, { label: 'On shift' })).resolves.toBeUndefined()
     await expect(bridge.syncNativeSilencedKeys(['call-1:0'])).resolves.toBeUndefined()
     await expect(bridge.ensureWaiterBackgroundAccess()).resolves.toBeUndefined()
     await expect(bridge.getMobileReadiness()).resolves.toEqual({

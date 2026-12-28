@@ -1,31 +1,23 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
-function normalizeOrigin(raw: string | undefined): string | undefined {
-  const value = raw?.trim()
-  if (!value) return undefined
-  try {
-    return new URL(value).origin
-  } catch {
-    return undefined
-  }
-}
+/** The live site. mobile/www/index.html and offline.html link to it too. */
+const LIVE_URL = 'https://www.servdeck.xyz'
 
-const serverUrl = normalizeOrigin(process.env.CAPACITOR_SERVER_URL)
+// CAPACITOR_SERVER_URL is only for trying the app against another server (a computer on the same Wi-Fi, the emulator).
+// It must be the address the site really runs on: after a redirect to another host the app opens the phone's browser,
+// and pages there cannot ring or show alerts.
+const serverUrl = new URL(process.env.CAPACITOR_SERVER_URL?.trim() || LIVE_URL).origin
 
 const config: CapacitorConfig = {
   appId: 'app.servdeck.staff',
   appName: 'Servdeck',
   webDir: 'mobile/www',
-  server: serverUrl
-    ? {
-        url: serverUrl,
-        errorPath: 'offline.html',
-        ...(serverUrl.startsWith('http://') ? { cleartext: true } : {}),
-      }
-    : {
-        androidScheme: 'https',
-        errorPath: 'offline.html',
-      },
+  server: {
+    url: serverUrl,
+    appStartPath: '/app',
+    errorPath: 'offline.html',
+    ...(serverUrl.startsWith('http://') ? { cleartext: true } : {}),
+  },
   android: {
     allowMixedContent: false,
     webContentsDebuggingEnabled: false,

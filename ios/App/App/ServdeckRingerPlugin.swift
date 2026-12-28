@@ -18,11 +18,8 @@ public class ServdeckRingerPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getMobileReadiness", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestUnrestrictedBattery", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestFullScreenCallPermission", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setServerUrl", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getServerConfig", returnType: CAPPluginReturnPromise),
     ]
 
-    static let serverUrlKey = "servdeck_server_url"
     private var audioPlayer: AVAudioPlayer?
     private var vibrateTimer: Timer?
 
@@ -71,39 +68,6 @@ public class ServdeckRingerPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["allowed": true])
     }
 
-    @objc public func setServerUrl(_ call: CAPPluginCall) {
-        let raw = (call.getString("url") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !raw.isEmpty && !raw.hasPrefix("https://") && !raw.hasPrefix("http://") {
-            call.reject("Server URL must start with http:// or https://")
-            return
-        }
-        if raw.isEmpty {
-            UserDefaults.standard.removeObject(forKey: Self.serverUrlKey)
-        } else {
-            let trimmed = raw.replacingOccurrences(of: "/+$", with: "", options: .regularExpression)
-            UserDefaults.standard.set(trimmed, forKey: Self.serverUrlKey)
-        }
-        call.resolve()
-        DispatchQueue.main.async {
-            guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                  let delegate = scene.delegate as? SceneDelegate,
-                  let window = delegate.window
-            else { return }
-            window.rootViewController = ServdeckViewController()
-            window.makeKeyAndVisible()
-        }
-    }
-
-    @objc public func getServerConfig(_ call: CAPPluginCall) {
-        let saved = UserDefaults.standard.string(forKey: Self.serverUrlKey) ?? ""
-        let configured = bridge?.config.serverURL ?? ""
-        call.resolve([
-            "serverUrl": configured,
-            "savedServerUrl": saved,
-            "isNative": true,
-        ])
-    }
-
     private func startLoopingAudio() {
         if let player = audioPlayer {
             if !player.isPlaying {
@@ -148,18 +112,6 @@ public class ServdeckRingerPlugin: CAPPlugin, CAPBridgedPlugin {
 }
 
 public class ServdeckViewController: CAPBridgeViewController {
-    public override func instanceDescriptor() -> InstanceDescriptor {
-        let descriptor = super.instanceDescriptor()
-        if descriptor.serverURL == nil,
-           let saved = UserDefaults.standard.string(forKey: ServdeckRingerPlugin.serverUrlKey),
-           !saved.isEmpty
-        {
-            descriptor.serverURL = saved
-            descriptor.errorPath = "offline.html"
-        }
-        return descriptor
-    }
-
     public override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ServdeckRingerPlugin())
     }

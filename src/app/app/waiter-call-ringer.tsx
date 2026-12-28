@@ -185,7 +185,6 @@ export function WaiterCallRinger({
     if (!nativeApp) return
     void syncWaiterShiftService(true, {
       label: onShift ? t.live.onShift : undefined,
-      serverUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
     })
     void keepScreenAwake(onShift)
     return () => {

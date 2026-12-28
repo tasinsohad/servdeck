@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Servdeck — Offline</title>
     <style>
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         min-height: 100dvh;
@@ -52,33 +55,23 @@
         border-color: #0f172a;
         color: #ffffff;
       }
-      .secondary {
-        background: #ffffff;
-        color: #0f172a;
-      }
     </style>
   </head>
   <body>
     <main>
       <h1>Can't reach Servdeck</h1>
       <p>
-        Check your Wi-Fi or mobile data connection, make sure the Servdeck server is running, then try again.
+        Check your Wi-Fi or mobile data connection, then try again.
       </p>
       <div class="actions">
-        <button class="primary" type="button" onclick="window.location.reload()">Try again</button>
-        <button class="secondary" type="button" id="change-url-btn">Change server URL</button>
+        <button class="primary" type="button" id="retry">Try again</button>
       </div>
     </main>
     <script>
-      const changeBtn = document.getElementById('change-url-btn')
-      const ringer = window.Capacitor?.Plugins?.ServdeckRinger
-      if (!ringer?.setServerUrl) {
-        changeBtn.style.display = 'none'
-      } else {
-        changeBtn.addEventListener('click', () => {
-          void ringer.setServerUrl({ url: '' })
-        })
-      }
+      // This page is stored in the app, so reloading it would only show it again: open the site instead.
+      const openSite = () => window.location.replace('https://www.servdeck.xyz/app')
+      document.getElementById('retry').addEventListener('click', openSite)
+      window.addEventListener('online', openSite)
     </script>
   </body>
 </html>

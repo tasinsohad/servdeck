@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       server_url:
-        description: Optional Servdeck URL to pre-configure (leave empty to enter it in the app)
+        description: Another server to try the app against (leave empty for the live site)
         required: false
         default: ""
   push:
